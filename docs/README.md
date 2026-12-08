@@ -32,6 +32,7 @@ Design constraint: each step adds **one** new control. Steps 1–4 use synthetic
 | 3 | [03-indexeddb.md](03-indexeddb.md) | IndexedDB: Blob storage, schema and versions, transactions, quotas, restore, delete, reset |
 | 4 | [04-netlify-deployment.md](04-netlify-deployment.md) | Netlify: static hosting of OpenCV.js and WebAssembly, file size, MIME types, caching headers |
 | 5 | [05-troubleshooting.md](05-troubleshooting.md) | Troubleshooting: worker failures, init problems, memory leaks, blocked upgrades, recovery with Chrome DevTools |
+| — | [expert-roster.md](expert-roster.md) | Proposed specialist agent team (Step 5, for review) |
 
 ## Evidence labels used in every file
 
