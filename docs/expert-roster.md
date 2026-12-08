@@ -230,3 +230,32 @@ This shows which agents share each skill. The `meta-agent` turns skills shared b
 ## Next step (after review)
 
 Once this roster is approved, the `meta-agent` creates the agent definition files and the shared skill files. No implementation starts before that.
+
+---
+
+## Step 6 implementation (agents and skills created)
+
+**Status:** the user approved the roster. Its ten agents are now project subagents in `.claude/agents/`, and the shared skills are project skills in `.claude/skills/<name>/SKILL.md`. Each agent preloads its skills through the `skills:` frontmatter field. Run `python3 .claude/skills/agent-skill-authoring/scripts/validate_team.py` to check the wiring.
+
+| Skills-matrix row (above) | Skill file |
+|---|---|
+| OpenCV.js API and color science | `opencv-color-thresholding` |
+| `cv.Mat` and Wasm memory management | `wasm-memory-management` |
+| Web Workers and message passing | `worker-messaging` |
+| WebAssembly / Emscripten runtime and initialization | `opencv-runtime-loading` |
+| IndexedDB, Blobs, versions and quotas | `indexeddb-experiments` |
+| Canvas 2D, `ImageData`, downscaling | `canvas-image-pipeline` |
+| Vanilla JavaScript | `vanilla-js-modules` |
+| Apple HIG and interaction design | `apple-hig-interaction` |
+| Liquid Glass visual design | `liquid-glass-visual-system` |
+| One-concept-at-a-time instructional design | `one-concept-learning-flow` |
+| Accessibility | `web-accessibility` |
+| Browser test automation (Playwright) | `browser-testing-playwright` |
+| Chrome DevTools debugging | `devtools-debugging` |
+| Netlify config, caching, MIME | `netlify-static-deploy` |
+| Evidence-based documentation | `evidence-based-docs` (also defines the handoff report) |
+| Agent and skill-file design | `agent-skill-authoring` |
+| Git workflow | `git-workflow` |
+| *(added in Step 6)* Planning, parallel delegation, handoffs | `team-coordination`: orchestrator and meta-agent. It turns the roster's "How the team works" section into concrete rules |
+
+Deferred: per-agent knowledge folders (Step 7), and `model`/`effort` plus personalities for Sable and Wren (Step 8).
