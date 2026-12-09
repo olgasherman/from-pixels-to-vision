@@ -15,7 +15,8 @@ Reference note for `meta-agent`.
 | Skill folder = `name`; description present and ≤ 1536 chars with `when_to_use`; known frontmatter fields only; body ≤ 500 lines | Step 6 |
 | Agent `name` valid and unique; description; known fields; non-empty prompt; ≤ 32 skills; every `skills:` entry exists; no preloaded skill sets `disable-model-invocation`; all ten roster agents present; every skill used | Step 6 |
 | `knowledge/<name>/docs/` and `examples/` exist and are non-empty; a `## Before you answer` section that mentions `knowledge/<name>/` | **Step 7** |
-- 🔎 run (`../examples/02-validator-catches-broken-reference.sh`): it fails, with the right message, on a misspelled skill reference, a missing examples folder, a missing "Before you answer" section and a misspelled frontmatter field.
+| `model:` is opus, sonnet or haiku; the intro names a unique persona; a `## Personality` section exists; the `docs/agent-brains.md` row matches (name, model, knowledge folder) | **Step 8** |
+- 🔎 run (`../examples/02-validator-catches-broken-reference.sh`): it fails, with the right message, on a misspelled skill reference, a missing examples folder, a missing "Before you answer" section, a misspelled frontmatter field, a model changed without updating `docs/agent-brains.md`, and a missing Personality section.
 
 ## `claude plugin validate` (useful for plugins only)
 - 🔎 run (`../examples/01-validate-team-and-cli-limits.sh`): on a **project folder** (`.claude/agents`, `.claude/skills`) the JSON report has `"contents": []`, and it exits 0 **even with broken YAML**. It does not inspect project agents or skills.

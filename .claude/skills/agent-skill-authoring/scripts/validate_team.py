@@ -37,6 +37,8 @@ KNOWN_SKILL_FIELDS = {
     "model", "effort", "context", "agent", "background", "hooks", "paths", "shell",
     "metadata", "license", "compatibility",
 }
+ALLOWED_MODELS = {"opus", "sonnet", "haiku"}  # Step 8 policy, docs/agent-brains.md
+BRAINS = ROOT / "docs" / "agent-brains.md"
 NAME_RE = re.compile(r"^[a-z0-9][a-z0-9-]*$")
 errors = []
 
@@ -81,7 +83,7 @@ for skill_md in sorted(SKILLS.glob("*/SKILL.md")):
     skills[folder] = fm
 
 # Agents
-agent_names, used_skills = {}, {}
+agent_names, used_skills, agent_meta = {}, {}, {}
 for agent_md in sorted(AGENTS.glob("*.md")):
     fm, body = frontmatter(agent_md)
     name = fm.get("name")
@@ -109,6 +111,15 @@ for agent_md in sorted(AGENTS.glob("*.md")):
             errors.append(f"{agent_md}: references missing skill '{s}'")
         elif str(skills[s].get("disable-model-invocation", "")).lower() in {"true", "yes", "on", "1"}:
             errors.append(f"{agent_md}: preloads '{s}', which sets disable-model-invocation")
+    # Step 8: model, persona name and personality, matching docs/agent-brains.md.
+    if fm.get("model") not in ALLOWED_MODELS:
+        errors.append(f"{agent_md}: model '{fm.get('model')}' not in {sorted(ALLOWED_MODELS)}")
+    persona = re.search(r"^You are \*\*([A-Z][a-z]+)\*\*", body, re.M)
+    if not persona:
+        errors.append(f"{agent_md}: intro line does not start 'You are **<Name>**'")
+    if not re.search(r"^## Personality\n\S", body, re.M):
+        errors.append(f"{agent_md}: no '## Personality' section")
+    agent_meta[name] = (persona.group(1) if persona else None, fm.get("model"))
     # Step 7: knowledge folder and the instruction to read it first.
     kdir = KNOWLEDGE / name
     for sub in ("docs", "examples"):
@@ -127,6 +138,25 @@ if missing:
     errors.append(f"missing agents: {sorted(missing)}")
 if extra:
     errors.append(f"agents not in roster: {sorted(extra)}")
+# Step 8: the docs/agent-brains.md table must match the definitions exactly.
+if not BRAINS.exists():
+    errors.append("docs/agent-brains.md is missing")
+else:
+    rows = {}
+    for line in BRAINS.read_text(encoding="utf-8").splitlines():
+        m = re.match(r"^\| `([a-z0-9-]+)` \| ([^|]+?) \| `([a-z]+)` \|.*\| \[`knowledge/([a-z0-9-]+)/`\]", line)
+        if m:
+            rows[m.group(1)] = (m.group(2).strip(), m.group(3), m.group(4))
+    for n, (pname, model) in agent_meta.items():
+        if n not in rows:
+            errors.append(f"docs/agent-brains.md: no row for '{n}'")
+        elif rows[n] != (pname, model, n):
+            errors.append(f"docs/agent-brains.md: row for '{n}' is {rows[n]}, definition has {(pname, model, n)}")
+    for n in set(rows) - set(agent_meta):
+        errors.append(f"docs/agent-brains.md: row for unknown agent '{n}'")
+    names = [v[0] for v in agent_meta.values()]
+    if len(set(names)) != len(names):
+        errors.append(f"persona names are not unique: {sorted(names)}")
 for s in skills:
     if s not in used_skills:
         errors.append(f"skill '{s}' is not preloaded by any agent")
@@ -135,7 +165,8 @@ print(f"Agents: {len(agent_names)}/{len(EXPECTED_AGENTS)}   Skills: {len(skills)
 for n in sorted(agent_names):
     d = KNOWLEDGE / n
     count = lambda sub: sum(1 for f in (d / sub).rglob("*") if f.is_file()) if (d / sub).is_dir() else 0
-    print(f"  knowledge/{n + '/':32} docs: {count('docs'):2}  examples: {count('examples'):2}")
+    pname, model = agent_meta.get(n, (None, None))
+    print(f"  {n:32} {str(pname):7} {str(model):7} knowledge docs: {count('docs'):2}  examples: {count('examples'):2}")
 for s in sorted(used_skills):
     print(f"  {s:28} <- {', '.join(sorted(used_skills[s]))}")
 if errors:

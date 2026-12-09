@@ -15,12 +15,11 @@ Source of truth: the official docs at <https://code.claude.com/docs/en/sub-agent
 - `description` says **when to delegate**, in one or two sentences. Keep it short, because all descriptions share a 15,000-token budget.
 - `tools` grants only what the role needs. Include `Agent` only for the orchestrator. Never add `Skill` just to preload skills; use `skills:` instead.
 - `skills:` preloads the **full** skill content at startup (32 at most). List only skills the agent uses on most tasks.
-- Body structure (the system prompt): intro line → **Before you answer** → Role → Owns → Responsibilities → Boundaries → Inputs → Output / handoff. Keep it under about 100 lines.
+- Body structure (the system prompt): intro line (persona) → **Personality** → **Before you answer** → Role → Owns → Responsibilities → Boundaries → Inputs → Output / handoff. Keep it under about 100 lines.
 - **Before you answer** (required, checked by the validator): read every file in `knowledge/<name>/` (glob it, since files get added) plus `knowledge/test-results.md`; prefer that material over recollection; label anything not covered ⚠️.
-- Deferred to later steps, so do not add them yet:
-  - `model` and `effort` (Step 8: model assignment);
-  - personality and voice text (Step 8);
-  - `memory` (not planned; knowledge folders replace it).
+- `model:` is required: `opus`, `sonnet` or `haiku` per the Step 8 policy in `docs/agent-brains.md`. Don't add `effort` or `memory` without the user's approval.
+- The intro line names the persona: `You are **<Name>**, the <role> (\`<agent>\`) …`, followed by a short `## Personality` section (working style only; it never overrides rules).
+- Any model or personality change updates `docs/agent-brains.md` in the same commit; the validator checks that the two match.
 
 ## Skill files (`.claude/skills/<skill-name>/SKILL.md`)
 - The folder name is the skill name: lowercase-hyphen, never `synced` and never `anthropic-skills*`.
@@ -38,7 +37,7 @@ Source of truth: the official docs at <https://code.claude.com/docs/en/sub-agent
 - Knowledge examples are reference patterns, **not** application code. They never go into `site/` unchanged.
 
 ## Validation checklist (run after every change)
-Checks 1–5 are automated: `python3 .claude/skills/agent-skill-authoring/scripts/validate_team.py` (run from the repo root).
+Checks 1–5 and 7 are automated: `python3 .claude/skills/agent-skill-authoring/scripts/validate_team.py` (run from the repo root).
 
 1. Each agent has `name` and `description`, YAML parses, and the name is unique.
 2. Every name in any `skills:` list has a matching `.claude/skills/<name>/SKILL.md`.
@@ -47,3 +46,4 @@ Checks 1–5 are automated: `python3 .claude/skills/agent-skill-authoring/script
 5. Every agent has non-empty `knowledge/<name>/docs/` and `examples/`, and a `## Before you answer` section that names `knowledge/<name>/`.
 - **Do not rely on `claude plugin validate`** for this team: on `.claude/`, `.claude/agents` or `.claude/skills` it reports `"contents": []` and passes even with broken YAML (🔎 Claude Code 2.1.340; `knowledge/meta-agent/examples/01-validate-team-and-cli-limits.sh`). It validates plugin folders, not project agents.
 6. `CLAUDE.md` and `docs/expert-roster.md` still match the files on disk.
+7. Every agent has an allowed `model:`, a persona name and a `## Personality` section, and its row in `docs/agent-brains.md` matches (name, model, knowledge folder).
