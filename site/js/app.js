@@ -74,7 +74,7 @@ function renderStepper() {
   clear(list);
   for (let n = 1; n <= TOTAL; n++) {
     const state = stepState(n);
-    const title = t(`step.title.${n}`);
+    const title = t(`stepper.${n}`);                 // the SHORT visible label, so the accessible name contains it (label in name)
     const markerContent = state === 'locked' ? icon('lock') : state === 'done' ? icon('check') : String(n);
     const label = h('span', { class: 'step-label' }, t(`stepper.${n}`), state === 'currentDone' ? icon('check') : null);
     const btn = h('button', {
@@ -141,17 +141,18 @@ let readyTimer = null;
 function renderEngine() {
   const slot = $('engine-slot');
   if (engine.status === 'error' || engine.retrying) {
+    const retryHadFocus = document.activeElement && document.activeElement.id === 'engine-retry';
     clear(slot);
     const retry = h('button', { type: 'button', class: 'btn btn-secondary', id: 'engine-retry' }, t('engine.error.retry'));
     retry.addEventListener('click', onRetry);
     const bodyText = engine.failures >= 3 ? `${t('engine.error.body')} ${t('engine.error.persist')}` : t('engine.error.body');
     const el = strip('fail', '', retry);
-    el.querySelector('.strip-text').append(
-      h('strong', { class: 'strip-title' }, t('engine.error.title')),
-      h('span', { class: 'strip-body' }, bodyText),
-      engine.retrying ? h('span', { class: 'strip-body' }, t('engine.loading')) : null);
+    const parts = [h('strong', { class: 'strip-title' }, t('engine.error.title')), h('span', { class: 'strip-body' }, bodyText)];
+    if (engine.retrying) parts.push(h('span', { class: 'strip-body' }, t('engine.loading')));   // never append(null): it prints "null"
+    el.querySelector('.strip-text').append(...parts);
     el.setAttribute('aria-busy', String(engine.retrying));
     slot.append(el);
+    if (retryHadFocus) retry.focus();               // the strip is rebuilt: keep focus on Retry until the result arrives
     return;
   }
   if (engine.status === 'loading') {

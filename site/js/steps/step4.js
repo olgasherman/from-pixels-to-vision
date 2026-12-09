@@ -108,6 +108,12 @@ export function createStep4(ctx) {
     return t(ok ? 'step4.check.pass' : 'step4.check.fail', { channel, value, min: lo, max: hi });
   }
 
+  /** Put a sentence in the element, keeping each range like "0–30" on one line (a break inside it reads badly). */
+  function setCheckText(el, text) {
+    clear(el);
+    text.split(/(\d+–\d+)/).forEach((part, i) => el.append(i % 2 ? h('span', { class: 'nowrap' }, part) : part));
+  }
+
   function renderResult(res, snapshot) {
     resultPanel.setAttribute('aria-busy', 'false');
     ['h', 's', 'v'].forEach((ch, i) => {
@@ -116,7 +122,7 @@ export function createStep4(ctx) {
       el.chip.className = `chip chip--${ok ? 'pass' : 'fail'}`;
       el.chip.textContent = '';
       el.chip.append(icon(ok ? 'check' : 'x'), t(ok ? 'a11y.pass' : 'a11y.fail'));
-      el.text.textContent = checkSentence(ch, pixel.hsv[i], snapshot.lower[i], snapshot.upper[i], ok);
+      setCheckText(el.text, checkSentence(ch, pixel.hsv[i], snapshot.lower[i], snapshot.upper[i], ok));
     });
     const pass = res.maskValue === 255;
     tile255.classList.toggle('is-active', pass);
@@ -158,7 +164,8 @@ export function createStep4(ctx) {
 
   async function loadPixel() {
     try {
-      const r = await ctx.vision.request('convert-pixel', { rgb: PIXEL_RGB });
+      const r = await ctx.vision.convertPixel(PIXEL_RGB, { channel: 'step4-pixel' });   // own channel: a step 2 frame cannot supersede it
+      if (!r) return;
       pixel = { bgr: r.bgr, hsv: r.hsv };
       renderPixel();
       request();

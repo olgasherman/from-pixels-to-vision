@@ -38,7 +38,8 @@ async function decode(blob) {
 /**
  * Decode and downscale a File/Blob. Returns RGBA pixels ready for vision.setImage().
  * The caller keeps the original File/Blob for Save. Nothing here stores anything.
- * @returns {{ width:number, height:number, imageData:ImageData, originalWidth:number, originalHeight:number, resized:boolean }}
+ * `canvas` holds the same pixels: paint the Original from it AFTER the transfer (setImage empties imageData's buffer).
+ * @returns {{ width:number, height:number, imageData:ImageData, canvas:HTMLCanvasElement, originalWidth:number, originalHeight:number, resized:boolean }}
  */
 export async function prepareImage(blob, maxEdge = MAX_EDGE) {
   let bitmap;
@@ -53,7 +54,7 @@ export async function prepareImage(blob, maxEdge = MAX_EDGE) {
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(bitmap, 0, 0, width, height);
     const imageData = ctx.getImageData(0, 0, width, height);                      // RGBA, Uint8ClampedArray
-    return { width, height, imageData, originalWidth, originalHeight, resized: width !== originalWidth || height !== originalHeight };
+    return { width, height, imageData, canvas, originalWidth, originalHeight, resized: width !== originalWidth || height !== originalHeight };
   } catch (err) {
     throw new PipelineError('read', String(err && err.message ? err.message : err));
   } finally {
@@ -74,20 +75,37 @@ export function paintImageData(canvas, imageData) {
   sizeCanvas(canvas, imageData.width, imageData.height).putImageData(imageData, 0, 0);
 }
 
+/** Copy an already painted canvas (for example prepareImage's own canvas) onto a display canvas. No pixel copy in JS. */
+export function paintCanvas(canvas, source) {
+  sizeCanvas(canvas, source.width, source.height).drawImage(source, 0, 0);
+}
+
+// One reusable RGBA ImageData per mask canvas, so dragging a slider does not allocate a new
+// width x height x 4 buffer (7.7 MB at 1600 x 1200) on every frame.
+const maskBuffers = new WeakMap();
+function reusableImageData(canvas, width, height) {
+  let img = maskBuffers.get(canvas);
+  if (!img || img.width !== width || img.height !== height) { img = new ImageData(width, height); maskBuffers.set(canvas, img); }
+  return img;
+}
+
 /** The worker's mask has 1 byte per pixel (0 or 255). The canvas needs RGBA: gray = mask, alpha = 255. */
-export function maskToImageData(mask, width, height) {
-  const rgba = new Uint8ClampedArray(width * height * 4);
+export function maskToImageData(mask, width, height, target) {
+  const img = target || new ImageData(width, height);
+  const rgba = img.data;
   for (let i = 0, o = 0; i < mask.length; i++, o += 4) {
     const v = mask[i];
     rgba[o] = v; rgba[o + 1] = v; rgba[o + 2] = v; rgba[o + 3] = 255;
   }
-  return new ImageData(rgba, width, height);
+  return img;
 }
 export function paintMask(canvas, mask, width, height) {
-  sizeCanvas(canvas, width, height).putImageData(maskToImageData(mask, width, height), 0, 0);
+  const img = maskToImageData(mask, width, height, reusableImageData(canvas, width, height));
+  sizeCanvas(canvas, width, height).putImageData(img, 0, 0);
 }
 
 /** Isolated colors are already RGBA; unselected pixels are 0,0,0,0 and show the CSS checkerboard behind the canvas. */
 export function paintIsolated(canvas, isolated, width, height) {
+  // The worker hands over a fresh RGBA buffer per result: wrap it, no copy.
   sizeCanvas(canvas, width, height).putImageData(new ImageData(isolated, width, height), 0, 0);
 }

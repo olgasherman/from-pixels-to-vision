@@ -44,7 +44,7 @@ export function createRule({ id, titles, initial, onInput, onCommit }) {
 
     const make = (bound) => sliderPair({
       id: `${id}-${ch}-${bound}`,
-      label: t(`step4.rule.${bound}`, { channel: def.name() }),
+      label: t(`step4.rule.${bound}`, { channel: def.name().toLowerCase() }),   // "Min hue" (Wren m5)
       min: 0, max: def.max,
       value: bound === 'min' ? state.lower[i] : state.upper[i],
       valuetext: (v) => valuetext(ch, bound, v),

@@ -106,7 +106,7 @@ let uid = 0;
  * Both controls edit one value. `onInput(v)` fires on every change by the user (slider or field),
  * `onCommit(v)` when the user finishes a change (slider release, key press, field blur or Enter).
  */
-export function sliderPair({ id, label, min, max, value, valuetext, unit, track = 'plain', indexCaption, onInput, onCommit, exactLabel }) {
+export function sliderPair({ id, label, min, max, value, valuetext, unit, track = 'plain', onInput, onCommit, exactLabel }) {
   const key = `${id}-${++uid}`;
   const slider = h('input', { id: `${key}-range`, type: 'range', min, max, step: 1, value, class: `slider slider--${track}` });
   const number = h('input', {
@@ -116,10 +116,12 @@ export function sliderPair({ id, label, min, max, value, valuetext, unit, track 
   const message = h('p', { class: 'field-msg', id: `${key}-msg`, hidden: true });
   const unitEl = h('span', { class: 'field-unit num', 'aria-hidden': 'true' });
   const labelEl = h('label', { for: slider.id, class: 'field-label' }, label);
-  const indexEl = indexCaption ? h('span', { class: 'field-index num', 'aria-hidden': 'true' }, indexCaption) : null;
+  // DOM order is label, slider, number field, ends (the slider comes first for keyboard users). CSS grid areas
+  // keep the number field on the label row (visual-system 7.3).
   const root = h('div', { class: 'field-row' },
-    h('div', { class: 'field-head' }, h('span', { class: 'field-title' }, labelEl, indexEl), h('div', { class: 'field-input' }, unitEl, number)),
+    h('span', { class: 'field-title' }, labelEl),
     slider,
+    h('div', { class: 'field-input' }, unitEl, number),
     h('div', { class: 'field-ends num', 'aria-hidden': 'true' }, h('span', {}, String(min)), h('span', {}, String(max))),
     message,
   );

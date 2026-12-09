@@ -34,9 +34,8 @@ export function createSwatch({ big = true } = {}) {
 }
 
 /** Three channel rows in the order Blue, Green, Red (the order is the lesson). `color` is a store of [r, g, b]. */
-export function bgrSliders(prefix, color, { onInput, onCommit, showIndex = false }) {
+export function bgrSliders(prefix, color, { onInput, onCommit }) {
   const index = { b: 2, g: 1, r: 0 };
-  const arrayIndex = { b: '[0]', g: '[1]', r: '[2]' };   // BGR array order (step 1)
   const rows = {};
   for (const ch of ['b', 'g', 'r']) {
     rows[ch] = sliderPair({
@@ -46,7 +45,6 @@ export function bgrSliders(prefix, color, { onInput, onCommit, showIndex = false
       value: color.get()[index[ch]],
       valuetext: (v) => t(`a11y.valuetext.${ch}`, { v }),
       unit: () => t('step1.range'),
-      indexCaption: showIndex ? arrayIndex[ch] : undefined,
       onInput: (v) => {
         const next = [...color.get()];
         next[index[ch]] = v;

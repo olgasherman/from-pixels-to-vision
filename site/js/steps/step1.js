@@ -15,7 +15,6 @@ export function createStep1(ctx) {
   const live = createLive(liveEl);
 
   const sliders = bgrSliders('s1', color, {
-    showIndex: true,
     onInput() {
       if (!done) { done = true; ctx.markDone(1); }
     },

@@ -6,9 +6,9 @@
 // They are NOT camera photos. License: CC0-1.0 (see site/samples/README.md).
 //
 // Color contract (docs/reviews/iris-on-wren-copy.md, M5 and m1):
-//   Fruit table   : green fruit H 50-70, S >= 120; red apples at both ends of the hue circle (H ~0 and ~174);
+//   Fruit table   : green fruit H 54-68, S >= 120 (start range H 45-75, S 100-255, V 40-255); red apples at both ends of the hue circle (H ~0 and ~174);
 //                   orange fruit; white plate and gray wall (low saturation); beige table (S < 80).
-//   Autumn garden : orange foliage H 13-17, S >= 200, V >= 200 (lit areas); yellow foliage H >= 28;
+//   Autumn garden : orange foliage H 11-17, S >= 200, V >= 200 (lit areas); yellow foliage H 28 (all four palette entries);
 //                   dark fence and trunk V <= 70; green bushes and grass; no brown/amber near the orange range.
 import zlib from 'node:zlib';
 import fs from 'node:fs';
@@ -168,7 +168,8 @@ function buildFruitScene() {
 // Scene 2: Autumn garden
 // ======================================================================================
 const ORANGE_PALETTE = [[238, 118, 22], [240, 135, 28], [242, 140, 20], [238, 118, 22], [240, 135, 28], [228, 98, 24]];
-const YELLOW_PALETTE = [[250, 236, 40], [250, 236, 44], [244, 205, 36], [240, 135, 28]];
+// All four entries are H 28 (S 210-218): the yellow tree never falls inside the orange start range H 10-20 (Iris F1).
+const YELLOW_PALETTE = [[250, 236, 40], [250, 236, 44], [248, 232, 36], [236, 224, 40]];
 const GREEN_PALETTE = [[70, 150, 45], [55, 130, 50], [80, 165, 52], [45, 110, 48]];
 
 // Cell (Voronoi) texture: leaf-sized cells with a color, shading and dark gaps between them.
@@ -341,7 +342,7 @@ function coverage(rgb, lower, upper) {
 
 // Starting ranges used by the app (site/js/steps/step5.js keeps the same values).
 export const SAMPLES = [
-  { file: 'fruit-table.png', build: buildFruitScene, seed: 1001, lower: [35, 80, 40], upper: [85, 255, 255] },
+  { file: 'fruit-table.png', build: buildFruitScene, seed: 1001, lower: [45, 100, 40], upper: [75, 255, 255] },
   { file: 'autumn-garden.png', build: buildGardenScene, seed: 2002, lower: [10, 150, 150], upper: [20, 255, 255] },
 ];
 

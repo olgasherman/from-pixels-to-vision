@@ -5,13 +5,13 @@ import { t, formatInt, formatPct1 } from './copy.js';
 import { h, icon, strip, clear, createLive, rafThrottle, confirmDialog } from './ui.js';
 import { stepShell, stickyStrip } from './common.js';
 import { createRule } from './rule.js';
-import { prepareImage, validateFile, paintImageData, paintMask, paintIsolated, MAX_FILE_MB, PipelineError } from '../image/pipeline.js';
-import { saveExperiment, listExperiments, getExperiment, deleteExperiment, resetAppData, openExperimentsDb } from '../storage/experiments.js';
+import { prepareImage, validateFile, paintCanvas, paintMask, paintIsolated, MAX_FILE_MB, PipelineError } from '../image/pipeline.js';
+import { saveExperiment, listExperiments, getExperiment, deleteExperiment, resetAppData, openExperimentsDb, MAX_NAME_LENGTH } from '../storage/experiments.js';
 
 // Starting ranges for the generated samples, measured on the images (tools/generate-samples.mjs --report).
 const FULL_RULE = { lower: [0, 0, 0], upper: [179, 255, 255] };
 const SAMPLES = [
-  { key: 'sample.1', file: 'fruit-table.png', rule: { lower: [35, 80, 40], upper: [85, 255, 255] } },
+  { key: 'sample.1', file: 'fruit-table.png', rule: { lower: [45, 100, 40], upper: [75, 255, 255] } },
   { key: 'sample.2', file: 'autumn-garden.png', rule: { lower: [10, 150, 150], upper: [20, 255, 255] } },
 ];
 const BUSY_DELAY_MS = 150;
@@ -23,7 +23,8 @@ export function createStep5(ctx) {
     imageName: '',
     image: null,           // { width, height, originalWidth, originalHeight }
     result: null,          // last painted result { coverage, selected, total, rule }
-    loadToken: 0,
+    loadToken: 0,          // the newest load STARTED
+    sentToken: 0,          // the newest load whose setImage was SENT: the worker holds that picture (FIFO), so it is the one to commit
     rulePrompt: 'upload',
     changedRule: false,
     items: [],
@@ -46,8 +47,8 @@ export function createStep5(ctx) {
   const sourcePanel = h('div', { class: 'content-panel panel panel--source' },
     sourceTitle, pictureName,
     h('div', { class: 'btn-row' }, uploadBtn, ...sampleBtns, fileInput),
-    h('p', { class: 'note' }, t('step5.samplesNote')),
-    h('p', { class: 'note' }, t('step5.privacy')),
+    h('p', { class: 'note source-note' }, t('step5.samplesNote')),
+    h('p', { class: 'note source-note' }, t('step5.privacy')),
     readingStatus, sourceError);
 
   // ---------------------------------------------------------------- rule
@@ -85,8 +86,10 @@ export function createStep5(ctx) {
   const panelsBusy = [original.el, maskPanel.el, isolated.el];
 
   // ---------------------------------------------------------------- meter
-  const countEl = h('p', { class: 'readout-m num' });
-  const pctEl = h('p', { class: 'readout-xl num' });
+  const countEl = h('p', { class: 'readout-m num meter-count' });
+  const pctNum = h('span', { class: 'readout-xl num' });          // only the number is big (V-B1)
+  const pctLabel = h('span', { class: 'meter-label' });
+  const pctEl = h('p', { class: 'meter-headline' }, pctNum, pctLabel);
   const barFill = h('div', { class: 'meter-fill' });
   const meterMsg = h('p', { class: 'note', hidden: true });
   const liveEl = h('div', { class: 'sr-only' });
@@ -101,7 +104,7 @@ export function createStep5(ctx) {
   const processError = h('div', { class: 'error-slot' });
 
   // ---------------------------------------------------------------- save group
-  const nameInput = h('input', { type: 'text', id: 's5-name', class: 'text-field', maxlength: 60, placeholder: t('save.name.placeholder'), autocomplete: 'off' });
+  const nameInput = h('input', { type: 'text', id: 's5-name', class: 'text-field', maxlength: MAX_NAME_LENGTH, placeholder: t('save.name.placeholder'), autocomplete: 'off' });
   const saveBtn = h('button', { type: 'submit', class: 'btn btn-primary' }, t('save.button'));
   const saveStatus = h('div', { class: 'status-line', role: 'status' });
   const saveError = h('div', { class: 'error-slot' });
@@ -121,7 +124,9 @@ export function createStep5(ctx) {
 
   // Order (Wren, signed off): rule card, compact meter, three picture panels, Save, Saved experiments.
   const work = h('div', { class: 'work-area', hidden: true }, rulePanel, meter, processError, pictureRow, resizedNote, doneNote, saveGroup);
-  body.append(stickyStrip(stripPct, stripBar), sourcePanel, emptyMsg, work, listPanel);
+  const sticky = stickyStrip(stripPct, stripBar);
+  sticky.hidden = true;                                              // no empty strip or bar before a picture exists (V-B9)
+  body.append(sticky, sourcePanel, emptyMsg, work, listPanel);
 
   // ================================================================ busy chip ("Updating…" after 150 ms, never dims)
   let pending = 0;
@@ -145,7 +150,10 @@ export function createStep5(ctx) {
     maskPanel.canvas.setAttribute('aria-label', t('step5.alt.mask', { pct }));
     isolated.canvas.setAttribute('aria-label', t('step5.alt.isolated', { pct }));
     countEl.textContent = t('step5.stats.count', { n, total: tot });
-    pctEl.textContent = t('step5.stats.pct', { pct });
+    const full = t('step5.stats.pct', { pct });                     // "6.8 % of the picture"
+    const split = full.match(/^(.*?%)\s*(.*)$/);
+    pctNum.textContent = split ? split[1] : full;
+    pctLabel.textContent = split ? split[2] : '';
     barFill.style.width = `${Math.max(0, Math.min(100, coverage))}%`;
     stripPct.textContent = t('step5.stats.pct', { pct });
     stripBar.firstChild.style.width = barFill.style.width;
@@ -177,7 +185,9 @@ export function createStep5(ctx) {
       clear(processError); state.failures = 0;
       renderResult(res, snapshot);
     } catch (err) {
+      // The refresh() on 'ready' redraws after an automatic recovery, so stay quiet while the engine restarts.
       if (err && (err.code === 'restarted' || err.code === 'no-image')) return;
+      if (ctx.vision.status === 'recovering') return;
       console.error('[step5] threshold failed', err);
       showProcessError(runThreshold);
     } finally { endBusy(); }
@@ -187,6 +197,7 @@ export function createStep5(ctx) {
   // ================================================================ load a picture (upload, sample or restore)
   function showWork(on) {
     work.hidden = !on;
+    sticky.hidden = !on;
     emptyMsg.hidden = on;
     sourceTitle.textContent = t(on ? 'step5.source.another' : 'step5.source.title');
     sourcePanel.classList.toggle('is-compact', on);
@@ -200,18 +211,22 @@ export function createStep5(ctx) {
     sourceError.append(strip('fail', text));
   }
 
-  async function loadPicture(file, { name, imageName, rule: startRule, prompt }) {
+  /** Returns true (loaded), false (failed, error shown) or null (a newer choice replaced this one: say nothing). */
+  async function loadPicture(file, { name, imageName, rule: startRule, prompt, silent = false }) {
     const token = ++state.loadToken;
     clear(sourceError); clear(processError);
     readingStatus.textContent = t('step5.reading');
+    const fail = (code) => { if (!silent) uploadError(code); };
     try {
       validateFile(file);
       const prepared = await prepareImage(file);
-      if (token !== state.loadToken) return false;                   // a newer choice cancels this one
-      paintImageData(original.canvas, prepared.imageData);          // BEFORE setImage: the buffer is transferred
+      if (token !== state.loadToken) return null;                    // a newer choice started: do not send this one
+      state.sentToken = token;                                       // from here the worker's picture is this one
+      await ctx.vision.setImage(prepared.imageData);                 // transfers the buffer; prepared.canvas keeps the pixels
+      if (state.sentToken !== token) return null;                    // a later picture was sent after this one: it commits
+      // Commit: the Original, the state and the worker all hold the same picture from here on.
+      paintCanvas(original.canvas, prepared.canvas);
       original.canvas.setAttribute('aria-label', `${t('step5.alt.original', { w: prepared.width, h: prepared.height })}${imageName ? `, ${imageName}` : ''}`);
-      await ctx.vision.setImage(prepared.imageData);
-      if (token !== state.loadToken) return false;
       state.file = file;
       state.imageName = imageName || '';
       state.image = { width: prepared.width, height: prepared.height, originalWidth: prepared.originalWidth, originalHeight: prepared.originalHeight };
@@ -229,13 +244,13 @@ export function createStep5(ctx) {
       await runThreshold();
       return true;
     } catch (err) {
-      if (token !== state.loadToken) return false;
+      if (token !== state.loadToken && state.sentToken !== token) return null;
       readingStatus.textContent = '';
-      if (err instanceof PipelineError) { uploadError(err.code); return false; }
+      if (err instanceof PipelineError) { fail(err.code); return false; }
       console.error('[step5] could not load the picture', err);
-      if (err && ['unavailable', 'init-error', 'terminated', 'bad-request', 'internal', 'opencv'].includes(err.code)) {
-        sourceError.append(strip('fail', t('process.error')));
-      } else uploadError('read');
+      if (err && ['unavailable', 'init-error', 'terminated', 'bad-request', 'internal', 'opencv', 'crashed', 'fatal', 'restarted'].includes(err.code)) {
+        if (!silent) sourceError.append(strip('fail', t('process.error')));
+      } else fail('read');
       return false;
     }
   }
@@ -274,7 +289,6 @@ export function createStep5(ctx) {
       case 'quota': return t('storage.quota');
       case 'unavailable': return t('storage.unavailable');
       case 'version': return t('storage.version');
-      case 'invalid': return err.message;
       default: return t('storage.saveError');
     }
   }
@@ -284,6 +298,8 @@ export function createStep5(ctx) {
       const retry = h('button', { type: 'button', class: 'btn btn-secondary' }, t('storage.blocked.retry'));
       retry.addEventListener('click', () => { clear(listBanner); refreshList(); });
       listBanner.append(strip('warn', t('storage.blocked'), retry));
+    } else if (kind === 'resetBlocked') {
+      listBanner.append(strip('warn', t('storage.resetBlocked')));          // role=status, no button: the reset finishes by itself
     } else if (kind === 'version') {
       const reload = h('button', { type: 'button', class: 'btn btn-secondary' }, t('storage.version.reload'));
       reload.addEventListener('click', () => location.reload());
@@ -341,7 +357,7 @@ export function createStep5(ctx) {
   function startStorage() {
     if (state.storageStarted) return;
     state.storageStarted = true;
-    openExperimentsDb({ onBlocked: () => showBanner('blocked'), onVersionChange: () => showBanner('version') }).catch(() => {});
+    openExperimentsDb({ onBlocked: () => showBanner('blocked'), onVersionChange: () => { showBanner('version'); refreshList(); } }).catch(() => {});
     refreshList();
   }
 
@@ -375,18 +391,19 @@ export function createStep5(ctx) {
 
   // ---- Restore: recompute from the saved image + thresholds
   async function doRestore(item) {
-    clear(saveError);
+    clear(saveError); clear(listBanner);
     try {
       const record = await getExperiment(item.id);
       if (!record) throw new Error('missing record');
-      const ok = await loadPicture(record.image, { name: record.name, imageName: record.imageName, rule: record.thresholds, prompt: null });
+      const ok = await loadPicture(record.image, { name: record.name, imageName: record.imageName, rule: record.thresholds, prompt: null, silent: true });
+      if (ok === null) return;                                       // a newer choice replaced this restore: nothing failed
       if (!ok) throw new Error('could not load the saved picture');
       const message = t('restore.done', { name: record.name });
       ctx.toast(message); ctx.announce(message);
       original.title.focus();
     } catch (err) {
       console.error('[step5] restore failed', err);
-      clear(listBanner);
+      clear(sourceError); clear(listBanner);                        // one error, not two
       listBanner.append(strip('fail', t('restore.error')));
     }
   }
@@ -426,7 +443,7 @@ export function createStep5(ctx) {
     });
     if (!confirmed) return;
     try {
-      await resetAppData({ onBlocked: () => showBanner('blocked') });
+      await resetAppData({ onBlocked: () => showBanner('resetBlocked') });
       state.items = []; state.justSavedId = null; state.listState = 'ready';   // do not re-open the database here
       clear(listBanner);
       renderList();
@@ -443,7 +460,7 @@ export function createStep5(ctx) {
   return {
     n: 5, section, heading,
     onEnter() { startStorage(); },
-    refresh() { if (state.image && !state.result) requestThreshold(); },
+    refresh() { if (state.image) { clear(processError); requestThreshold(); } },   // also redraws after an automatic recovery
     isDone: () => false,
   };
 }
