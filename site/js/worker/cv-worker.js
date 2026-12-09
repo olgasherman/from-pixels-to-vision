@@ -112,6 +112,8 @@ function describeError(err) {
     return { code: 'opencv', message: `OpenCV exception (pointer ${err})` };
   }
   if (err instanceof BadRequest) return { code: err.code, message: err.message };
+  // processing.js validates its inputs with RangeError / TypeError (for example H > 179).
+  if (err instanceof RangeError || err instanceof TypeError) return { code: 'bad-request', message: `${err.name}: ${err.message}` };
   const name = err && err.name ? err.name : 'Error';
   const message = err && err.message ? err.message : String(err);
   const fatal = (typeof WebAssembly !== 'undefined' && err instanceof WebAssembly.RuntimeError) || /abort|out of memory|OOM/i.test(message);
