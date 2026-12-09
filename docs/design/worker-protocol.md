@@ -18,14 +18,14 @@ The UI never calls `postMessage` and never touches `cv`. Calls made before `read
 | Client call | Step | Resolves with | Latest-wins channel |
 |---|---|---|---|
 | `vision.ready` | all | `{ ms }`, the worker init time. Rejects with `VisionError('init-error')` | none |
-| `vision.convertPixel([r,g,b])` | 1–2 | `{ rgb, bgr:[b,g,r], hsv:[h,s,v] }` or `null` | `convert-pixel` |
+| `vision.convertPixel([r,g,b], { channel? })` | 1–2, 4 | `{ rgb, bgr:[b,g,r], hsv:[h,s,v] }` or `null` | `convert-pixel` by default. Pass `{ channel }` to isolate a one-off caller; step 4 uses `convertPixel(PIXEL_RGB, { channel: 'step4-pixel' })` |
 | `vision.hsvToColor([h,s,v])` | 3 | `{ hsv, rgb, bgr }` or `null` | `hsv-to-color` |
 | `vision.thresholdPixel(hsv, lower, upper)` | 4 | `{ checks:{h,s,v}, pass, maskValue:255\|0 }` or `null` | `threshold-pixel` |
 | `vision.setImage(imageData)` | 5 | `{ width, height }` | none (always answered) |
 | `vision.threshold(lower, upper)` | 5 | `{ mask:Uint8Array, isolated:Uint8ClampedArray, width, height, selected, total, coverage }` or `null` | `threshold-image` |
 | `vision.clearImage()` | reset / leave 5 | `{}` | none |
 | `vision.stats()` | QA | `{ heapBytes, hasImage }` | none |
-| `vision.restart()` | retry button | the new `ready` promise | none |
+| `vision.restart()` | retry button | the new `ready` promise; also resets the automatic-recovery budget | none |
 | `vision.terminate()` | shutdown | nothing | none |
 | `vision.request(type, payload, transfer?)` | low level | the raw `result` message | none |
 | `vision.latest(channel, type, payload, transfer?)` | low level | the raw `result` message or `null` | `channel` |
@@ -54,7 +54,7 @@ Every request is `{ type, jobId, ...payload }`. `jobId` is a positive integer th
 Hue wrap (team decision): bounds are inclusive. If `lower[0] > upper[0]`, H matches when `H >= lower[0] OR H <= upper[0]`. For S and V, min > max selects nothing. This is implemented in `processing.js` (Iris); the worker passes the bounds through unchanged.
 
 ## 3. Transfer and memory rules
-- `set-image` **transfers** the RGBA buffer. Afterwards the caller's `ImageData.data.buffer` is empty (byteLength 0) 🔎. The client first keeps a **private copy** so it can replay the image after a recovery. Pass `setImage(img, { transfer:false })` if the UI must keep drawing from the same `ImageData`. Otherwise redraw from the canvas or the original Blob.
+- `set-image` **transfers** the RGBA buffer. Afterwards the caller's `ImageData.data.buffer` is empty (byteLength 0) 🔎. The client first keeps a **private copy** so it can replay the image after a recovery. The copy becomes the replayed image only after the worker accepts `set-image`. If the worker crashes while loading a new image, recovery replays the **previous** image, which is still what the UI shows (the UI commits its state only when `setImage` resolves). If `set-image` fails with a non-fatal worker error (`bad-request`, `opencv`, `internal`), the client replays nothing, because the worker has already dropped its image. Pass `setImage(img, { transfer:false })` if the UI must keep drawing from the same `ImageData`. Otherwise redraw from the canvas or the original Blob.
 - `threshold-image` results transfer two fresh buffers that `processing.js` copies out of the Wasm heap. The worker double-checks that each buffer is a standalone `ArrayBuffer` (not a heap view) before transferring it, and copies it if not.
 - Post only plain objects, arrays, typed arrays and `ArrayBuffer`s. Never post `cv.Mat` objects.
 - The worker owns exactly one `state` object. `processing.js` keeps the current image's `rgba` and `hsv` Mats in it. They are freed on the next `set-image`, on `clear-image`, and when the worker is terminated (terminating frees the whole heap).
@@ -90,7 +90,7 @@ Jobs queued before `ready` are answered with `error { code:'init-error' }` if in
 ## 6. Recovery: terminate + recreate
 1. A `fatal` error or a worker `error` event after `ready` → every pending call rejects (`crashed`/`fatal`), and `onError` fires.
 2. If `autoRecover` is on (the default) and fewer than `maxRecoveries` (default 2) have happened, the client calls `worker.terminate()`, creates a new classic worker, and **replays the current image** (`set-image` with a fresh copy) before any other job. FIFO order guarantees that. Status: `recovering` → `ready`.
-3. After that, the status is `failed`. The UI offers Retry, which calls `vision.restart()` (manual restarts are not counted).
+3. After that, the status is `failed`. The UI offers Retry, which calls `vision.restart()`. Manual restarts are not counted, and each one resets the automatic-recovery budget to `maxRecoveries` again.
 4. Terminating frees the whole Wasm heap. OpenCV is fetched again (from the HTTP cache) and recompiled. That took ≈ 385 ms in the run below.
 
 ## 7. Measured (🔎 Chromium 158.0.8127.88 headless, Linux container, local server, 3 runs)
