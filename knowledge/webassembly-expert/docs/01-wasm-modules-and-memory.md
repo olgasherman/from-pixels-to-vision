@@ -32,3 +32,4 @@ Reference note for `webassembly-expert`.
 - `site/js/worker/cv-worker.js`: loads OpenCV once and dispatches messages.
 - `site/js/vision/client.js`: a promise-based client with `jobId`s.
 - Heap monitoring: `cv.HEAPU8.length` before and after jobs (`opencv-js-expert` example 03).
+- 🔎 run (Quinn, `tests/worker.test.mjs` W10, `tests/report.md`): at 1600×1200, 200 threshold jobs through the real worker left the heap flat at 134,217,728 B (read with the worker `stats` message). This confirms the earlier ⚠️ "soak still to do".

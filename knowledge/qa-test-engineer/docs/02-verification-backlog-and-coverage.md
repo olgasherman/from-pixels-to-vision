@@ -16,8 +16,8 @@ Reference note for `qa-test-engineer`. It turns `docs/README.md` → "Verificati
 | `onRuntimeInitialized` fires once; init ≈ 350 ms locally | 🔎 | `webassembly-expert` ex. 02 |
 | 12 reference HSV colors | 🔎 | `opencv-js-expert` ex. 01, QA ex. 01 |
 | `inRange` with bound Mats; wrap-around; coverage | 🔎 | `opencv-js-expert` ex. 02, QA ex. 02 |
-| `inRange` with plain arrays / `cv.Scalar` | ⚠️ open | add a case to the processing tests |
-| Heap flat with `delete()` | 🔎 (512×512, short loop) | `opencv-js-expert` ex. 03. ⚠️ A 1600×1200 × 200-job soak is still to do |
+| `inRange` with `cv.Scalar` bounds | 🔎 throws a `BindingError` in 4.13.0 (Iris and Felix, Foundations); bound Mats are required (`site/js/worker/processing.js`) | no further test needed; plain arrays are not used by the app |
+| Heap flat with `delete()` | 🔎 (512×512, short loop) and 🔎 soak: 1600×1200, 200 threshold jobs, heap flat at 134,217,728 B | `opencv-js-expert` ex. 03; `tests/worker.test.mjs` W10, `tests/report.md` |
 | Blob round trip, blocked upgrade, reset | 🔎 | `indexeddb-expert` ex. 01–03 |
 | `QuotaExceededError` handling | ⚠️ open | manual: DevTools → Application → Storage → custom quota |
 | Firefox and Safari behavior | ⚠️ open | Playwright `firefox` / `webkit` projects (not installed here) |

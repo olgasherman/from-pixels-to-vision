@@ -44,5 +44,6 @@ Reference note for `opencv-js-expert`.
 
 ## Teaching facts that must stay accurate
 - **Red wraps around**: hues near 0 and near 179 are both red. One range misses half of the reds (🔎 example 02: 40 % with one range, 50 % with two).
-- **Grays, white and black have no meaningful hue.** OpenCV reports H = 0, so the hue slider alone can't select or exclude them; S does (🔎 example 02: low S selects the 20 % gray).
+- **Grays, white and black have no meaningful hue.** OpenCV reports H = 0, the same as red, so hue alone can't tell them apart from red: a red hue range with S min 0 **selects** white, gray and black too (🔎 Iris M2, `docs/reviews/iris-on-wren-copy.md`). Saturation separates them (🔎 example 02: low S selects the 20 % gray).
+- At S 0 with full V the color is **white**, not gray; gray needs a lower V (🔎 Iris M1: `hsvToColor([15,0,255])` → 255,255,255, `[15,0,128]` → 128,128,128).
 - HSV in OpenCV is **not** the same scale as CSS `hsl()`, which uses 0–360 and percentages, and HSL ≠ HSV. Label units everywhere.

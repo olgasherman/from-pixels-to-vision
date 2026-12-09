@@ -59,7 +59,7 @@ Labels: ✅ Verified (docs) · 🔎 Verified (source) · 🧮 Derived · ⚠️ 
 **Symptoms:** processing gets slower over time, the tab's memory keeps climbing, and the worker eventually throws or `onerror` fires (out of memory).
 
 **Detection:**
-1. 🧮 In the worker, log `cv.HEAPU8.length` (the heap size) after each job. It should level off after warm-up. Steady growth means a leak. ⚠️ `HEAPU8` being exposed on `cv` in this build is an assumption, so check that it exists.
+1. 🧮 In the worker, log `cv.HEAPU8.length` (the heap size) after each job. It should level off after warm-up. Steady growth means a leak. 🔎 `cv.HEAPU8` is exposed in this build (`knowledge/opencv-js-expert/examples/03-mat-cleanup-heap`), and a 1600×1200 × 200-job soak stayed flat at 134,217,728 B (`tests/worker.test.mjs` W10).
 2. ✅ **Chrome Task Manager** (Shift+Esc, or ⋮ → More tools → Task manager): "a realtime monitor that tells you how much memory a page is currently using". Watch the tab's or worker's memory while moving a slider.
 3. ✅ **DevTools → Memory → Allocation sampling:** "If there is a worker on the page, you can select that as the profiling target using the dropdown menu next to the **Start** button."
 4. ⚠️ JS heap snapshots show JS wrapper objects, not the C++ data inside the Wasm memory. Leaked Mats show up as a large, growing `ArrayBuffer`/`WebAssembly.Memory` rather than as many objects.

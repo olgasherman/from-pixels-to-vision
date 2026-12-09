@@ -14,7 +14,7 @@ Reference note for `opencv-js-expert`.
 ## `cv.inRange(src, lowerb, upperb, dst)`
 - ✅ Tutorial parameters: `lowerb` is the "**inclusive** lower boundary Mat of the same size as src", `upperb` the inclusive upper one, and `dst` is the "output image of the same size as src and `cv.CV_8U` type".
 - A pixel is **255** if **every** channel lies within `[lower, upper]`, otherwise **0**. That is the rule taught in step 4.
-- 🔎 run (example 02): full-size bound Mats, `new cv.Mat(rows, cols, hsv.type(), [h, s, v, 0])`, work. That is the pattern of the official live example. ⚠️ Plain arrays or `cv.Scalar` as bounds were **not** tested.
+- 🔎 run (example 02): full-size bound Mats, `new cv.Mat(rows, cols, hsv.type(), [h, s, v, 0])`, work. That is the pattern of the official live example and of `site/js/worker/processing.js`. 🔎 run (Foundations, Iris and Felix): `cv.Scalar` bounds **throw a `BindingError`** in OpenCV.js 4.13.0, so bounds must be full-size Mats (corrects the earlier "not tested" note; see `docs/01 §1.5`). Plain arrays are not used by the app.
 - 🔎 run: `lowH > highH` selects **nothing** (0 %). It does not wrap. Wrap-around needs two calls.
 - 🔎 run: the mask contains only 0 and 255, with type `CV_8UC1`.
 

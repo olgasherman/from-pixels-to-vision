@@ -76,18 +76,18 @@ These are the first things to test in a real browser (Chrome) at the start of th
 
 1. How long `opencv.js` takes to initialize inside a worker. Does `onRuntimeInitialized` fire once?
 2. `cvtColor` output for the reference colors in [01 §HSV reference table](01-opencv-js.md#hsv-reference-table-derived).
-3. Whether `cv.inRange` accepts plain arrays or `cv.Scalar` as bounds in this build, or needs bound Mats (as the official example uses).
+3. ~~Whether `cv.inRange` accepts plain arrays or `cv.Scalar` as bounds in this build, or needs bound Mats.~~ **Closed 🔎:** it needs full-size bound Mats; `cv.Scalar` throws a `BindingError` (see the status table below).
 4. The `Content-Type` and `Cache-Control` Netlify serves for `opencv.js` (check in the DevTools Network panel).
 5. Storing a Blob in IndexedDB, then reading it back with `URL.createObjectURL`, in Chrome, Firefox and Safari.
-6. Heap growth: repeat processing 100 times. `cv.HEAPU8.length` should stay stable when Mats are deleted.
+6. Heap growth: repeat processing 100 times. `cv.HEAPU8.length` should stay stable when Mats are deleted. **Verified 🔎:** 200 jobs at 1600×1200 left the heap flat at 134,217,728 B (`tests/worker.test.mjs` W10; see the status table below).
 
 ### Status after Step 7 (knowledge examples, headless Chromium only; see `knowledge/test-results.md`)
 | # | Status | Evidence |
 |---|---|---|
 | 1 | 🔎 Partly verified: fires **once**; init ≈ 350 ms on a local server (not on a real network) | `knowledge/webassembly-expert/examples/02-load-opencv-once` |
 | 2 | 🔎 Verified in Chromium: all 12 reference colors match (orange 15,255,255; pink 0,127,255) | `knowledge/opencv-js-expert/examples/01-pixel-bgr-hsv` |
-| 3 | ⚠️ Still open: full-size bound Mats are verified; arrays and `cv.Scalar` were not tried | `knowledge/opencv-js-expert/examples/02-threshold-mask-coverage` |
+| 3 | 🔎 **Closed (Foundations run, Iris and Felix):** full-size bound Mats work; `cv.Scalar` bounds throw a `BindingError` in 4.13.0, so bound Mats are required. Plain arrays are not used by the app. Pattern: `site/js/worker/processing.js` | `knowledge/opencv-js-expert/examples/02-threshold-mask-coverage`; `site/js/worker/processing.js` |
 | 4 | ⚠️ Still open on Netlify: only the local emulation of the proposed headers was checked | `knowledge/netlify-deployment-engineer/examples/03-check-headers.sh` |
 | 5 | 🔎 Verified in Chromium only; Firefox and Safari still open | `knowledge/indexeddb-expert/examples/01-save-list-restore` |
-| 6 | 🔎 Verified in Chromium: the heap stays flat with `delete()` and grows without it | `knowledge/opencv-js-expert/examples/03-mat-cleanup-heap` |
+| 6 | 🔎 Verified in Chromium: the heap stays flat with `delete()` and grows without it. 🔎 **Soak verified (Build/Test, Quinn):** at 1600×1200, 200 `threshold-image` jobs left the Wasm heap flat at 134,217,728 B (128 MiB) | `knowledge/opencv-js-expert/examples/03-mat-cleanup-heap`; `tests/worker.test.mjs` (W10), `tests/report.md` |
 | new | 🔎 Correction: `cv.Mat.prototype[Symbol.dispose]` is **not** set at runtime; see [01 §1.8](01-opencv-js.md) | same as #6 |

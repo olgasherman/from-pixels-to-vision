@@ -92,5 +92,5 @@ Network policy blocked several official sites from this environment. Each was re
 ## Limitations
 - **Chromium only.** No Firefox or WebKit runs. IndexedDB, `backdrop-filter` and `prefers-reduced-transparency` behavior can differ.
 - **Local server, not Netlify.** Load time (≈ 350 ms init) excludes the network; compression and real headers are unverified until the first deploy.
-- **Small workloads.** The heap test uses 512×512 images in short loops; a 1600×1200 × 200-job soak is still to do.
-- **Not tested:** `QuotaExceededError`, `inRange` with array or `cv.Scalar` bounds, screen-reader announcements, contrast on real photos (the formula check uses worst-case backdrops), and the untested design and process documents above.
+- **Small workloads.** The knowledge heap test uses 512×512 images in short loops. 🔎 The 1600×1200 × 200-job soak was run later by Quinn against the real worker (`tests/worker.test.mjs` W10, `tests/report.md`): the heap stayed flat at 134,217,728 B.
+- **Not tested:** `QuotaExceededError`, `inRange` with plain-array bounds (🔎 `cv.Scalar` bounds throw a `BindingError`; bound Mats are required), screen-reader announcements, contrast on real photos (the formula check uses worst-case backdrops), and the untested design and process documents above.

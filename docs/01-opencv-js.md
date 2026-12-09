@@ -128,7 +128,7 @@ cv.inRange(src, low, high, dst);
 src.delete(); dst.delete(); low.delete(); high.delete();
 ```
 
-For a 3-channel HSV Mat, use `hsv.type()` (`CV_8UC3`) and `[h, s, v, 0]`. ⚠️ **Assumption:** passing `cv.Scalar`/arrays directly as bounds may also work in 4.13.0, but the official example does not show it. Test it before relying on it. Full-size bound Mats cost memory (2 × w × h × 3 bytes), so reuse them across slider moves if the image size has not changed.
+For a 3-channel HSV Mat, use `hsv.type()` (`CV_8UC3`) and `[h, s, v, 0]`. ~~⚠️ Assumption: `cv.Scalar`/arrays may also work as bounds~~ → 🔎 **Verified (run, Foundations; Iris and Felix):** passing `cv.Scalar` bounds to `cv.inRange` **throws a `BindingError`** in OpenCV.js 4.13.0. Bounds must be full-size Mats. `site/js/worker/processing.js` (`thresholdImage`) uses exactly this pattern: `new cv.Mat(rows, cols, hsv.type(), [h, s, v, 0])` for both bounds. (Relayed by the orchestrator; Theo confirmed the pattern in `processing.js` but did not re-run the failing call.) Full-size bound Mats cost memory (2 × w × h × 3 bytes), so reuse them across slider moves if the image size has not changed.
 
 ## 1.6 Reference pipeline for step 5 (design sketch, not implementation)
 

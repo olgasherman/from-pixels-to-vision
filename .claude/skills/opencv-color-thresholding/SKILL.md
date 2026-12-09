@@ -14,7 +14,7 @@ Research: `docs/01-opencv-js.md` (all sections).
 3. For HSV, use `COLOR_RGBA2RGB` → `COLOR_RGB2HSV`. **Never** apply `COLOR_BGR2HSV` to RGB data: red becomes blue and H shifts by 120.
 4. **8-bit HSV ranges: H 0–179 (half-degrees), S 0–255, V 0–255.** ✅ Show degrees (H×2) and percentages (S, V ÷ 255 × 100) next to the OpenCV values.
 5. Do not use the `*_HSV_FULL` codes.
-6. **Grays have no hue** (H = 0 when R = G = B). Select whites and grays with low S, and darks with low V.
+6. **Grays have no hue** (H = 0 when R = G = B). Because H = 0, a red hue range with S min 0 **also selects** white, gray and black (🔎 Iris M2). Separate them with saturation: whites and grays have low S, darks have low V. At S 0 with full V the color is **white**, not gray (🔎 Iris M1: `hsvToColor([15,0,255])` → 255,255,255; `[15,0,128]` → 128,128,128).
 7. **Red wraps around** (≈0–10 and ≈170–179). Build two `inRange` masks and combine them with `cv.bitwise_or`. A single range with `lowH > highH` selects nothing.
 
 ## Pipeline (step 5)
@@ -26,7 +26,7 @@ inRange(hsv, lowMat, highMat, mask)                  // mask CV_8UC1, 255 = sele
 isolated = cv.Mat.zeros(rows, cols, CV_8UC4); bitwise_and(rgba, rgba, isolated, mask)
 coverage% = countNonZero(mask) / (rows*cols) * 100
 ```
-- ✅ Bounds are full-size Mats: `new cv.Mat(rows, cols, hsv.type(), [h, s, v, 0])`. Reuse them while the image size stays the same. ⚠️ Whether scalar or array bounds work is unverified.
+- ✅ Bounds are full-size Mats: `new cv.Mat(rows, cols, hsv.type(), [h, s, v, 0])`. Reuse them while the image size stays the same. 🔎 `cv.Scalar` bounds throw a `BindingError` in 4.13.0 (run, Iris and Felix; `docs/01 §1.5`): never pass `Scalar` to `inRange`. Pattern: `site/js/worker/processing.js`.
 - Unselected pixels in `isolated` have alpha 0. Show it over a checkerboard.
 - Cache `hsv` between slider moves. Each move only redoes `inRange`, `bitwise_and` and `countNonZero`.
 - Steps 1–4 use the same functions on a **1×1 Mat** (a single pixel).

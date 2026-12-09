@@ -31,7 +31,7 @@ Reference note for `opencv-js-expert`. Labels follow the `evidence-based-docs` s
 ## Memory rules
 - ✅ Embind: objects created from JS must be freed explicitly with `.delete()`. There is no garbage collection of the C++ object.
 - 🔎 Build flags: the heap starts at **128 MiB** (`TOTAL_MEMORY=134217728`) and can grow to **1 GiB** (`docs/01 §1.7`). 🔎 run: `cv.HEAPU8.length === 134217728` after init (example 03).
-- 🔎 run (example 03): with `delete()` in `finally`, the heap stays flat over repeated 512×512 jobs, including jobs that throw. Without it, the heap grows.
+- 🔎 run (example 03): with `delete()` in `finally`, the heap stays flat over repeated 512×512 jobs, including jobs that throw. Without it, the heap grows. 🔎 run (Quinn, `tests/worker.test.mjs` W10, `tests/report.md`): the real worker at 1600×1200 over 200 threshold jobs kept the heap flat at 134,217,728 B.
 - 🔎 run (Step 7 correction): `cv.Mat.prototype[Symbol.dispose]` is **not** set at runtime, so `using` declarations do not free Mats. Use `try…finally`.
 - 🔎 MDN `Memory.grow()`: "Every call to `grow` will detach any references to the old `buffer`." So a saved `mat.data` view can become empty after a later allocation. **Copy, then post.**
 

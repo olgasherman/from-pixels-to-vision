@@ -110,6 +110,8 @@ self.onmessage = (e) => { /* queue jobs until 'ready', then process */ };
 4. Copy `mat.data` before posting (see §2.2), then delete the Mat.
 5. JavaScript garbage collection **does not** free Wasm heap memory. A JS `Mat` wrapper going out of scope leaks its C++ memory.
 
+🔎 **Verified (run, Quinn; `tests/worker.test.mjs` W10, `tests/report.md`):** the earlier ⚠️ assumption that this discipline keeps the heap stable on realistic workloads is confirmed. At 1600×1200, 200 `threshold-image` jobs through the real worker left the Wasm heap flat at 134,217,728 B (128 MiB), measured with the worker `stats` message after a 20-job warm-up.
+
 ## 2.7 Keeping the UI responsive
 
 - ✅ **Verified (MDN):** workers run scripts in a background thread, separate from the main thread that runs the UI.
