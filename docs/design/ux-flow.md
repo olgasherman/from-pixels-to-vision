@@ -1,0 +1,315 @@
+# UX flow: From Pixels to Vision
+
+Owner: Wren (`ux-designer-apple-hig`). Accuracy reviewer: Iris (`opencv-js-expert`). Buildability reviewer: Leo (`frontend-engineer`). All strings live in [`copy.md`](copy.md) and are referenced here by key, for example `step4.prompt.start`. Visual styling belongs to Sable (`visual-system.md`).
+
+Evidence labels: ✅ verified (docs), 🔎 verified (source/run), 🧮 derived, ⚠️ assumption. Number sources: `docs/01-opencv-js.md` §1.3 (channel order), §1.4 (HSV ranges and reference table; orange 15,255,255 and pink 0,127,255 were run, 🔎 `knowledge/opencv-js-expert/examples/01-pixel-bgr-hsv`).
+
+---
+
+## 1. Principles
+
+1. **One new idea per step**, and one new kind of control (step 5 adds upload plus Save, the documented exception in CLAUDE.md).
+2. **Discover first, read second.** Every step opens in a state that already shows something, then gives one prompt to try. Text is one or two sentences next to the control. ✅ HIG *Onboarding*: "Teach through interactivity".
+3. **Later controls are hidden, not disabled.** ✅ HIG *Layout*: progressive disclosure.
+4. **Every number has a unit or a range.** Examples: "B 128 (0–255)", "H 15 (0–179) = 30°", "S 255 (0–255) = 100 %", "23.4 % of pixels".
+5. **Not color alone.** Every pass/fail, selected/not selected and mask value has text and an icon shape as well as color.
+6. **Vocabulary is fixed:** pixel, channel, hue, saturation, value, rule, mask, selected. Avoid: true/false, match, threshold value, IndexedDB, Blob, Wasm (those appear only on How It Works).
+7. **Nothing persists except an explicit Save.** Lesson progress is not stored: a reload restarts at step 1. (Future idea F1 in section 10.)
+
+## 2. The shell (all pages)
+
+```text
++--------------------------------------------------------------+
+| From Pixels to Vision          Lab · How It Works · Resources |  header, nav (3 links)
++--------------------------------------------------------------+
+| [1 Pixel] [2 Encodings] [3 H, S, V] [4 The rule] [5 A photo]  |  stepper (nav, ordered list)
+|                                                [engine chip]  |  engine status, passive
++--------------------------------------------------------------+
+|  <h2 tabindex=-1> Step heading                                |
+|  one-line lead                                                |
+|  ... the step's panels and its one new control ...            |
+|  prompt (one sentence)         tip / insight (optional)       |
+|  [Back]                                  [Next: ...] (when done)
++--------------------------------------------------------------+
+|  status region (aria-live polite), error region (role=alert)  |
++--------------------------------------------------------------+
+```
+
+- **One step is shown at a time.** The stepper shows all five titles. Reached steps are buttons. Unreached steps are plain text with "Locked" (`stepper.locked`), not links, so nothing leaks.
+- **Back** is always available (except on step 1). **Next** appears only when the step's "done when" is met (soft gate). It is the primary action; Back is quiet.
+- Engine chip (`engine.chip.*`): "Color engine: starting" → "ready". It is a passive text label with an icon, and it never blocks. It is a status, not a control, except when it shows the init error (section 3).
+- How It Works and Resources are separate pages with the same header. They hold no steps.
+
+## 3. Global states
+
+The color engine is OpenCV.js in one worker. It **starts loading when the page opens** (HIG *Onboarding*: do not let a large download hinder the start). 🔎 Init takes about 350–430 ms in headless Chromium locally; real students on slower devices may wait longer (⚠️ measure on a slow laptop, owner Quinn).
+
+| State | Where it matters | What the student sees | Behaviour |
+|---|---|---|---|
+| **Engine loading** | Steps 2–5 (step 1 needs no engine: the numbers are the slider values) | In place of values that need the engine, a short placeholder "…" with the status line `engine.loading` ("Preparing the color engine…") and a small indeterminate indicator. Sliders stay usable. | Requests made before ready are queued by the client; the value appears as soon as the engine is ready. `aria-busy="true"` on the readout. When ready, status `engine.ready` is announced once, politely, only if the student actually waited (the placeholder was shown). |
+| **Init error** | Any step | An inline alert (not a modal) at the top of the step: title `engine.error.title`, body `engine.error.body`, button **Retry**. Step 1 keeps working. In steps 2–5 the engine-dependent values show "Unavailable" with the same alert. | Retry creates a new worker (the client's `terminate()` then `createVisionClient()`), shows `engine.loading`, and focus stays on Retry until the result arrives. Success announces `engine.ready` and moves focus to the step heading. Failure shows the alert again. Three failures in a row add `engine.error.persist` (reload advice). |
+| **Empty / no image** | Step 5 | Only the source panel (upload, two samples) and the Saved list. The rule, outputs and Save group are **hidden** until an image is loaded. Message `step5.empty`. | Restoring a saved experiment also fills it. |
+| **Reading the image** | Step 5 | Status `step5.reading` while the file is decoded and scaled. | Non-blocking. A newer choice cancels the older one. |
+| **Processing** | Steps 4–5 slider moves | Subtle. The previous result stays on screen, dimmed to 70 % opacity only if a job is slower than 150 ms (⚠️ tune), with a small "Updating…" label (`status.processing`, `aria-busy`). No spinner overlay, no modal. | Latest wins: results for older requests are never shown (`client.latest()`). |
+| **Zero match** | Step 5 | Mask is all black, isolated panel is all checkerboard, stats read "0 of N pixels (0.0 %)". Message `step5.zero` explains what to try. | Not an error. If min S or min V is above its max, the inline note `rule.minAboveMax` names it. Save stays available. |
+| **Full match** | Step 5 | Stats read "N of N pixels (100.0 %)". Message `step5.all` ("Every pixel is selected. Narrow the ranges."). | Not an error. |
+| **Processing error** | Step 5 | Inline alert `process.error` with **Try again**. | Try again resends the current rule. If it fails twice, `process.error.persist` suggests a smaller picture or a reload. |
+| **Storage unavailable** | Step 5 Save and list | In place of the Save group: `storage.unavailable`. The list region shows the same note. Everything else works. | Detected at first open of the database. No disabled Save button without a reason on screen. |
+| **Storage full (quota)** | Step 5 Save | Inline error next to Save: `storage.quota`. The typed name and settings stay. | Student can delete an older experiment and press Save again. |
+| **Blocked (another tab holds the old database)** | Save, list, Reset | Banner `storage.blocked`. | Retried when the student presses **Try again** in the banner. `onversionchange` closes this tab's connection and shows `storage.version` with **Reload**. |
+| **Saved list empty** | Step 5 | `list.empty`. The **Reset app data** button is not shown. | |
+| **Saved list error** | Step 5 | `list.error` with **Try again**. | |
+| **Saved (success)** | Step 5 | Quiet inline status `save.done`, which fades after about 4 s (but stays in the live region log until the next message). The new item appears at the top of the list and is marked with text "Just saved". | No dialog (HIG *Feedback*: passive status). |
+
+All alerts are `role="alert"` (assertive) only for failures. Success and progress use `role="status"` (polite).
+
+## 4. Step summary table
+
+| Step | One new idea (a first-year student can say it) | One new control | Starts with (the "aha" default) | Done when | Next button |
+|---|---|---|---|---|---|
+| 1 | "A pixel is three numbers, in the order blue, green, red." | Three channel sliders B, G, R (0–255), each with a number field | B 0, G 128, R 255 (orange) | Changed any channel at least once | "Next: Same color, two encodings" |
+| 2 | "The same color has two encodings, and HSV separates color from strength and brightness." | None. Same three sliders; adds an HSV readout | Carries over the step 1 color (orange: H 15, S 255, V 255) | Changed the color at least **twice** while in step 2 | "Next: Hue, saturation, value" |
+| 3 | "H, S and V each do one job." | HSV sliders, **one at a time**: H, then S after H moved, then V after S moved | H 15, S 255, V 255 (always orange, so the aha is predictable) | Moved all three | "Next: Is this pixel in the range?" |
+| 4 | "A rule turns a color into yes (255) or no (0)." | The rule: min and max for H, S, V | Pixel fixed at orange (RGB 255, 128, 0 = HSV 15, 255, 255). Rule H 10–20, S 0–255, V 0–255, so the first view already shows **255 · Selected** | The result has been **both 255 and 0** | "Next: Find a color in a photo" |
+| 5 | "The rule runs on every pixel of a picture; coverage is selected ÷ total." | Upload (and two sample scenes), plus Save (documented exception) | Samples start with a tuned range (section 8). An upload starts at the full range (100.0 %) | None (last step) | none |
+
+**Why sliders for step 1 (a choice the user left open):** three channel sliders teach "channels" better than a color picker, because moving one slider changes one number and the order B, G, R is on screen every time. A color picker hides which number changed. Presets are not added, because presets would be a second control kind. ⚠️ The browser color picker also varies by OS (knowledge doc 01).
+
+## 5. Step specs
+
+Each step lists: layout order (top to bottom on a narrow screen; the same order left to right on a wide screen), controls, defaults, behaviour, revisit rules.
+
+### Step 1: One pixel, three numbers
+
+**Concept:** a pixel is numbers. OpenCV (Python) lists them in **B, G, R** order; browsers use **R, G, B, A**.
+
+**Layout order**
+1. Heading `step1.heading` and lead `step1.lead`.
+2. **Swatch** "Your pixel" (opaque, large, exact color; Sable: no tint over it).
+3. **Three channel rows**, in the order **Blue, Green, Red** (the order is part of the lesson). Each row: label ("Blue (B)"), slider 0–255 with "0" at the leading end and "255" at the trailing end, number field 0–255.
+4. **Readout** `Pixel (B, G, R) = (0, 128, 255)`, in a polite live region (throttled).
+5. **BGR note** `step1.bgrNote` (two sentences).
+6. **Prompt** `step1.prompt`. One tip `step1.tip`.
+
+**Behaviour**
+- Sliders update the swatch and numbers live, with no engine needed. The number field accepts typed values and clamps to 0–255 (non-numeric input keeps the previous value).
+- The slider fill is a neutral channel bar (Sable decides). Do **not** tint tracks with the channel color in a way that makes the bar the only cue.
+- No presets, no color picker, no HSV anywhere on this screen.
+
+**Done when:** any of the three values has been changed by the student (not by a program) once. Then show `step1.done` and **Next**. Not required: the student answering the prompt.
+
+**Revisit:** values are kept. Step 1 is always reachable from the stepper.
+
+### Step 2: Same color, two encodings
+
+**Concept:** BGR and HSV describe the same color. HSV puts "which color" in H alone.
+
+**Layout order**
+1. Heading, lead.
+2. Swatch (same color).
+3. **Two panels side by side** (stacked on narrow screens), same swatch above both:
+   - Panel **BGR** (`step2.bgr.title`): B, G, R with ranges. The three sliders from step 1 stay here (no new control).
+   - Panel **HSV** (`step2.hsv.title`): read-only H, S, V, each as "H 15 (0–179) = 30°", "S 255 (0–255) = 100 %", "V 255 (0–255) = 100 %". Values that changed since the last move get a brief text-plus-shape marker "changed" (not color alone; ⚠️ Sable to design; respects reduced motion).
+4. **Why HSV** `step2.why` (two sentences) and **hue units** `step2.hueUnits` (one sentence).
+5. **Prompt** `step2.prompt`: red, then pink.
+
+**Behaviour**
+- HSV comes from the worker (`convert-pixel`, RGBA → RGB → HSV; 🔎 never BGR2HSV on RGB data, `docs/01` §1.3). Before the engine is ready, the HSV values show the loading placeholder (section 3).
+- Orange (B 0, G 128, R 255) reads H 15, S 255, V 255 (🔎 run).
+- The answer line `step2.answer` appears only **when the color is exactly red-to-pink's pink** (B 128, G 128, R 255, 🔎 HSV 0, 127, 255). Discovery first: no spoiler before then.
+
+**Done when:** the color has been changed at least twice while step 2 is open. Then **Next**.
+
+**Revisit:** same state as step 1 (one shared color). Changing it here changes step 1's values, and vice versa.
+
+### Step 3: Hue, saturation, value
+
+**Concept:** H, S and V each do one job: H is the color, S is the strength (gray to vivid), V is the brightness (black to bright).
+
+**Layout order**
+1. Heading, lead.
+2. Swatch (built from H, S, V).
+3. **Hue row first.** Label "Hue (H)", slider 0–179 with number field; beside it "= 30°" (H × 2). Prompt and tip for hue (`step3.hue.tip`).
+4. **Saturation row appears after hue has been moved** (focus does not jump; a polite announcement `step3.reveal.s`). Range 0–255 with "= 100 %".
+5. **Value row appears after saturation has been moved** (`step3.reveal.v`). Range 0–255 with "= 100 %".
+6. **Read-only BGR readout** for the same color ("Same color in BGR: (0, 128, 255)"), so the encodings stay connected. The BGR sliders are **not shown** in this step: two ways to set one color would break "one control at a time". (Deviation from `03-step-unlock-model.mjs`, which keeps `colorPicker` visible in step 3; see section 9.)
+7. **Good to know** `step3.gray` after V has been moved (optional insight, never required).
+
+**Behaviour**
+- Start values are always H 15, S 255, V 255 (orange). They do not carry over from step 2, so the aha (S to 0 turns gray; V to 0 turns black) always works.
+- Each slider change sends `hsv-to-color` (HSV → RGB, then BGR for the readout). While the engine loads, the swatch uses the last known color and shows the loading status. (⚠️ Leo: the swatch could be drawn from a small JS HSV→RGB table for instant feedback, but the BGR readout must come from OpenCV so that students see OpenCV's numbers. Decision for Leo and Iris; default is to wait for the engine.)
+- Number field clamps H to 0–179 and S, V to 0–255.
+- Hue slider is a normal linear slider (leading = 0, trailing = 179). ⚠️ A circular control is a design option in the HIG, not used here (one control kind, simpler keyboard use).
+
+**Done when:** each of H, S, V has been moved by the student. Then **Next**.
+
+**Revisit:** values kept. If the student returns, all three rows stay visible.
+
+### Step 4: Is this pixel in the range?
+
+**Concept:** a **rule** (min and max for H, S, V) turns a pixel into **255 (selected)** or **0 (not selected)**.
+
+**Layout: three distinct panels, in this order, each with its own heading and a number badge so that data, rule and result are never confused.** (Sable styles them as three separate opaque content panels; the control layer is only the sliders.)
+
+```text
++------------------+   +----------------------------+   +--------------------------+
+| 1  Pixel data    |   | 2  Rule                    |   | 3  Result                |
+| [swatch, locked] |   | Hue   min [10] max [20]    |   | H: 15 is in 10-20  PASS  |
+| BGR 0, 128, 255  |   | v Also limit S and V       |   | S: 255 is in 0-255 PASS  |
+| H 15  S 255 V 255|   |   Sat min [0] max [255]   |   | V: 255 is in 0-255 PASS  |
+| "Never changes"  |   |   Val min [0] max [255]    |   | [ white 255 ] 255 · Selected |
++------------------+   +----------------------------+   +--------------------------+
+```
+
+1. **Pixel data** (locked, no controls): swatch, BGR numbers, HSV numbers with units, `step4.pixel.note` ("This pixel never changes. Only the rule does.").
+2. **Rule** (the one new control): three rows, H, S, V, each with **min** and **max** (slider plus number field). **Hue is expanded; S and V are inside a disclosure** "Also limit saturation and value" that is closed at first (progressive disclosure). Defaults: H 10–20, S 0–255, V 0–255. Each value shows its unit: hue "= 20°", S and V "= 100 %".
+3. **Result**: three check lines (one per condition, always all three, even when the S and V rows are collapsed), then the **mask pixel**: a large square, white for 255 or black for 0, with the text "255 · Selected" or "0 · Not selected" plus an icon (check mark / cross shape). Not color alone.
+
+**Behaviour**
+- Check lines come from `threshold-pixel` (`{checks:{h,s,v}, pass, maskValue}`) with copy `step4.check.pass`, `step4.check.fail`, `step4.check.passWrap`, `step4.check.failWrap`. Text always states the values: "H: 15 is in 10–20. Pass."
+- **Hue wrap (team decision, `docs/design/` contract):** bounds are inclusive. If **min H > max H**, the hue condition is "H ≥ min **or** H ≤ max". The rule shows the note `rule.wrapOn` ("Wrap is on: selects hues from {min} to 179 and from 0 to {max}.") and the check line uses the wrap wording ("H: 15 is ≥ 170 or ≤ 10? No. Fail."). The one tip `tip.wrap` explains the idea (red sits at both ends). It appears in step 4 after the student first sees both 255 and 0, and again in step 5.
+- For S and V, **min > max selects nothing**: `rule.minAboveMax` appears next to that row ("Min is above max, so no value can pass."). Input is never blocked; this is a valid experiment.
+- Result updates live as sliders move (worker `threshold-pixel` on a 1×1 pixel; fast; no "Updating…" state is expected).
+- Number fields clamp to range (H 0–179; S, V 0–255).
+- **Prompts in order:** (a) on arrival, result is 255: `step4.prompt.start` ("Move the upper hue below 15."), with the tip `step4.tip.first` ("The pixel's hue, 15, is between 10 and 20, so the rule says yes."). (b) After a 0 has been seen and 255 has not been seen again: `step4.prompt.back` ("Now bring it back so the pixel is selected."). (c) After both: `step4.done`.
+
+**Done when:** the result has been 255 **and** 0 at least once during step 4 (the arrival state counts as the first 255). Then **Next**. Only seeing 255 never unlocks step 5 (🔎 `03-step-unlock-model.mjs`).
+
+**Revisit:** the rule is kept. Step 4 does not carry into step 5.
+
+### Step 5: Find a color in a photo
+
+**Concept:** the same rule runs on every pixel. The **mask** is the 255/0 result for the whole picture; **coverage** is selected ÷ total.
+
+**New controls (documented exception):** upload (with two sample scenes as alternatives, part of the same "choose a picture" job) and Save. The min/max rule is the same control as step 4.
+
+**Layout order**
+1. Heading, lead.
+2. **Choose a picture** panel: **Upload JPG or PNG** button, then two sample buttons ("Fruit table", "Autumn garden"). Beside them, the line `step5.samplesNote`: "Sample scenes are generated pictures, not camera photos." and the privacy line `step5.privacy`. Keyboard drag-and-drop is not offered (⚠️ drag-and-drop would be a second way in; not required; Leo may add it only if it does not add a visible control).
+3. When no picture is loaded: `step5.empty` and the **Saved experiments** section (collapsed region, always reachable). Nothing else.
+4. Once loaded, in this order:
+   a. **Rule** (the six fields from step 4, hue always visible this time, S and V visible), with the `tip.wrap` tip.
+   b. **Three picture panels:** **Original**, **Mask** (black and white), **Isolated colors** (selected pixels keep their color; the rest show a checkerboard). On wide screens they sit in one row, on narrow screens stacked. Each panel has a one-line caption (`step5.caption.*`) and a text alternative that updates with the result.
+   c. **Selected count and percent:** "Selected: 123,456 of 1,920,000 pixels", "6.4 % of the picture", plus a horizontal bar (number plus bar, never bar alone).
+   d. **Save group:** name field, **Save experiment** button, note `save.where`.
+   e. **Saved experiments** list (section 6).
+
+**Defaults (the "aha")**
+- Upload: min H 0, max H 179, min S 0, max S 255, min V 0, max V 255. Result: 100.0 % selected, mask all white. The prompt `step5.prompt.upload` says "Narrow the hue range to find one color." The first move from full range already changes the mask.
+- Sample scenes load with a **starting range** that visibly isolates one object (copy `step5.prompt.sample`). Proposed starting ranges, ⚠️ to be tuned against the generated scenes by Leo and checked by Iris (they cannot be fixed before the images exist):
+  - Fruit table: green leaves, H 35–85, S 80–255, V 40–255.
+  - Autumn garden: orange, H 10–25, S 100–255, V 80–255.
+  - Contract for Leo: **Fruit table** must contain red, orange and green regions and a white or gray region (red shows the wrap tip; gray shows "low saturation"). **Autumn garden** must contain orange or yellow, green and a dark region. Both must be mostly saturated, large flat color areas so percentages are easy to predict.
+
+**Behaviour**
+- Upload accepts JPG and PNG only (file picker `accept="image/jpeg,image/png"`; also check the type after choosing, since the picker can be bypassed). Errors: `upload.error.type`, `upload.error.read`, `upload.error.size`.
+- Large pictures are scaled down so the long edge is at most 1600 px (project rule). A note `step5.resized` says so; the **original file is kept** for Save.
+- Moving a slider sends `threshold-image` (latest wins). The three pictures update together. The count, percent and bar update with them. Text alternatives: Mask "Mask: 23.4 % of pixels selected." Isolated "Isolated colors: 23.4 % of pixels kept, the rest transparent." Original "Original picture, 1600 by 1200 pixels." (name added when known).
+- Choosing a new picture replaces the current one without a confirmation: it is a normal action and nothing is lost (settings can be reset to defaults). If the student has a **named, unsaved** experiment in progress (typed name), no confirmation either (HIG: do not warn when no meaningful data loss; the student can redo it in seconds).
+- **Hue wrap tip** `tip.wrap` is shown once as an info tip under the hue row. It is not required.
+- The red example for the tip: min H 170, max H 10 selects red (✅ pinned rule). 🔎 On the QA fixture, one range 0–10 selects 40 % and the wrapped range 50 % (`knowledge/opencv-js-expert/examples/02-threshold-mask-coverage`); do not quote those numbers as universal.
+
+**Done when:** none (last step). Optional closing line `step5.done` appears after the student changes the rule on a loaded picture.
+
+**Revisit:** moving back to steps 1–4 keeps the loaded picture and rule in memory for the session (the worker's cached image stays until the student chooses another). Returning to step 5 shows them again, with no reprocessing unless the rule changed.
+
+## 6. Save, Saved experiments, Restore, Delete, Reset
+
+Follows `knowledge/ux-designer-apple-hig/examples/02-save-delete-reset-copy.md` and HIG *Alerts* and *Feedback*. Storage contract: `site/js/storage/experiments.js` (Nora).
+
+| Flow | UI | Rules |
+|---|---|---|
+| **Save** | Name field (placeholder `save.name.placeholder`, max 60 characters) and **Save experiment** | Only in step 5, only after a picture is loaded. An empty name saves as the fallback `save.name.fallback` ("Untitled experiment"). Duplicate names are allowed. The record holds the original file, thresholds, name, date and coverage (and count). The note `save.where` always sits beside the button. Success is quiet (`save.done`). While saving, the button label stays and the status says `save.saving`; double presses are ignored. |
+| **List** | Section **Saved experiments**, newest first. Each item: name, date, "{p} % selected", and two buttons **Restore** and **Delete** (their accessible names include the experiment name) | No thumbnails (the list has no image Blobs). Always reachable from step 5, including before any picture is loaded. |
+| **Restore** | **Restore** on an item | No confirmation. Loads the saved picture, sets the six values, fills the name field, shows `restore.done` and moves focus to the Original panel heading. If the file can't be read: `restore.error`. Any unsaved settings in step 5 are replaced; this is a deliberate low-stakes action. |
+| **Delete one** | Dialog `dialog.delete.*` | Default button is **Delete** (trailing), not destructive-styled because the student chose it; **Cancel** is leading and never default. After deleting: `delete.done` and focus moves to the next item, or to the list heading if the list is now empty. |
+| **Reset app data** | Button **Reset app data…** at the bottom of the Saved section, shown only when the list has at least one item | Dialog `dialog.reset.*`. **No default button** (HIG: avoid a default so Return can't confirm by reflex). After reset: `reset.done` and the empty state. Resetting deletes the database; it never touches the current picture on screen. |
+
+**Dialog behaviour (both)**
+- `role="alertdialog"`, labelled by its title, described by its body. Focus is trapped inside while open and returns to the control that opened it (or to the list heading if that item no longer exists).
+- Escape = Cancel. Clicking outside = Cancel.
+- Delete dialog: initial focus on **Delete** (the default), as in example 02. Reset dialog: initial focus on the dialog title (made focusable with `tabindex="-1"`), so no button is the default. Tab then reaches **Cancel** first and **Reset data** second.
+- Button titles are one or two verbs. No "Yes", "No" or "OK".
+
+**Dialog counts:** the Reset body names the real number ("All 3 experiments…", "The 1 saved experiment…"; copy `dialog.reset.body.one` and `.many`).
+
+## 7. Keyboard, focus and screen reader behaviour
+
+Shared with Sable and Leo; Quinn tests it. The patterns follow the `web-accessibility` skill and the tested examples (`frontend-engineer/03-accessible-slider`, `qa-test-engineer/03-keyboard-walkthrough`).
+
+### 7.1 Tab order (per step)
+1. Skip link ("Skip to lesson") → header nav (Lab, How It Works, Resources) → stepper (reached steps only) → step content in layout order → Back → Next → status regions (not focusable).
+2. In each channel or rule row: slider, then its number field (so a keyboard user can type an exact value).
+3. Step 4: Pixel data panel has no tab stops. The disclosure "Also limit saturation and value" is a native `button` with `aria-expanded`.
+4. Step 5: Upload, Sample 1, Sample 2 → rule rows → Save name field → Save experiment → Saved list buttons → Reset app data.
+
+### 7.2 Sliders and fields
+- Native `<input type="range">` with a visible `<label>`. Arrow keys ±1, Page Up/Down ±10, Home/End min/max (native).
+- `aria-valuetext` always includes the unit. Strings: `a11y.valuetext.*`, for example "Blue 128", "Hue 15, 30 degrees", "Saturation 255, 100 percent", "Value 255, 100 percent", "Minimum hue 10, 20 degrees".
+- The number field has its own label ("Blue, exact value") and `inputmode="numeric"`. Typing updates the slider on input; values clamp on blur or Enter. An invalid entry restores the last good value and announces `field.invalid`.
+
+### 7.3 Focus management
+- When a step opens (Next, Back or the stepper), focus moves to that step's `<h2 tabindex="-1">`, and the status region announces `a11y.stepOpened` ("Step 3 of 5: Hue, saturation, value."). Focus never jumps on slider input.
+- When **Next** appears it is not focused automatically. A polite announcement says `a11y.nextReady`. (An auto-focused button would steal focus mid-drag.)
+- When a slider row is revealed in step 3, focus stays where it is; a polite announcement names the new row.
+- After the init-error **Retry** succeeds, focus moves to the step heading. After a dialog closes, focus returns to the opener.
+- After Restore, focus moves to the Original panel heading.
+
+### 7.4 Live regions and text alternatives
+- **Result readouts** are `aria-live="polite"` and throttled (at most one announcement per second; ⚠️ tune with a screen reader). Step 4 result: "Selected, 255" or "Not selected, 0", with the three checks available as a list that is read on demand, not on every change.
+- Step 5 stats: "Selected 123,456 of 1,920,000 pixels, 6.4 percent."
+- Canvases and images are `role="img"` with an `aria-label` that is updated with the summary (section 5, step 5). Decorative checkerboards are `aria-hidden`.
+- Swatches: `role="img"`, `aria-label` such as "Color swatch: blue 0, green 128, red 255". Swatches never rely on color alone: the numbers are next to them.
+- Alerts (`role="alert"`) for errors; `role="status"` for progress and success.
+- Pass/fail icons have text equivalents; the text "Pass" or "Fail" is always present.
+
+### 7.5 Motion and zoom
+- Respect `prefers-reduced-motion` (no fading of the saved status; it stays until the next message) and `prefers-reduced-transparency`.
+- Layout works at 200 % text zoom: panels stack; numbers never truncate.
+
+## 8. Defaults and example values (all from `docs/01` §1.4, 🔎 run)
+
+| Where | Color | RGB | BGR | HSV (OpenCV: H 0–179, S, V 0–255) |
+|---|---|---|---|---|
+| Steps 1–4 start | Orange | 255, 128, 0 | 0, 128, 255 | **15, 255, 255** (= 30°, 100 %, 100 %) |
+| Step 2 prompt, first | Red | 255, 0, 0 | 0, 0, 255 | 0, 255, 255 |
+| Step 2 prompt, answer | Pink | 255, 128, 128 | 128, 128, 255 | **0, 127, 255** (= 0°, 50 %, 100 %) |
+| Step 3 gray tip | Gray | 128, 128, 128 | 128, 128, 128 | 0, 0, 128 |
+
+Percent conversion for display: round(value ÷ 255 × 100) to the nearest whole percent (127 → 50 %, 128 → 50 %). Hue degrees: H × 2 (exact; H 179 = 358°).
+
+## 9. Unlock model and differences from the knowledge example
+
+Based on `03-step-unlock-model.mjs` (🔎 passes). Differences, for Leo:
+
+| Topic | Example model | This spec | Why |
+|---|---|---|---|
+| Step 3 BGR controls | Color picker stays visible | BGR sliders are hidden; BGR is a read-only readout | Two ways to set one color break "one control at a time" |
+| Step 1 control | `colorPicker` | Three channel sliders | User allowed it; teaches channels better |
+| Step 2 "done" | 2 color changes | Same (2 changes while in step 2) | Unchanged |
+| Step 4 control | `hsvRange` | Same; S and V behind a disclosure | Progressive disclosure |
+| Step 5 | upload, hsvRange, save | Same plus sample scenes and the Saved list | User requirement; samples count as part of "choose a picture" |
+| Progress | In memory | In memory only; reload restarts | Nothing persists except Save |
+
+Unlock rules: a step unlocks when the previous step's "done when" is true. Unlocking never moves the student automatically. A locked step cannot be opened by URL hash or keyboard (the stepper entry is plain text). Unlocked steps stay reachable in any order. State is kept for the session.
+
+## 10. Future ideas (logged, not built)
+
+- **F1** "Skip ahead" or remembering progress across reloads (needs storage beyond Save; currently out of scope).
+- **F2** Prediction prompts with a "Check my guess" control (a second control kind).
+- **F3** Circular hue slider (HIG option).
+- **F4** Drag and drop for upload.
+- **F5** Selecting several colors, other color spaces, filters (out of scope by project rule).
+
+## 11. First-time-student walkthrough (run after Build, per built step)
+
+For each step, a first-year student should be able to answer without help. Report any "no" to the orchestrator.
+
+| Step | Questions |
+|---|---|
+| 1 | Can they say what the three numbers are? Do they notice B comes first? Did they understand "A is opacity" or skip it? |
+| 2 | Can they say what changed in HSV for pink compared with red (only S)? Can they say why HSV helps? |
+| 3 | Did they notice saturation 0 gives gray and value 0 gives black? Did the one-at-a-time reveal feel natural? |
+| 4 | Can they tell the three panels apart (pixel, rule, result)? Did they flip 255 to 0 within a minute? Do they understand why "min above max" gives 0? |
+| 5 | Can they isolate a color on a sample in under two minutes? Can they read the %? Did they find Save, Restore, Delete and Reset? Did they understand the wrap tip? |
+| Everywhere | Is every number labelled with a unit or range? Is the status clear during loading? Can they finish with the keyboard only? |
