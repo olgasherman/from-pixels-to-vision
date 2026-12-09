@@ -18,7 +18,7 @@ export function panel(title, ...children) {
 
 /** The color swatch: exact color, nothing over it. `pending` shows a neutral surface until the engine answers. */
 export function createSwatch({ big = true } = {}) {
-  const el = h('div', { class: `swatch${big ? ' swatch--big' : ''}`, role: 'img' });
+  const el = h('div', { class: big ? 'swatch swatch--big' : 'mini-swatch', role: 'img' });
   return {
     el,
     setPending(label = '…') { el.classList.add('is-pending'); el.style.background = ''; el.textContent = label; el.setAttribute('aria-label', label); },
@@ -34,8 +34,9 @@ export function createSwatch({ big = true } = {}) {
 }
 
 /** Three channel rows in the order Blue, Green, Red (the order is the lesson). `color` is a store of [r, g, b]. */
-export function bgrSliders(prefix, color, { onInput, onCommit }) {
+export function bgrSliders(prefix, color, { onInput, onCommit, showIndex = false }) {
   const index = { b: 2, g: 1, r: 0 };
+  const arrayIndex = { b: '[0]', g: '[1]', r: '[2]' };   // BGR array order (step 1)
   const rows = {};
   for (const ch of ['b', 'g', 'r']) {
     rows[ch] = sliderPair({
@@ -45,6 +46,7 @@ export function bgrSliders(prefix, color, { onInput, onCommit }) {
       value: color.get()[index[ch]],
       valuetext: (v) => t(`a11y.valuetext.${ch}`, { v }),
       unit: () => t('step1.range'),
+      indexCaption: showIndex ? arrayIndex[ch] : undefined,
       onInput: (v) => {
         const next = [...color.get()];
         next[index[ch]] = v;

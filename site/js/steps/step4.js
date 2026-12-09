@@ -1,7 +1,7 @@
 // Step 4: one fixed pixel, a changing rule, a result of 255 or 0. Three distinct panels: data, rule, result.
 // The pixel's HSV and the pass/fail checks come from the worker (convert-pixel, threshold-pixel).
 import { t, degrees, percent255 } from './copy.js';
-import { h, icon, createLive, rafThrottle } from './ui.js';
+import { h, icon, clear, createLive, rafThrottle } from './ui.js';
 import { stepShell, createSwatch, enginePlaceholder, stickyStrip } from './common.js';
 import { createRule } from './rule.js';
 
@@ -37,7 +37,7 @@ export function createStep4(ctx) {
   const moreBody = h('div', { class: 'more-body', id: 's4-more', hidden: true }, rule.groups.s.el, rule.groups.v.el);
   const summary = h('span', { class: 'more-summary num' });
   const moreBtn = h('button', { type: 'button', class: 'disclosure', 'aria-expanded': 'false', 'aria-controls': 's4-more' },
-    h('span', { class: 'disclosure-label' }, t('step4.rule.more')), summary);
+    h('span', { class: 'disclosure-main' }, h('span', { class: 'disclosure-label' }, t('step4.rule.more')), summary), icon('chevron'));
   moreBtn.addEventListener('click', () => {
     const open = moreBtn.getAttribute('aria-expanded') !== 'true';
     moreBtn.setAttribute('aria-expanded', String(open));
@@ -50,7 +50,7 @@ export function createStep4(ctx) {
   }
   const rulePanel = h('div', { class: 'content-panel panel panel--rule' },
     h('h3', { class: 'panel-title' }, h('span', { class: 'badge', 'aria-hidden': 'true' }, '2'), t('step4.panel.rule')),
-    h('p', { class: 'you-change num-free' }, t('step4.panel.rule.note')),
+    h('p', { class: 'you-change' }, t('step4.panel.rule.note')),
     rule.groups.h.el, moreBtn, moreBody);
 
   // ---- panel 3: result ----
@@ -70,13 +70,12 @@ export function createStep4(ctx) {
     h('h3', { class: 'panel-title' }, h('span', { class: 'badge', 'aria-hidden': 'true' }, '3'), t('step4.panel.result')),
     checkList, h('div', { class: 'tiles' }, tile255, tile0), sentence, why, liveEl);
 
-  const stripTile = h('span', { class: 'mask-tile mask-tile--mini' });
+  const stripTile = h('span', { class: 'mini-tile' });
   const stripText = h('span', { class: 'num' });
 
   // ---- prompts ----
   const prompt = h('p', { class: 'prompt' }, t('step4.prompt.start'));
   const tipFirst = h('p', { class: 'tip' }, t('step4.tip.first'));
-  const doneNote = h('p', { class: 'insight', hidden: true }, t('step4.done'));
   const wrapTip = h('p', { class: 'tip', hidden: true }, t('tip.wrap'));
 
   function connector(captionKey) {
@@ -87,7 +86,7 @@ export function createStep4(ctx) {
     stickyStrip(stripTile, stripText),
     h('div', { class: 'step-grid step-grid--4' },
       pixelPanel, connector('step4.connector.1'), rulePanel, connector('step4.connector.2'), resultPanel),
-    prompt, tipFirst, doneNote, wrapTip,
+    prompt, tipFirst, wrapTip,
   );
 
   // ---- rendering ----
@@ -124,8 +123,8 @@ export function createStep4(ctx) {
     tile0.classList.toggle('is-active', !pass);
     sentence.textContent = t(pass ? 'step4.result.sentence.selected' : 'step4.result.sentence.not');
     why.textContent = t(pass ? 'step4.result.why.selected' : 'step4.result.why.not');
-    stripTile.className = `mask-tile mask-tile--mini mask-tile--${pass ? '255' : '0'}`;
-    stripText.textContent = t(pass ? 'step4.result.selected' : 'step4.result.notSelected');
+    stripTile.className = `mini-tile mini-tile--${pass ? '255' : '0'}`;
+    clear(stripText).append(icon(pass ? 'check' : 'x'), t(pass ? 'step4.result.selected' : 'step4.result.notSelected'));
     live.set(t(pass ? 'step4.result.aria.selected' : 'step4.result.aria.not'));
     progress(pass);
   }
@@ -140,7 +139,6 @@ export function createStep4(ctx) {
     if (!sawNot) prompt.textContent = t('step4.prompt.start');
     else if (!selectedAgain) prompt.textContent = t('step4.prompt.back');
     prompt.hidden = sawNot && selectedAgain;
-    doneNote.hidden = !(both && selectedAgain);
     wrapTip.hidden = !both;
   }
 

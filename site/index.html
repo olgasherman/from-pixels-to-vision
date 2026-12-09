@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en" data-engine="loading">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>From Pixels to Vision</title>
+  <meta name="description" content="Seeing color in numbers. An interactive lesson on BGR, HSV and thresholding that runs entirely in your browser.">
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#lesson">Skip to lesson</a>
+
+  <header class="site-header glass">
+    <div class="bar">
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>From Pixels to Vision</a>
+      <nav aria-label="Main" class="site-nav">
+        <a href="index.html" aria-current="page">Lab</a>
+        <a href="how-it-works.html">How It Works</a>
+        <a href="resources.html">Resources</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="stepbar glass">
+    <div class="stepbar-inner">
+      <nav aria-label="Lesson steps"><ol id="stepper" class="stepper"></ol></nav>
+      <p id="stepper-narrow" class="stepper-narrow" aria-hidden="true"></p>
+    </div>
+  </div>
+
+  <main id="lesson" tabindex="-1">
+    <div class="intro">
+      <h1 class="page-title">From Pixels to Vision</h1>
+      <p class="subtitle">Seeing color in numbers</p>
+    </div>
+    <div id="engine-slot"></div>
+    <div id="steps"></div>
+    <div id="step-done"></div>
+    <div id="step-footer" class="step-footer"></div>
+  </main>
+
+  <footer class="site-footer"><p>Everything runs in your browser. Your pictures are never uploaded.</p></footer>
+
+  <div id="toast" class="toast glass" role="status" hidden></div>
+  <div id="live" class="sr-only" role="status" aria-live="polite"></div>
+
+  <noscript><p class="noscript">This lesson needs JavaScript.</p></noscript>
+</body>
+</html>

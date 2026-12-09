@@ -39,11 +39,12 @@ export function createStep5(ctx) {
   const uploadBtn = h('button', { type: 'button', class: 'btn btn-secondary' }, icon('upload'), t('step5.upload'));
   const sampleBtns = SAMPLES.map((s) => h('button', { type: 'button', class: 'btn btn-secondary', dataset: { sample: s.file } }, icon('image'), t(`step5.${s.key}`)));
   const sourceTitle = h('h3', { class: 'panel-title' }, t('step5.source.title'));
+  const pictureName = h('p', { class: 'picture-name', hidden: true });
   const readingStatus = h('div', { class: 'status-line', role: 'status' });
   const sourceError = h('div', { class: 'error-slot' });
   const emptyMsg = h('p', { class: 'empty-msg' }, t('step5.empty'));
   const sourcePanel = h('div', { class: 'content-panel panel panel--source' },
-    sourceTitle,
+    sourceTitle, pictureName,
     h('div', { class: 'btn-row' }, uploadBtn, ...sampleBtns, fileInput),
     h('p', { class: 'note' }, t('step5.samplesNote')),
     h('p', { class: 'note' }, t('step5.privacy')),
@@ -62,14 +63,16 @@ export function createStep5(ctx) {
     h('div', { class: 'rule-groups' }, rule.groups.h.el, rule.groups.s.el, rule.groups.v.el),
     wrapTip);
   const promptEl = h('p', { class: 'prompt' });
+  rulePanel.append(promptEl);
   const resizedNote = h('p', { class: 'note', hidden: true });
-  const doneNote = h('p', { class: 'insight', hidden: true }, t('step5.done'));
+  const doneNote = strip('success', t('step5.done'));
+  doneNote.hidden = true;
 
   // ---------------------------------------------------------------- picture panels
   function picturePanel(titleKey, captionKey, { checker = false } = {}) {
     const canvas = h('canvas', { class: 'media-canvas', role: 'img', width: 4, height: 3 });
     const title = h('h3', { class: 'panel-title', tabindex: '-1' }, t(titleKey));
-    const chip = h('span', { class: 'chip-updating' }, icon('info'), t('status.processing'));
+    const chip = h('span', { class: 'tag tag--updating chip-updating' }, icon('info'), t('status.processing'));
     const frame = h('div', { class: `canvas-frame${checker ? ' checkerboard' : ''}` }, canvas);
     const el = h('div', { class: 'content-panel panel panel--picture', 'aria-busy': 'false' },
       h('div', { class: 'panel-head' }, title, chip), frame, h('p', { class: 'caption' }, t(captionKey)));
@@ -89,8 +92,10 @@ export function createStep5(ctx) {
   const liveEl = h('div', { class: 'sr-only' });
   const live = createLive(liveEl);
   const meter = h('div', { class: 'content-panel panel panel--meter', 'aria-busy': 'false' },
-    h('div', { class: 'meter-head' }, pctEl, h('span', { class: 'chip-updating' }, icon('info'), t('status.processing'))),
-    h('div', { class: 'meter-bar', 'aria-hidden': 'true' }, barFill), countEl, meterMsg, liveEl);
+    h('div', { class: 'meter-row' },
+      h('div', { class: 'meter-pct' }, pctEl, h('span', { class: 'tag tag--updating chip-updating' }, icon('info'), t('status.processing'))),
+      h('div', { class: 'meter-bar', 'aria-hidden': 'true' }, barFill), countEl),
+    meterMsg, liveEl);
   const stripPct = h('span', { class: 'num strip-pct' });
   const stripBar = h('span', { class: 'meter-bar meter-bar--mini' }, h('span', { class: 'meter-fill' }));
   const processError = h('div', { class: 'error-slot' });
@@ -114,7 +119,8 @@ export function createStep5(ctx) {
   const resetBtn = h('button', { type: 'button', class: 'btn btn-danger-quiet', hidden: true }, icon('trash'), t('list.reset'));
   const listPanel = h('div', { class: 'content-panel panel panel--saved' }, listTitle, listBanner, listBody, h('div', { class: 'list-foot' }, resetBtn));
 
-  const work = h('div', { class: 'work-area', hidden: true }, promptEl, rulePanel, resizedNote, pictureRow, meter, processError, doneNote, saveGroup);
+  // Order (Wren, signed off): rule card, compact meter, three picture panels, Save, Saved experiments.
+  const work = h('div', { class: 'work-area', hidden: true }, rulePanel, meter, processError, pictureRow, resizedNote, doneNote, saveGroup);
   body.append(stickyStrip(stripPct, stripBar), sourcePanel, emptyMsg, work, listPanel);
 
   // ================================================================ busy chip ("Updating…" after 150 ms, never dims)
@@ -141,7 +147,7 @@ export function createStep5(ctx) {
     countEl.textContent = t('step5.stats.count', { n, total: tot });
     pctEl.textContent = t('step5.stats.pct', { pct });
     barFill.style.width = `${Math.max(0, Math.min(100, coverage))}%`;
-    stripPct.textContent = `${pct} %`;
+    stripPct.textContent = t('step5.stats.pct', { pct });
     stripBar.firstChild.style.width = barFill.style.width;
     live.set(t('step5.stats.aria', { n, total: tot, pct }));
     meterMsg.hidden = !(selected === 0 || selected === total);
@@ -183,6 +189,10 @@ export function createStep5(ctx) {
     work.hidden = !on;
     emptyMsg.hidden = on;
     sourceTitle.textContent = t(on ? 'step5.source.another' : 'step5.source.title');
+    sourcePanel.classList.toggle('is-compact', on);
+    pictureName.hidden = !on || !state.imageName;
+    pictureName.textContent = state.imageName;
+    pictureName.title = state.imageName;
   }
   function uploadError(code) {
     clear(sourceError);

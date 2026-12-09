@@ -13,11 +13,11 @@ export function createStep1(ctx) {
   const rgba = h('p', { class: 'readout-sub num' });
   const liveEl = h('div', { class: 'sr-only' });
   const live = createLive(liveEl);
-  const doneNote = h('p', { class: 'insight', hidden: true }, t('step1.done'));
 
   const sliders = bgrSliders('s1', color, {
+    showIndex: true,
     onInput() {
-      if (!done) { done = true; doneNote.hidden = false; ctx.markDone(1); }
+      if (!done) { done = true; ctx.markDone(1); }
     },
   });
 
@@ -26,20 +26,19 @@ export function createStep1(ctx) {
     swatch.set([r, g, b]);
     readout.textContent = t('step1.readout', { b, g, r });
     rgba.textContent = t('step1.rgba', { r, g, b });
-    live.set(readout.textContent);
+    live.set(`${readout.textContent}. ${rgba.textContent}`);
   }
   color.subscribe((_, source) => { if (source !== 's1') sliders.sync(); render(); });
 
   body.append(h('div', { class: 'step-grid' },
     h('div', { class: 'col-controls' },
-      panel(null, sliders.el),
+      panel(null, sliders.el, readout, rgba, liveEl),
       h('p', { class: 'note' }, t('step1.bgrNote')),
       h('p', { class: 'prompt' }, t('step1.prompt')),
       h('p', { class: 'tip' }, t('step1.tip')),
-      doneNote,
     ),
     h('div', { class: 'col-result' },
-      panel(t('step1.swatch.label'), swatch.el, readout, rgba, liveEl),
+      panel(t('step1.swatch.label'), swatch.el),
     ),
   ));
   render();

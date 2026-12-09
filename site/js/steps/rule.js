@@ -49,7 +49,7 @@ export function createRule({ id, titles, initial, onInput, onCommit }) {
       value: bound === 'min' ? state.lower[i] : state.upper[i],
       valuetext: (v) => valuetext(ch, bound, v),
       unit: def.unit,
-      track: 'plain',
+      track: ch === 'h' ? 'hue' : 'plain',
       onInput: (v) => {
         if (bound === 'min') state.lower[i] = v; else state.upper[i] = v;
         update(ch);
@@ -82,8 +82,9 @@ export function createRule({ id, titles, initial, onInput, onCommit }) {
       if (empty) note.append(icon('warn'), ' ', t('rule.minAboveMax'));
     }
 
+    // .range-group is the size container; its inner grid puts Min and Max side by side from 36rem (visual-system 7.4).
     const el = h('div', { class: 'range-group', role: 'group', 'aria-labelledby': titleId },
-      h('div', { class: 'range-head' }, titleEl), stripEl, min.el, max.el, note);
+      h('div', { class: 'range-inner' }, h('div', { class: 'range-head' }, titleEl), stripEl, min.el, max.el, note));
     groups[ch] = { el, min, max, update };
     update();
   }

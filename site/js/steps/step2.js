@@ -1,6 +1,6 @@
 // Step 2: the same color in two encodings. HSV comes from the worker (RGBA -> RGB -> HSV), never from JS.
 import { t, degrees, percent255 } from './copy.js';
-import { h, createLive, rafThrottle } from './ui.js';
+import { h, icon, createLive, rafThrottle } from './ui.js';
 import { stepShell, panel, createSwatch, bgrSliders, enginePlaceholder, sameRgb } from './common.js';
 
 const PINK_RGB = [255, 128, 128];     // B 128, G 128, R 255
@@ -19,22 +19,21 @@ export function createStep2(ctx) {
   const liveEl = h('div', { class: 'sr-only' });
   const live = createLive(liveEl);
   const answer = h('p', { class: 'insight', hidden: true }, t('step2.answer'));
-  const doneNote = h('p', { class: 'insight', hidden: true }, t('step2.done'));
 
   const sliders = bgrSliders('s2', color, {
     onInput() { requestHsv(); },
     onCommit() {
       if (!active) return;
       commits += 1;
-      if (!done && commits >= 2) { done = true; doneNote.hidden = false; ctx.markDone(2); }
+      if (!done && commits >= 2) { done = true; ctx.markDone(2); }
     },
   });
 
   const rows = {};
   for (const key of ['h', 's', 'v']) {
     const value = h('span', { class: 'hsv-value num' });
-    const tag = h('span', { class: 'tag-changed', hidden: true }, t('step2.changed'));
-    rows[key] = { value, tag, el: h('div', { class: 'hsv-row' }, h('span', { class: 'hsv-label' }, t(`step2.${key}`)), value, tag) };
+    const tag = h('span', { class: 'tag tag--changed', hidden: true }, icon('delta'), t('step2.changed'));
+    rows[key] = { value, tag, el: h('div', { class: 'hsv-row' }, h('span', { class: 'letter-chip', 'aria-hidden': 'true' }, key.toUpperCase()), h('span', { class: 'hsv-value-wrap' }, h('span', { class: 'sr-only' }, t(`step2.${key}`) + ': '), value), h('span', { class: 'tag-slot' }, tag)) };
   }
   const hsvPanelBody = h('div', { class: 'hsv-rows', 'aria-busy': 'true' }, rows.h.el, rows.s.el, rows.v.el);
 
@@ -90,7 +89,6 @@ export function createStep2(ctx) {
         h('p', { class: 'note' }, t('step2.hueUnits')),
         h('p', { class: 'prompt' }, t('step2.prompt')),
         answer,
-        doneNote,
       ),
     ),
   );

@@ -38,6 +38,8 @@ const ICONS = {
   upload: '<path d="M12 16V5"/><path d="M8 9l4-4 4 4"/><path d="M5 19h14"/>',
   image: '<rect x="4" y="5" width="16" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M5 17l5-4 3 3 3-2 3 3"/>',
   arrow: '<path d="M5 12h14"/><path d="M13 6l6 6-6 6"/>',
+  chevron: '<path d="M6 9l6 6 6-6"/>',
+  delta: '<path d="M12 5l8 14H4z"/>',
 };
 /** Decorative icon (aria-hidden). The words next to it carry the meaning. */
 export function icon(name) {
@@ -104,7 +106,7 @@ let uid = 0;
  * Both controls edit one value. `onInput(v)` fires on every change by the user (slider or field),
  * `onCommit(v)` when the user finishes a change (slider release, key press, field blur or Enter).
  */
-export function sliderPair({ id, label, min, max, value, valuetext, unit, track = 'plain', onInput, onCommit, exactLabel }) {
+export function sliderPair({ id, label, min, max, value, valuetext, unit, track = 'plain', indexCaption, onInput, onCommit, exactLabel }) {
   const key = `${id}-${++uid}`;
   const slider = h('input', { id: `${key}-range`, type: 'range', min, max, step: 1, value, class: `slider slider--${track}` });
   const number = h('input', {
@@ -114,8 +116,9 @@ export function sliderPair({ id, label, min, max, value, valuetext, unit, track 
   const message = h('p', { class: 'field-msg', id: `${key}-msg`, hidden: true });
   const unitEl = h('span', { class: 'field-unit num', 'aria-hidden': 'true' });
   const labelEl = h('label', { for: slider.id, class: 'field-label' }, label);
+  const indexEl = indexCaption ? h('span', { class: 'field-index num', 'aria-hidden': 'true' }, indexCaption) : null;
   const root = h('div', { class: 'field-row' },
-    h('div', { class: 'field-head' }, labelEl, h('div', { class: 'field-input' }, unitEl, number)),
+    h('div', { class: 'field-head' }, h('span', { class: 'field-title' }, labelEl, indexEl), h('div', { class: 'field-input' }, unitEl, number)),
     slider,
     h('div', { class: 'field-ends num', 'aria-hidden': 'true' }, h('span', {}, String(min)), h('span', {}, String(max))),
     message,
@@ -187,7 +190,7 @@ export function createToast(el) {
   let hovering = false;
   const hide = () => {
     el.classList.add('is-leaving');
-    const done = () => { if (el.classList.contains('is-leaving')) el.hidden = true; };
+    const done = () => { if (el.classList.contains('is-leaving')) { el.hidden = true; delete document.documentElement.dataset.toast; } };
     if (prefersReducedMotion()) done(); else setTimeout(done, 260);
   };
   const arm = () => { clearTimeout(timer); if (!hovering) timer = setTimeout(hide, 4000); };
@@ -198,9 +201,10 @@ export function createToast(el) {
   return function show(message) {
     clearTimeout(timer);
     const close = h('button', { type: 'button', class: 'toast-close', 'aria-label': t('toast.close') }, t('toast.close'));
-    close.addEventListener('click', () => { clearTimeout(timer); el.hidden = true; });
+    close.addEventListener('click', () => { clearTimeout(timer); el.hidden = true; delete document.documentElement.dataset.toast; });
     clear(el).append(icon('check'), h('span', { class: 'toast-text' }, message), close);
     el.hidden = false;
+    document.documentElement.dataset.toast = 'open';
     el.classList.remove('is-leaving');
     arm();
   };
@@ -216,7 +220,7 @@ export function confirmDialog({ title, body, cancel, confirm, opener, fallbackFo
   return new Promise((resolve) => {
     const titleEl = h('h2', { class: 'dialog-title', id: `dlg-title-${++uid}`, tabindex: '-1' }, title);
     const bodyEl = h('p', { class: 'dialog-body', id: `dlg-body-${uid}` }, body);
-    const cancelBtn = h('button', { type: 'button', class: 'btn btn-secondary' }, cancel);
+    const cancelBtn = h('button', { type: 'button', class: 'btn btn-secondary', autofocus: true }, cancel);
     const confirmBtn = h('button', { type: 'button', class: 'btn btn-danger' }, icon('trash'), confirm);
     const dialog = h('dialog', { class: 'sheet', role: 'alertdialog', 'aria-labelledby': titleEl.id, 'aria-describedby': bodyEl.id },
       h('div', { class: 'sheet-head' }, icon('warn'), titleEl), bodyEl,

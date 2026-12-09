@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en" class="no-stepbar">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How it works · From Pixels to Vision</title>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <a class="skip-link" href="#content">Skip to content</a>
+  <header class="site-header glass">
+    <div class="bar">
+      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>From Pixels to Vision</a>
+      <nav aria-label="Main" class="site-nav">
+        <a href="index.html">Lab</a>
+        <a href="how-it-works.html" aria-current="page">How It Works</a>
+        <a href="resources.html">Resources</a>
+      </nav>
+    </div>
+  </header>
+  <main id="content" class="doc-main" tabindex="-1">
+    <h1>How it works</h1>
+    <p class="doc-lead">This lab runs in your browser. It uses four ideas: OpenCV.js to work with color, WebAssembly to run it fast, a Web Worker to keep the page smooth, and IndexedDB to keep your saved experiments. Your pictures never leave your device.</p>
+
+    <h2 id="picture">What happens to a picture</h2>
+    <ol>
+      <li>Your browser reads the picture as pixels. Each pixel is four numbers: red, green, blue and opacity (RGBA).</li>
+      <li>OpenCV drops the opacity and converts each pixel from RGB to HSV.</li>
+      <li>It checks every pixel against your rule: is hue, saturation and value between your minimum and maximum? Selected pixels become 255 in the mask. All others become 0.</li>
+      <li>It keeps the original color where the mask is 255. That is the "isolated colors" picture.</li>
+      <li>It counts the 255s and divides by the number of pixels. That is the percentage selected.</li>
+    </ol>
+    <p>Red is a special case. Its hue sits at both ends of the scale, so a red rule needs two checks combined with "or". That is what wrap does when min hue is above max hue.</p>
+
+    <h2 id="opencv">OpenCV.js</h2>
+    <p>OpenCV is a widely used library for computer vision. OpenCV.js is a version of it built for web pages. This lab uses version 4.13.0. It does the color conversions, the in-range checks that make the mask, and the pixel counting.</p>
+    <p>Python tutorials show colors as B, G, R. Browsers hand over R, G, B, A. This lab converts carefully so the B, G, R numbers match what OpenCV in Python shows, and HSV is computed from the right channel order. In 8-bit images, hue runs from 0 to 179 (half-degrees), and saturation and value run from 0 to 255.</p>
+
+    <h2 id="wasm">WebAssembly</h2>
+    <p>OpenCV is written in C++. WebAssembly is a compact format that lets browsers run code like that safely, inside the browser's sandbox, at close to native speed. OpenCV.js comes as one file of about 10.5 MiB with the WebAssembly inside it, so the browser downloads a single file.</p>
+
+    <h2 id="workers">Web Workers</h2>
+    <p>Heavy work can freeze a page. A Web Worker is a background thread that does work without blocking the page. This lab starts one worker when the page opens and loads OpenCV there, once. The page sends pixels to the worker and gets masks and counts back, so sliders stay smooth. If you drag quickly, only the newest result is shown.</p>
+    <p>That is why step 2 onward may say "Preparing the color engine…" for a moment while OpenCV starts.</p>
+
+    <h2 id="indexeddb">IndexedDB</h2>
+    <p>IndexedDB is a database built into your browser. Nothing is saved until you press <strong>Save experiment</strong>. Then the lab stores the original picture file, your six range numbers, a name, the date and the coverage. You can restore an experiment, delete it, or reset all app data.</p>
+    <p>Saved experiments stay in this browser on this device. There is no account and no server copy. Clearing your site data removes them. Your browser may also remove them if space runs low, when a private window closes, or (in Safari) after about a week without a visit, so don't treat this as a backup of your only copy of a picture.</p>
+
+    <h2 id="privacy">Privacy</h2>
+    <p>There is no backend, no sign-in, no tracking and no AI service. The sample scenes are generated pictures, not camera photos.</p>
+
+    <p class="doc-links"><a href="index.html">Back to the lab</a> <a href="resources.html">More to read</a></p>
+  </main>
+  <footer class="site-footer"><p>Everything runs in your browser. Your pictures are never uploaded.</p></footer>
+</body>
+</html>

@@ -17,11 +17,6 @@ export function createStep3(ctx) {
   const miniSwatch = createSwatch({ big: false });
   miniSwatch.setPending('');
   const bgrLine = h('p', { class: 'readout num', 'aria-busy': 'true' });
-  const valueLines = {
-    h: h('p', { class: 'readout-sub num' }),
-    s: h('p', { class: 'readout-sub num', hidden: true }),
-    v: h('p', { class: 'readout-sub num', hidden: true }),
-  };
   const stripText = h('span', { class: 'num' });
   const liveEl = h('div', { class: 'sr-only' });
   const live = createLive(liveEl);
@@ -38,7 +33,7 @@ export function createStep3(ctx) {
     const d = defs[ch];
     pairs[ch] = sliderPair({
       id: `s3-${ch}`, label: t(`step3.${d.key}.label`), min: 0, max: d.max, value: hsv[ch],
-      valuetext: d.vt, unit: d.unit,
+      valuetext: d.vt, unit: d.unit, track: ch === 'h' ? 'hue' : 'legend',
       onInput: (v) => { hsv[ch] = v; onMoved(ch); },
     });
     if (ch !== 'h') {
@@ -57,7 +52,6 @@ export function createStep3(ctx) {
     v: h('p', { class: 'tip', hidden: true }, t('step3.val.tip')),
   };
   const gray = h('p', { class: 'insight', hidden: true }, t('step3.gray'));
-  const doneNote = h('p', { class: 'insight', hidden: true }, t('step3.done'));
 
   function onMoved(ch) {
     request();
@@ -68,22 +62,29 @@ export function createStep3(ctx) {
     if (ch === 'h') {
       hints.h.hidden = true;
       rows.s.hidden = false; hints.s.hidden = false; tips.s.hidden = false;
-      valueLines.s.hidden = false;
       ctx.announce(t('step3.reveal.s'));
     } else if (ch === 's') {
       hints.s.hidden = true;
-      rows.v.hidden = false; tips.v.hidden = false; valueLines.v.hidden = false;
+      rows.v.hidden = false; tips.v.hidden = false;
       ctx.announce(t('step3.reveal.v'));
     } else {
-      gray.hidden = false; doneNote.hidden = false;
+      gray.hidden = false;
     }
     if (!done && moved.h && moved.s && moved.v) { done = true; ctx.markDone(3); }
   }
 
+  // Legend gradients for the S and V tracks (a legend, not a judged color): HSV to HSL, plain arithmetic.
+  // The swatch and BGR readout never use this. They come from the engine's hsv-to-color result.
+  function legendColor(hDeg, s01, v01) {
+    const l = v01 * (1 - s01 / 2);
+    const sl = l === 0 || l === 1 ? 0 : (v01 - l) / Math.min(l, 1 - l);
+    return `hsl(${hDeg} ${(sl * 100).toFixed(1)}% ${(l * 100).toFixed(1)}%)`;
+  }
   function renderValues() {
-    valueLines.h.textContent = t('step3.hue.value', { h: hsv.h, deg: degrees(hsv.h) });
-    valueLines.s.textContent = t('step3.sat.value', { s: hsv.s, pct: percent255(hsv.s) });
-    valueLines.v.textContent = t('step3.val.value', { v: hsv.v, pct: percent255(hsv.v) });
+    const hDeg = degrees(hsv.h);
+    pairs.s.setTrack(legendColor(hDeg, 0, hsv.v / 255), legendColor(hDeg, 1, hsv.v / 255));
+    pairs.v.setTrack(legendColor(hDeg, hsv.s / 255, 0), legendColor(hDeg, hsv.s / 255, 1));
+    stripText.textContent = `H ${hsv.h} · S ${hsv.s} · V ${hsv.v}`;
   }
 
   function renderResult() {
@@ -95,7 +96,6 @@ export function createStep3(ctx) {
     const [b, g, r] = result.bgr;
     swatch.set(result.rgb); miniSwatch.set(result.rgb);
     bgrLine.textContent = t('step3.bgr', { b, g, r });
-    stripText.textContent = bgrLine.textContent;
     live.set(bgrLine.textContent);
   }
 
@@ -119,10 +119,10 @@ export function createStep3(ctx) {
         rows.s, hints.s, tips.s,
         rows.v, tips.v,
       ),
-      gray, doneNote,
+      gray,
     ),
     h('div', { class: 'col-result' },
-      panel(t('step1.swatch.label'), swatch.el, bgrLine, valueLines.h, valueLines.s, valueLines.v, liveEl),
+      panel(t('step1.swatch.label'), swatch.el, bgrLine, liveEl),
     ),
   ));
   renderValues();
