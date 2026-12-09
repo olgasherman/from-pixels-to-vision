@@ -220,7 +220,7 @@ Shared rule notes (steps 4 and 5):
 | `step5.stats.pct` | {pct} % of the picture |
 | `step5.stats.aria` | Selected {n} of {total} pixels, {pct} percent. |
 | `step5.prompt.upload` | Narrow the hue range to find one color. |
-| `step5.prompt.sample` | The rule is set to find one object. Move the hue range to find another. |
+| `step5.prompt.sample` | The rule is set to find one color. Move the hue range to find another. |
 | `step5.zero` | No pixels are selected. Widen the hue, saturation or value range. |
 | `step5.all` | Every pixel is selected. Narrow the ranges to pick out one color. |
 | `step5.done` | You found a color by rule. Coverage is selected pixels divided by all pixels. |
@@ -347,7 +347,7 @@ Red is a special case. Its hue sits at both ends of the scale, so a red rule nee
 ### OpenCV.js
 OpenCV is a widely used library for computer vision. OpenCV.js is a version of it built for web pages. This lab uses version 4.13.0. It does the color conversions, the in-range checks that make the mask, and the pixel counting.
 
-Python tutorials show colors as B, G, R. Browsers hand over R, G, B, A. This lab converts carefully so the B, G, R numbers match what OpenCV in Python shows, and HSV is computed from the right channel order. In 8-bit images, hue runs from 0 to 179 (half-degrees), and saturation and value run from 0 to 255.
+Python tutorials show colors as B, G, R. Browsers hand over R, G, B, A. This lab converts carefully so the B, G, R numbers are in the same order OpenCV in Python uses, and HSV is computed from the right channel order. In 8-bit images, hue runs from 0 to 179 (half-degrees), and saturation and value run from 0 to 255.
 
 ### WebAssembly
 OpenCV is written in C++. WebAssembly is a compact format that lets browsers run code like that safely, inside the browser's sandbox, at close to native speed. OpenCV.js comes as one file of about 10.5 MiB with the WebAssembly inside it, so the browser downloads a single file.

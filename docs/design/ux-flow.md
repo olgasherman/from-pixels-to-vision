@@ -199,7 +199,7 @@ Each step lists: layout order (top to bottom on a narrow screen; the same order 
 
 **Defaults (the "aha")**
 - Upload: min H 0, max H 179, min S 0, max S 255, min V 0, max V 255. Result: 100.0 % selected, mask all white. The prompt `step5.prompt.upload` says "Narrow the hue range to find one color." The first move from full range already changes the mask.
-- Sample scenes load with a **starting range** that visibly isolates one object (copy `step5.prompt.sample`). Proposed starting ranges, ⚠️ to be tuned against the generated scenes by Leo and checked by Iris (they cannot be fixed before the images exist):
+- Sample scenes load with a **starting range** that visibly isolates one color (copy `step5.prompt.sample`). Proposed starting ranges, ⚠️ to be tuned against the generated scenes by Leo and checked by Iris (they cannot be fixed before the images exist):
   - Fruit table: green leaves, H 35–85, S 80–255, V 40–255 (Iris m1: sensible; 🔎 run).
   - Autumn garden: orange, **H 10–20, S 150–255, V 150–255** (Iris M5: the earlier H 10–25, S 100–255, V 80–255 also selected browns and gold; 🔎 run).
   - Contract for Leo: **Fruit table** must contain red, orange and green regions and a white or gray region (red shows the wrap tip; gray shows "low saturation"). **Autumn garden** must contain orange or yellow, green and a dark region. Both must be mostly saturated, large flat color areas so percentages are easy to predict.
