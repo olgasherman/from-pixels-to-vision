@@ -1,0 +1,1156 @@
+{
+  "description": "Reference colors and threshold cases for From Pixels to Vision. OpenCV 8-bit units: H 0-179 (half-degrees), S 0-255, V 0-255. Pixels are RGB from the browser (RGBA with alpha 255).",
+  "owner": "opencv-js-expert",
+  "source": "knowledge/opencv-js-expert/examples/01-pixel-bgr-hsv (12 colors, verified in Chromium with OpenCV.js 4.13.0); threshold rule from the build brief hue-wrap decision",
+  "rule": "Bounds inclusive. If lower[0] > upper[0], hue passes when H >= lower[0] OR H <= upper[0]. For S and V, min > max selects nothing. maskValue 255 when all three checks pass, else 0.",
+  "colors": [
+    {
+      "name": "red",
+      "rgb": [
+        255,
+        0,
+        0
+      ],
+      "bgr": [
+        0,
+        0,
+        255
+      ],
+      "hsv": [
+        0,
+        255,
+        255
+      ]
+    },
+    {
+      "name": "orange",
+      "rgb": [
+        255,
+        128,
+        0
+      ],
+      "bgr": [
+        0,
+        128,
+        255
+      ],
+      "hsv": [
+        15,
+        255,
+        255
+      ]
+    },
+    {
+      "name": "yellow",
+      "rgb": [
+        255,
+        255,
+        0
+      ],
+      "bgr": [
+        0,
+        255,
+        255
+      ],
+      "hsv": [
+        30,
+        255,
+        255
+      ]
+    },
+    {
+      "name": "green",
+      "rgb": [
+        0,
+        255,
+        0
+      ],
+      "bgr": [
+        0,
+        255,
+        0
+      ],
+      "hsv": [
+        60,
+        255,
+        255
+      ]
+    },
+    {
+      "name": "cyan",
+      "rgb": [
+        0,
+        255,
+        255
+      ],
+      "bgr": [
+        255,
+        255,
+        0
+      ],
+      "hsv": [
+        90,
+        255,
+        255
+      ]
+    },
+    {
+      "name": "blue",
+      "rgb": [
+        0,
+        0,
+        255
+      ],
+      "bgr": [
+        255,
+        0,
+        0
+      ],
+      "hsv": [
+        120,
+        255,
+        255
+      ]
+    },
+    {
+      "name": "magenta",
+      "rgb": [
+        255,
+        0,
+        255
+      ],
+      "bgr": [
+        255,
+        0,
+        255
+      ],
+      "hsv": [
+        150,
+        255,
+        255
+      ]
+    },
+    {
+      "name": "dark red",
+      "rgb": [
+        128,
+        0,
+        0
+      ],
+      "bgr": [
+        0,
+        0,
+        128
+      ],
+      "hsv": [
+        0,
+        255,
+        128
+      ]
+    },
+    {
+      "name": "pink",
+      "rgb": [
+        255,
+        128,
+        128
+      ],
+      "bgr": [
+        128,
+        128,
+        255
+      ],
+      "hsv": [
+        0,
+        127,
+        255
+      ]
+    },
+    {
+      "name": "white",
+      "rgb": [
+        255,
+        255,
+        255
+      ],
+      "bgr": [
+        255,
+        255,
+        255
+      ],
+      "hsv": [
+        0,
+        0,
+        255
+      ]
+    },
+    {
+      "name": "gray",
+      "rgb": [
+        128,
+        128,
+        128
+      ],
+      "bgr": [
+        128,
+        128,
+        128
+      ],
+      "hsv": [
+        0,
+        0,
+        128
+      ]
+    },
+    {
+      "name": "black",
+      "rgb": [
+        0,
+        0,
+        0
+      ],
+      "bgr": [
+        0,
+        0,
+        0
+      ],
+      "hsv": [
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "hsvToColorCases": [
+    {
+      "hsv": [
+        0,
+        255,
+        255
+      ],
+      "rgb": [
+        255,
+        0,
+        0
+      ],
+      "bgr": [
+        0,
+        0,
+        255
+      ]
+    },
+    {
+      "hsv": [
+        30,
+        255,
+        255
+      ],
+      "rgb": [
+        255,
+        255,
+        0
+      ],
+      "bgr": [
+        0,
+        255,
+        255
+      ]
+    },
+    {
+      "hsv": [
+        60,
+        255,
+        255
+      ],
+      "rgb": [
+        0,
+        255,
+        0
+      ],
+      "bgr": [
+        0,
+        255,
+        0
+      ]
+    },
+    {
+      "hsv": [
+        90,
+        255,
+        255
+      ],
+      "rgb": [
+        0,
+        255,
+        255
+      ],
+      "bgr": [
+        255,
+        255,
+        0
+      ]
+    },
+    {
+      "hsv": [
+        120,
+        255,
+        255
+      ],
+      "rgb": [
+        0,
+        0,
+        255
+      ],
+      "bgr": [
+        255,
+        0,
+        0
+      ]
+    },
+    {
+      "hsv": [
+        150,
+        255,
+        255
+      ],
+      "rgb": [
+        255,
+        0,
+        255
+      ],
+      "bgr": [
+        255,
+        0,
+        255
+      ]
+    },
+    {
+      "hsv": [
+        0,
+        0,
+        255
+      ],
+      "rgb": [
+        255,
+        255,
+        255
+      ],
+      "bgr": [
+        255,
+        255,
+        255
+      ]
+    },
+    {
+      "hsv": [
+        0,
+        0,
+        128
+      ],
+      "rgb": [
+        128,
+        128,
+        128
+      ],
+      "bgr": [
+        128,
+        128,
+        128
+      ]
+    },
+    {
+      "hsv": [
+        0,
+        0,
+        0
+      ],
+      "rgb": [
+        0,
+        0,
+        0
+      ],
+      "bgr": [
+        0,
+        0,
+        0
+      ]
+    }
+  ],
+  "thresholdCases": [
+    {
+      "name": "blue inside blue rule",
+      "pixel": [
+        120,
+        255,
+        255
+      ],
+      "lower": [
+        110,
+        100,
+        100
+      ],
+      "upper": [
+        130,
+        255,
+        255
+      ],
+      "expected": {
+        "checks": {
+          "h": true,
+          "s": true,
+          "v": true
+        },
+        "pass": true,
+        "maskValue": 255
+      }
+    },
+    {
+      "name": "green outside blue rule (hue fails)",
+      "pixel": [
+        60,
+        255,
+        255
+      ],
+      "lower": [
+        110,
+        100,
+        100
+      ],
+      "upper": [
+        130,
+        255,
+        255
+      ],
+      "expected": {
+        "checks": {
+          "h": false,
+          "s": true,
+          "v": true
+        },
+        "pass": false,
+        "maskValue": 0
+      }
+    },
+    {
+      "name": "inclusive lower bound",
+      "pixel": [
+        110,
+        100,
+        100
+      ],
+      "lower": [
+        110,
+        100,
+        100
+      ],
+      "upper": [
+        130,
+        255,
+        255
+      ],
+      "expected": {
+        "checks": {
+          "h": true,
+          "s": true,
+          "v": true
+        },
+        "pass": true,
+        "maskValue": 255
+      },
+      "note": "value equal to min passes"
+    },
+    {
+      "name": "inclusive upper bound",
+      "pixel": [
+        130,
+        255,
+        255
+      ],
+      "lower": [
+        110,
+        100,
+        100
+      ],
+      "upper": [
+        130,
+        255,
+        255
+      ],
+      "expected": {
+        "checks": {
+          "h": true,
+          "s": true,
+          "v": true
+        },
+        "pass": true,
+        "maskValue": 255
+      },
+      "note": "value equal to max passes"
+    },
+    {
+      "name": "one below lower H",
+      "pixel": [
+        109,
+        200,
+        200
+      ],
+      "lower": [
+        110,
+        100,
+        100
+      ],
+      "upper": [
+        130,
+        255,
+        255
+      ],
+      "expected": {
+        "checks": {
+          "h": false,
+          "s": true,
+          "v": true
+        },
+        "pass": false,
+        "maskValue": 0
+      }
+    },
+    {
+      "name": "low saturation fails",
+      "pixel": [
+        120,
+        50,
+        255
+      ],
+      "lower": [
+        110,
+        100,
+        100
+      ],
+      "upper": [
+        130,
+        255,
+        255
+      ],
+      "expected": {
+        "checks": {
+          "h": true,
+          "s": false,
+          "v": true
+        },
+        "pass": false,
+        "maskValue": 0
+      }
+    },
+    {
+      "name": "dark value fails",
+      "pixel": [
+        120,
+        255,
+        40
+      ],
+      "lower": [
+        110,
+        100,
+        100
+      ],
+      "upper": [
+        130,
+        255,
+        255
+      ],
+      "expected": {
+        "checks": {
+          "h": true,
+          "s": true,
+          "v": false
+        },
+        "pass": false,
+        "maskValue": 0
+      }
+    },
+    {
+      "name": "red H0 in one range",
+      "pixel": [
+        0,
+        255,
+        255
+      ],
+      "lower": [
+        0,
+        100,
+        100
+      ],
+      "upper": [
+        10,
+        255,
+        255
+      ],
+      "expected": {
+        "checks": {
+          "h": true,
+          "s": true,
+          "v": true
+        },
+        "pass": true,
+        "maskValue": 255
+      }
+    },
+    {
+      "name": "red H175 misses one range",
+      "pixel": [
+        175,
+        255,
+        200
+      ],
+      "lower": [
+        0,
+        100,
+        100
+      ],
+      "upper": [
+        10,
+        255,
+        255
+      ],
+      "expected": {
+        "checks": {
+          "h": false,
+          "s": true,
+          "v": true
+        },
+        "pass": false,
+        "maskValue": 0
+      },
+      "note": "why red needs wrap"
+    },
+    {
+      "name": "wrap: H175 with 170..10",
+      "pixel": [
+        175,
+        255,
+        255
+      ],
+      "lower": [
+        170,
+        100,
+        100
+      ],
+      "upper": [
+        10,
+        255,
+        255
+      ],
+      "expected": {
+        "checks": {
+          "h": true,
+          "s": true,
+          "v": true
+        },
+        "pass": true,
+        "maskValue": 255
+      },
+      "note": "lower H > upper H wraps"
+    },
+    {
+      "name": "wrap: H5 with 170..10",
+      "pixel": [
+        5,
+        255,
+        255
+      ],
+      "lower": [
+        170,
+        100,
+        100
+      ],
+      "upper": [
+        10,
+        255,
+        255
+      ],
+      "expected": {
+        "checks": {
+          "h": true,
+          "s": true,
+          "v": true
+        },
+        "pass": true,
+        "maskValue": 255
+      }
+    },
+    {
+      "name": "wrap: H0 with 170..10",
+      "pixel": [
+        0,
+        255,
+        255
+      ],
+      "lower": [
+        170,
+        100,
+        100
+      ],
+      "upper": [
+        10,
+        255,
+        255
+      ],
+      "expected": {
+        "checks": {
+          "h": true,
+          "s": true,
+          "v": true
+        },
+        "pass": true,
+        "maskValue": 255
+      }
+    },
+    {
+      "name": "wrap: H179 with 170..10",
+      "pixel": [
+        179,
+        255,
+        255
+      ],
+      "lower": [
+        170,
+        100,
+        100
+      ],
+      "upper": [
+        10,
+        255,
+        255
+      ],
+      "expected": {
+        "checks": {
+          "h": true,
+          "s": true,
+          "v": true
+        },
+        "pass": true,
+        "maskValue": 255
+      }
+    },
+    {
+      "name": "wrap: H170 edge",
+      "pixel": [
+        170,
+        255,
+        255
+      ],
+      "lower": [
+        170,
+        100,
+        100
+      ],
+      "upper": [
+        10,
+        255,
+        255
+      ],
+      "expected": {
+        "checks": {
+          "h": true,
+          "s": true,
+          "v": true
+        },
+        "pass": true,
+        "maskValue": 255
+      }
+    },
+    {
+      "name": "wrap: H10 edge",
+      "pixel": [
+        10,
+        255,
+        255
+      ],
+      "lower": [
+        170,
+        100,
+        100
+      ],
+      "upper": [
+        10,
+        255,
+        255
+      ],
+      "expected": {
+        "checks": {
+          "h": true,
+          "s": true,
+          "v": true
+        },
+        "pass": true,
+        "maskValue": 255
+      }
+    },
+    {
+      "name": "wrap: H11 just outside",
+      "pixel": [
+        11,
+        255,
+        255
+      ],
+      "lower": [
+        170,
+        100,
+        100
+      ],
+      "upper": [
+        10,
+        255,
+        255
+      ],
+      "expected": {
+        "checks": {
+          "h": false,
+          "s": true,
+          "v": true
+        },
+        "pass": false,
+        "maskValue": 0
+      }
+    },
+    {
+      "name": "wrap: H90 fails",
+      "pixel": [
+        90,
+        255,
+        255
+      ],
+      "lower": [
+        170,
+        100,
+        100
+      ],
+      "upper": [
+        10,
+        255,
+        255
+      ],
+      "expected": {
+        "checks": {
+          "h": false,
+          "s": true,
+          "v": true
+        },
+        "pass": false,
+        "maskValue": 0
+      }
+    },
+    {
+      "name": "wrap: H169 just outside",
+      "pixel": [
+        169,
+        255,
+        255
+      ],
+      "lower": [
+        170,
+        100,
+        100
+      ],
+      "upper": [
+        10,
+        255,
+        255
+      ],
+      "expected": {
+        "checks": {
+          "h": false,
+          "s": true,
+          "v": true
+        },
+        "pass": false,
+        "maskValue": 0
+      }
+    },
+    {
+      "name": "S min > max selects nothing",
+      "pixel": [
+        60,
+        128,
+        200
+      ],
+      "lower": [
+        0,
+        200,
+        0
+      ],
+      "upper": [
+        179,
+        100,
+        255
+      ],
+      "expected": {
+        "checks": {
+          "h": true,
+          "s": false,
+          "v": true
+        },
+        "pass": false,
+        "maskValue": 0
+      },
+      "note": "no wrap for S/V"
+    },
+    {
+      "name": "V min > max selects nothing",
+      "pixel": [
+        60,
+        128,
+        200
+      ],
+      "lower": [
+        0,
+        0,
+        250
+      ],
+      "upper": [
+        179,
+        255,
+        10
+      ],
+      "expected": {
+        "checks": {
+          "h": true,
+          "s": true,
+          "v": false
+        },
+        "pass": false,
+        "maskValue": 0
+      },
+      "note": "no wrap for S/V"
+    },
+    {
+      "name": "gray by low S (any H)",
+      "pixel": [
+        0,
+        0,
+        128
+      ],
+      "lower": [
+        0,
+        0,
+        50
+      ],
+      "upper": [
+        179,
+        30,
+        200
+      ],
+      "expected": {
+        "checks": {
+          "h": true,
+          "s": true,
+          "v": true
+        },
+        "pass": true,
+        "maskValue": 255
+      },
+      "note": "grays have no hue"
+    },
+    {
+      "name": "equal H bounds select one hue",
+      "pixel": [
+        60,
+        255,
+        255
+      ],
+      "lower": [
+        60,
+        0,
+        0
+      ],
+      "upper": [
+        60,
+        255,
+        255
+      ],
+      "expected": {
+        "checks": {
+          "h": true,
+          "s": true,
+          "v": true
+        },
+        "pass": true,
+        "maskValue": 255
+      }
+    },
+    {
+      "name": "full range selects everything",
+      "pixel": [
+        0,
+        0,
+        0
+      ],
+      "lower": [
+        0,
+        0,
+        0
+      ],
+      "upper": [
+        179,
+        255,
+        255
+      ],
+      "expected": {
+        "checks": {
+          "h": true,
+          "s": true,
+          "v": true
+        },
+        "pass": true,
+        "maskValue": 255
+      }
+    }
+  ],
+  "syntheticImage": {
+    "width": 100,
+    "height": 100,
+    "bands": [
+      {
+        "rows": [
+          0,
+          39
+        ],
+        "rgb": [
+          255,
+          0,
+          0
+        ],
+        "hsv": [
+          0,
+          255,
+          255
+        ],
+        "share": 40
+      },
+      {
+        "rows": [
+          40,
+          49
+        ],
+        "rgb": [
+          200,
+          0,
+          30
+        ],
+        "hsv": [
+          176,
+          255,
+          200
+        ],
+        "note": "verified in Chromium: H is 176 (351 deg), not 175",
+        "share": 10
+      },
+      {
+        "rows": [
+          50,
+          79
+        ],
+        "rgb": [
+          0,
+          0,
+          255
+        ],
+        "hsv": [
+          120,
+          255,
+          255
+        ],
+        "share": 30
+      },
+      {
+        "rows": [
+          80,
+          99
+        ],
+        "rgb": [
+          128,
+          128,
+          128
+        ],
+        "hsv": [
+          0,
+          0,
+          128
+        ],
+        "share": 20
+      }
+    ],
+    "cases": [
+      {
+        "name": "red one range",
+        "lower": [
+          0,
+          100,
+          100
+        ],
+        "upper": [
+          10,
+          255,
+          255
+        ],
+        "coverage": 40
+      },
+      {
+        "name": "red wrap",
+        "lower": [
+          170,
+          100,
+          100
+        ],
+        "upper": [
+          10,
+          255,
+          255
+        ],
+        "coverage": 50
+      },
+      {
+        "name": "blue",
+        "lower": [
+          110,
+          100,
+          100
+        ],
+        "upper": [
+          130,
+          255,
+          255
+        ],
+        "coverage": 30
+      },
+      {
+        "name": "gray by low S",
+        "lower": [
+          0,
+          0,
+          50
+        ],
+        "upper": [
+          179,
+          30,
+          200
+        ],
+        "coverage": 20
+      },
+      {
+        "name": "S min > max",
+        "lower": [
+          0,
+          200,
+          0
+        ],
+        "upper": [
+          179,
+          100,
+          255
+        ],
+        "coverage": 0
+      }
+    ]
+  }
+}
