@@ -1,0 +1,67 @@
+# Netlify configuration for "From Pixels to Vision".
+# Pure static site: no build command, no redirects, no functions, no password, no COOP/COEP.
+# Owner: netlify-deployment-engineer (Dex). Rules: docs/04-netlify-deployment.md §4.2-4.6.
+"$schema" = "https://open-api.netlify.com/netlify.schema.json"   # editor validation only; Netlify ignores it
+
+[build]
+  publish = "site"          # folder containing index.html; no command needed
+
+# Security headers that cannot break the app (no camera, microphone or location use; no CSP yet).
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+
+# Explicit JavaScript MIME types (defensive; Netlify is expected to serve them this way already).
+[[headers]]
+  for = "/*.js"
+  [headers.values]
+    Content-Type = "text/javascript; charset=utf-8"
+
+[[headers]]
+  for = "/*.mjs"
+  [headers.values]
+    Content-Type = "text/javascript; charset=utf-8"
+
+# Defensive only: the single-file OpenCV build embeds Wasm, so no .wasm request is made.
+[[headers]]
+  for = "/*.wasm"
+  [headers.values]
+    Content-Type = "application/wasm"
+
+# HTML revalidates so a new deploy is seen at once and the page never mismatches its scripts.
+[[headers]]
+  for = "/"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/*.html"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+# Long-lived caching for the versioned OpenCV file (the filename contains the version).
+# Upgrading OpenCV = a new file name (opencv-4.x.y.js), never overwriting this one.
+[[headers]]
+  for = "/vendor/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+# App code revalidates so fixes ship immediately; the worker and the main script never mismatch.
+[[headers]]
+  for = "/js/*"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+[[headers]]
+  for = "/css/*"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
+
+# Built-in sample photos are not versioned, so a moderate cache (one day) is used, not immutable.
+[[headers]]
+  for = "/samples/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400"
