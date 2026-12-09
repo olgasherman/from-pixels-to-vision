@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Example 03: .wasm MIME type and transferable buffers</title>
+<h1>.wasm MIME type and transferable buffers</h1>
+<p><code>add.wasm</code> is served as <code>application/wasm</code>; <code>wrong-mime/add.wasm</code> is served as <code>application/octet-stream</code> by the example server.</p>
+<pre id="out">running…</pre>
+<script type="module">
+import { check, run } from '/tools/example-harness.js';
+
+run(async () => {
+  // 1) instantiateStreaming needs Content-Type: application/wasm.
+  const good = await fetch('./add.wasm');
+  check('server sends application/wasm for .wasm', good.headers.get('content-type') === 'application/wasm', good.headers.get('content-type'));
+  const { instance } = await WebAssembly.instantiateStreaming(fetch('./add.wasm'));
+  check('instantiateStreaming works with application/wasm', instance.exports.add(20, 22) === 42);
+
+  let err = null;
+  try { await WebAssembly.instantiateStreaming(fetch('./wrong-mime/add.wasm')); } catch (e) { err = e; }
+  check('instantiateStreaming rejects application/octet-stream with TypeError', err instanceof TypeError, err && err.message);
+
+  // Fallback that ignores MIME (slower: no streaming compile). OpenCV.js 4.13.0 embeds its
+  // Wasm as base64, so the app never fetches a .wasm at all (docs/01 §1.1).
+  const bytes = await (await fetch('./wrong-mime/add.wasm')).arrayBuffer();
+  const fallback = await WebAssembly.instantiate(bytes);
+  check('instantiate(arrayBuffer) works regardless of MIME', fallback.instance.exports.add(1, 2) === 3);
+
+  // 2) Transfer vs copy.
+  const worker = new Worker('./echo-worker.js');
+  const reply = (msg, transfer) => new Promise((res) => { worker.onmessage = (e) => res(e.data); worker.postMessage(msg, transfer); });
+
+  const big = new Uint8Array(4 * 1024 * 1024).fill(7);            // 4 MiB, like a photo's RGBA pixels
+  const copied = await reply({ buffer: big.buffer });               // no transfer list → structured clone (copy)
+  check('without transfer list: data is copied, sender keeps its buffer', big.byteLength === 4 * 1024 * 1024 && copied.receivedBytes === big.length);
+
+  const back = await reply({ buffer: big.buffer }, [big.buffer]);   // transfer → zero-copy move
+  check('with transfer list: sender buffer is detached (byteLength 0)', big.byteLength === 0);
+  check('receiver got all bytes and can transfer them back', back.receivedBytes === 4 * 1024 * 1024 && back.first === 7 && back.buffer.byteLength === 4 * 1024 * 1024);
+
+  let cloneErr = null;
+  try { worker.postMessage({ fn: () => 1 }); } catch (e) { cloneErr = e; }
+  check('functions cannot be posted (DataCloneError): post plain data, never cv.Mat objects', cloneErr && cloneErr.name === 'DataCloneError', cloneErr && cloneErr.name);
+  worker.terminate();
+});
+</script>
+</html>

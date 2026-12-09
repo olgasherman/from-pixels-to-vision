@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Example 01: downscale an upload and paint worker results</title>
+<h1>Downscale → RGBA ImageData → paint mask and isolated results</h1>
+<p>A synthetic 4000×3000 "photo" (12 MP) is decoded with <code>createImageBitmap</code>, downscaled to a 1600 px long edge, read as RGBA, and a 1-channel mask is painted back.</p>
+<canvas id="mask" role="img" aria-label="Mask preview"></canvas>
+<pre id="out">running…</pre>
+<script type="module">
+import { check, run } from '/tools/example-harness.js';
+
+const MAX_EDGE = 1600; // ⚠️ default from docs/01 §1.7; tune by measurement
+
+export function fitWithin(w, h, maxEdge) {
+  const scale = Math.min(1, maxEdge / Math.max(w, h));
+  return { width: Math.round(w * scale), height: Math.round(h * scale), scale };
+}
+
+// Decode + downscale + read pixels (main thread). Returns what the worker's set-image needs.
+export async function prepareImage(blob, maxEdge = MAX_EDGE) {
+  const bitmap = await createImageBitmap(blob, { imageOrientation: 'from-image' });
+  const { width, height } = fitWithin(bitmap.width, bitmap.height, maxEdge);
+  const canvas = new OffscreenCanvas(width, height);
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(bitmap, 0, 0, width, height);
+  bitmap.close();
+  const imageData = ctx.getImageData(0, 0, width, height);         // RGBA, Uint8ClampedArray
+  return { width, height, buffer: imageData.data.buffer, original: { w: bitmap.width, h: bitmap.height } };
+}
+
+// Worker returns a 1-byte-per-pixel mask; canvas needs RGBA.
+export function maskToImageData(maskBytes, width, height) {
+  const rgba = new Uint8ClampedArray(width * height * 4);
+  for (let i = 0; i < maskBytes.length; i++) {
+    const v = maskBytes[i];
+    rgba[i * 4] = v; rgba[i * 4 + 1] = v; rgba[i * 4 + 2] = v; rgba[i * 4 + 3] = 255;
+  }
+  return new ImageData(rgba, width, height);
+}
+
+run(async () => {
+  // A 12 MP test "photo": left half red, right half blue, encoded as PNG like an upload.
+  const src = new OffscreenCanvas(4000, 3000);
+  const sctx = src.getContext('2d');
+  sctx.fillStyle = 'rgb(255,0,0)'; sctx.fillRect(0, 0, 2000, 3000);
+  sctx.fillStyle = 'rgb(0,0,255)'; sctx.fillRect(2000, 0, 2000, 3000);
+  const file = await src.convertToBlob({ type: 'image/png' });
+
+  check('fitWithin keeps small images unchanged', fitWithin(800, 600, 1600).scale === 1);
+  const prepared = await prepareImage(file);
+  check('12 MP photo downscaled to 1600×1200', prepared.width === 1600 && prepared.height === 1200, `${prepared.width}×${prepared.height}`);
+  check('RGBA buffer has width×height×4 bytes', prepared.buffer.byteLength === 1600 * 1200 * 4, `${(prepared.buffer.byteLength / 2 ** 20).toFixed(1)} MiB vs 45.8 MiB at full size`);
+  const px = new Uint8ClampedArray(prepared.buffer);
+  const at = (x, y) => Array.from(px.slice((y * 1600 + x) * 4, (y * 1600 + x) * 4 + 4)).join();
+  check('colors survive downscaling (red left, blue right)', at(100, 600) === '255,0,0,255' && at(1500, 600) === '0,0,255,255', `${at(100, 600)} / ${at(1500, 600)}`);
+
+  // Pretend the worker returned a mask selecting the red half.
+  const mask = new Uint8Array(1600 * 1200);
+  for (let y = 0; y < 1200; y++) mask.fill(255, y * 1600, y * 1600 + 800);
+  const canvas = document.getElementById('mask');
+  canvas.width = 1600; canvas.height = 1200;            // drawing buffer = processed size
+  canvas.style.width = '320px';                         // CSS size can differ
+  const ctx = canvas.getContext('2d');
+  ctx.putImageData(maskToImageData(mask, 1600, 1200), 0, 0);
+  const back = ctx.getImageData(0, 0, 1600, 1200).data;
+  check('mask painted: selected = white, unselected = black',
+    back[(10 * 1600 + 10) * 4] === 255 && back[(10 * 1600 + 1500) * 4] === 0);
+  canvas.setAttribute('aria-label', 'Mask: 50.0% of pixels selected');
+  check('canvas has a text alternative describing the result', canvas.getAttribute('aria-label').includes('50.0%'));
+});
+</script>
+</html>

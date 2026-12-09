@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Example 01: one pixel as RGBA, BGR and HSV</title>
+<h1>One pixel as RGBA, BGR and HSV (OpenCV.js 4.13.0)</h1>
+<p>Converts the reference colors from <code>docs/01-opencv-js.md §1.4</code> inside a classic Web Worker and compares them with the expected values.</p>
+<pre id="out">running…</pre>
+<script type="module">
+import { check, run, workerClient, waitForReady } from '/tools/example-harness.js';
+
+// Expected values: hand-derived from the documented formula (docs/01 §1.4).
+// Entries marked approx allow ±1 for rounding.
+const REFERENCE = [
+  { name: 'red',      rgb: [255, 0, 0],     bgr: [0, 0, 255],     hsv: [0, 255, 255] },
+  { name: 'orange',   rgb: [255, 128, 0],   bgr: [0, 128, 255],   hsv: [15, 255, 255], approx: true },
+  { name: 'yellow',   rgb: [255, 255, 0],   bgr: [0, 255, 255],   hsv: [30, 255, 255] },
+  { name: 'green',    rgb: [0, 255, 0],     bgr: [0, 255, 0],     hsv: [60, 255, 255] },
+  { name: 'cyan',     rgb: [0, 255, 255],   bgr: [255, 255, 0],   hsv: [90, 255, 255] },
+  { name: 'blue',     rgb: [0, 0, 255],     bgr: [255, 0, 0],     hsv: [120, 255, 255] },
+  { name: 'magenta',  rgb: [255, 0, 255],   bgr: [255, 0, 255],   hsv: [150, 255, 255] },
+  { name: 'dark red', rgb: [128, 0, 0],     bgr: [0, 0, 128],     hsv: [0, 255, 128] },
+  { name: 'pink',     rgb: [255, 128, 128], bgr: [128, 128, 255], hsv: [0, 127, 255], approx: true },
+  { name: 'white',    rgb: [255, 255, 255], bgr: [255, 255, 255], hsv: [0, 0, 255] },
+  { name: 'gray',     rgb: [128, 128, 128], bgr: [128, 128, 128], hsv: [0, 0, 128] },
+  { name: 'black',    rgb: [0, 0, 0],       bgr: [0, 0, 0],       hsv: [0, 0, 0] },
+];
+const close = (a, b, tol) => a.every((v, i) => Math.abs(v - b[i]) <= tol);
+
+run(async () => {
+  const worker = new Worker('./worker.js'); // classic worker (importScripts needs it)
+  const ready = await waitForReady(worker);
+  check('worker reports ready (OpenCV runtime initialized)', ready.type === 'ready', `${ready.ms} ms`);
+  const ask = workerClient(worker);
+
+  const table = [];
+  let maxHue = 0;
+  for (const ref of REFERENCE) {
+    const res = await ask({ r: ref.rgb[0], g: ref.rgb[1], b: ref.rgb[2] });
+    table.push(`${ref.name}: BGR ${res.bgr} | HSV ${res.hsv}`);
+    maxHue = Math.max(maxHue, res.hsv[0], res.wrongHsv[0]);
+    check(`${ref.name}: BGR = ${ref.bgr}`, close(res.bgr, ref.bgr, 0), `got ${res.bgr}`);
+    check(`${ref.name}: HSV = ${ref.hsv}${ref.approx ? ` (±1; actual ${res.hsv})` : ''}`, close(res.hsv, ref.hsv, ref.approx ? 1 : 0), `got ${res.hsv}`);
+  }
+  // The channel-order bug: BGR2HSV on RGB data turns red into blue (H 0 → 120).
+  const red = await ask({ r: 255, g: 0, b: 0 });
+  check('BGR2HSV applied to RGB red gives H=120 (blue): the bug to avoid', red.wrongHsv[0] === 120, `got H=${red.wrongHsv[0]}`);
+  check('Mat types: RGBA is CV_8UC4, HSV is CV_8UC3', red.types.rgba && red.types.hsv);
+  check('hue stays within 0–179 for 8-bit HSV', maxHue <= 179, `max H seen ${maxHue}`);
+  worker.terminate();
+});
+</script>
+</html>

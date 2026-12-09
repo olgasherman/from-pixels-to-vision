@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Example 03: accessible hue slider</title>
+<style>
+  body { font: 16px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif; margin: 2rem; }
+  .row { display: flex; gap: 1rem; align-items: center; }
+  output, input[type=number] { font-family: ui-monospace, Menlo, Consolas, monospace; font-variant-numeric: tabular-nums; }
+  input[type=range]:focus-visible, input[type=number]:focus-visible { outline: 3px solid #0a84ff; outline-offset: 2px; }
+  .swatch { width: 4rem; height: 4rem; border-radius: 12px; background: #fff; border: 1px solid #8e8e93; }
+</style>
+<h1>Step 3: Hue on its own</h1>
+<p id="hue-help">Hue is the color family. OpenCV stores it in half-degrees: 0–179.</p>
+<div class="row">
+  <label for="hue">Hue</label>
+  <input id="hue" type="range" min="0" max="179" step="1" value="0" aria-describedby="hue-help">
+  <input id="hue-num" type="number" min="0" max="179" step="1" value="0" aria-label="Hue value">
+  <output id="hue-out" for="hue" aria-live="polite">0 (0°)</output>
+  <div class="swatch" id="swatch" role="img" aria-label="Color preview: hue 0, 0 degrees"></div>
+</div>
+<pre id="out">running…</pre>
+<script type="module">
+import { check, run } from '/tools/example-harness.js';
+const slider = document.getElementById('hue');
+const num = document.getElementById('hue-num');
+const out = document.getElementById('hue-out');
+const swatch = document.getElementById('swatch');
+
+// One source of truth: both controls update the same value (HIG: slider + exact-value field).
+function setHue(h) {
+  h = Math.max(0, Math.min(179, Math.round(Number(h) || 0)));
+  slider.value = String(h); num.value = String(h);
+  const deg = h * 2;
+  const text = `Hue ${h}, ${deg} degrees`;
+  slider.setAttribute('aria-valuetext', text);           // what a screen reader announces
+  out.textContent = `${h} (${deg}°)`;
+  swatch.style.background = `hsl(${deg} 100% 50%)`;      // display only; real values come from the worker
+  swatch.setAttribute('aria-label', `Color preview: hue ${h}, ${deg} degrees`);
+}
+slider.addEventListener('input', () => setHue(slider.value));
+num.addEventListener('change', () => setHue(num.value));
+setHue(0);
+window.setHue = setHue;
+
+run(async () => {
+  check('slider has a programmatic label', slider.labels.length === 1 && slider.labels[0].textContent === 'Hue');
+  check('range matches OpenCV hue (0–179, step 1)', slider.min === '0' && slider.max === '179' && slider.step === '1');
+  slider.value = '60'; slider.dispatchEvent(new Event('input'));
+  check('aria-valuetext gives OpenCV value and degrees', slider.getAttribute('aria-valuetext') === 'Hue 60, 120 degrees');
+  check('number field stays in sync with the slider', num.value === '60');
+  num.value = '999'; num.dispatchEvent(new Event('change'));
+  check('typed values are clamped to 0–179', slider.value === '179' && num.value === '179');
+  check('result is in an aria-live region (not color alone)', out.getAttribute('aria-live') === 'polite' && out.textContent === '179 (358°)');
+  setHue(0);
+});
+</script>
+</html>

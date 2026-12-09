@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Example 02: blocked upgrades and versionchange</title>
+<h1>Blocked upgrade → fixed by closing on <code>versionchange</code></h1>
+<p>Simulates "old tab still open" with two connections in one page. Databases are prefixed <code>example-02-</code>.</p>
+<pre id="out">running…</pre>
+<script type="module">
+import { check, run } from '/tools/example-harness.js';
+const DB = 'example-02-blocked';
+
+function open(version, { upgrade, handleVersionChange } = {}) {
+  const events = [];
+  const promise = new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB, version);
+    req.onupgradeneeded = (e) => { events.push(`upgrade ${e.oldVersion}→${e.newVersion}`); upgrade && upgrade(req.result, e.oldVersion); };
+    req.onblocked = (e) => events.push(`blocked ${e.oldVersion}→${e.newVersion}`);
+    req.onerror = () => reject(req.error);
+    req.onsuccess = () => {
+      const db = req.result;
+      if (handleVersionChange) db.onversionchange = () => { events.push('versionchange → close'); db.close(); };
+      resolve(db);
+    };
+  });
+  return { promise, events };
+}
+const del = () => new Promise((r) => { const q = indexedDB.deleteDatabase(DB); q.onsuccess = q.onerror = r; });
+
+run(async () => {
+  await del();
+  // "Old tab": v1 connection WITHOUT a versionchange handler.
+  const oldTab = await open(1, { upgrade: (db) => db.createObjectStore('experiments', { keyPath: 'id' }) }).promise;
+
+  // "New tab" asks for v2 → blocked, because the old connection stays open.
+  const v2 = open(2, { upgrade: (db, oldV) => { if (oldV < 2) db.createObjectStore('extra'); }, handleVersionChange: true });
+  await new Promise((r) => setTimeout(r, 300));
+  check('open(v2) fires "blocked" while a v1 connection is open', v2.events.includes('blocked 1→2'), v2.events.join(', '));
+  check('upgrade has NOT run yet', !v2.events.some((e) => e.startsWith('upgrade')));
+
+  oldTab.close();                                      // the user closes the old tab
+  const db2 = await v2.promise;
+  check('after the old connection closes, upgrade 1→2 runs and succeeds', db2.version === 2 && v2.events.includes('upgrade 1→2'), v2.events.join(', '));
+
+  // Now db2 HAS an onversionchange handler: v3 proceeds without waiting for the user.
+  const v3 = open(3, { upgrade: () => {}, handleVersionChange: true });
+  const db3 = await v3.promise;
+  check('with db.onversionchange = () => db.close(), v3 upgrades without being stuck',
+    db3.version === 3 && v3.events.includes('upgrade 2→3'), v3.events.join(', '));
+
+  // An outdated page asking for an older version gets VersionError.
+  let verr = null;
+  try { await open(1).promise; } catch (e) { verr = e; }
+  check('open(v1) on a v3 database → VersionError', verr && verr.name === 'VersionError', verr && verr.name);
+
+  db3.close();
+  await del();
+});
+</script>
+</html>

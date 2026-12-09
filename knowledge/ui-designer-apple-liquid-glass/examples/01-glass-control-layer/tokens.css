@@ -1,0 +1,66 @@
+/* Example design tokens (Sable). Illustrative values for the visual-system spec, not final.
+   Rule: glass (translucency + blur) belongs ONLY to the control layer that floats above content.
+   Content surfaces that show colors (swatches, image panels, mask) are opaque and neutral so colors stay true.
+   Sources: Apple HIG Materials (Liquid Glass), HIG Color, MDN backdrop-filter, MDN prefers-reduced-transparency. */
+:root {
+  color-scheme: light dark;
+  /* text */
+  --text-primary: #1d1d1f;
+  --text-secondary: #545458;
+  --accent: #0066cc;
+  /* content layer: opaque, neutral */
+  --surface-content: #ffffff;
+  --surface-page: #f2f2f7;
+  --swatch-border: #8e8e93;
+  /* control layer: glass */
+  /* 0.85, not 0.72: at 0.72 secondary text over black content measured 3.80:1 (dark mode 3.02:1),
+     below WCAG 4.5:1. Found by 02-contrast-check.py; see examples/README.md. */
+  --glass-tint: rgb(255 255 255 / 0.85);
+  --glass-blur: 20px;
+  --glass-saturate: 1.6;
+  --glass-border: rgb(255 255 255 / 0.5);
+  --glass-shadow: 0 8px 32px rgb(0 0 0 / 0.12);
+  --glass-fallback: #f9f9fb;     /* used when transparency is reduced or unsupported */
+  /* shape and motion */
+  --radius-control: 22px;
+  --radius-panel: 16px;
+  --duration-standard: 240ms;
+  --font-text: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
+  --font-numeric: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text-primary: #f5f5f7;
+    --text-secondary: #aeaeb2;
+    --accent: #4da3ff;
+    --surface-content: #1c1c1e;
+    --surface-page: #000000;
+    --swatch-border: #8e8e93;
+    --glass-tint: rgb(28 28 30 / 0.85);
+    --glass-border: rgb(255 255 255 / 0.12);
+    --glass-fallback: #2c2c2e;
+  }
+}
+
+.glass {
+  background: var(--glass-tint);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  border-radius: var(--radius-control);
+}
+/* Accessibility: users who ask for less transparency get a solid surface. */
+@media (prefers-reduced-transparency: reduce) {
+  .glass { background: var(--glass-fallback); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+/* Browsers without backdrop-filter: never show text on an unblurred, mostly transparent layer. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass { background: var(--glass-fallback); }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root { --duration-standard: 0ms; }
+}
+
+.content-panel { background: var(--surface-content); border-radius: var(--radius-panel); }
+.swatch { border: 1px solid var(--swatch-border); border-radius: 12px; }

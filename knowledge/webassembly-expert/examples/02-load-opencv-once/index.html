@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Example 02: load OpenCV.js once in a classic worker</title>
+<h1>Load OpenCV.js once in a classic Web Worker</h1>
+<p>Checks readiness, queued jobs, init errors (wrong path, module worker), and why not to <code>await cv</code>.</p>
+<pre id="out">running…</pre>
+<script type="module">
+import { check, run, workerClient, waitForReady } from '/tools/example-harness.js';
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+run(async () => {
+  // 1) The recommended loader. Send a job BEFORE ready: it must be queued, not lost.
+  const worker = new Worker('./cv-worker.js');
+  const ask = workerClient(worker);
+  const early = ask({ type: 'probe' });               // sent while OpenCV is still loading
+  const ready = await waitForReady(worker);
+  check('classic worker + importScripts → ready', ready.type === 'ready', `init ${ready.initMs} ms in worker`);
+  const probe = await early;
+  check('job sent before ready was answered after init', probe.type === 'result');
+  check('onRuntimeInitialized fired exactly once', probe.initCalls === 1, `calls=${probe.initCalls}`);
+  check('cv is NOT a native Promise in 4.13.0', probe.cvIsPromise === false);
+  check('cv has a legacy .then (thenable)', probe.cvHasThen === true);
+  check('cv.Mat works after ready', probe.matWorks);
+  check('cv.imread fails in a worker (needs the DOM)', probe.imreadNeedsDom);
+  worker.terminate();
+
+  // 2) Wrong path → init-error (not a silent hang).
+  const broken = new Worker('./broken-path-worker.js');
+  const b = await waitForReady(broken, 10000);
+  check('wrong path → init-error reported', b.type === 'init-error', b.message);
+  broken.terminate();
+
+  // 3) Module worker → importScripts throws TypeError.
+  const mod = new Worker('./module-worker.js', { type: 'module' });
+  const m = await waitForReady(mod, 10000);
+  check('module worker: importScripts throws TypeError', m.type === 'init-error' && /TypeError/.test(m.message), m.message);
+  mod.terminate();
+
+  // 4) `await cv` (research assumption ⚠️): does it ever finish?
+  const aw = new Worker('./await-cv-worker.js');
+  let finished = false;
+  aw.addEventListener('message', (e) => { if (e.data.type === 'await-finished') finished = true; });
+  await waitForReady(aw);
+  await sleep(3000);
+  check('observation: `await cv` did not finish within 3 s → never await cv', !finished, finished ? 'it finished' : 'still pending after 3 s');
+  aw.terminate();
+});
+</script>
+</html>

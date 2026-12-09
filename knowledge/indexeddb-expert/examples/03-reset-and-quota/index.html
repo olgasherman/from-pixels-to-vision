@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Example 03: reset all data and storage estimates</title>
+<h1>Reset all data, storage estimate, quota error handling</h1>
+<pre id="out">running…</pre>
+<script type="module">
+import { check, run } from '/tools/example-harness.js';
+import { openDb, makeRecord, saveExperiment, resetAllData } from '../01-save-list-restore/experiments-store.js';
+const DB = 'example-03-reset';
+
+run(async () => {
+  // A second connection ("another tab") that DOES close on versionchange.
+  let otherTabNotified = false;
+  const other = await openDb(DB, 1, { onVersionChange: () => { otherTabNotified = true; } });
+  const db = await openDb(DB);
+  const blob = new Blob([new Uint8Array(200_000)], { type: 'image/jpeg' });
+  await saveExperiment(db, makeRecord({ name: 'x', image: blob, width: 1, height: 1, thresholds: {}, coverage: 0 }));
+
+  const est = await navigator.storage.estimate();
+  check('navigator.storage.estimate() gives usage and quota in bytes',
+    Number.isFinite(est.usage) && Number.isFinite(est.quota) && est.quota > 0,
+    `usage ${est.usage} B, quota ${(est.quota / 2 ** 30).toFixed(1)} GiB (approximate, browser-specific)`);
+
+  let blocked = false;
+  await resetAllData(db, DB, { onBlocked: () => { blocked = true; } });
+  check('reset: other connections get versionchange and close', otherTabNotified);
+  check('reset was not blocked (every connection closes on versionchange)', !blocked);
+  check('reset: database is gone', !(await indexedDB.databases()).some((d) => d.name === DB));
+
+  let noThrow = true;
+  try { await resetAllData(null, 'example-03-never-existed'); } catch { noThrow = false; }
+  check('deleting a database that does not exist succeeds (no error)', noThrow);
+
+  // Quota errors cannot be triggered safely here; this is the handling pattern (UNTESTED path).
+  const friendly = (err) => err && err.name === 'QuotaExceededError'
+    ? 'Storage is full. Delete an older experiment and try again.'
+    : 'Could not save. Your experiment is still on screen.';
+  check('quota handler maps QuotaExceededError to a friendly message (pattern only)',
+    friendly(new DOMException('full', 'QuotaExceededError')).startsWith('Storage is full'));
+  other.close();
+});
+</script>
+</html>

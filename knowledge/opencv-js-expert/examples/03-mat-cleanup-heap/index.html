@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Example 03: cv.Mat cleanup and the Wasm heap</title>
+<h1>cv.Mat cleanup keeps the WebAssembly heap flat</h1>
+<p>Runs 300 jobs that free their Mats, then 300 that throw mid-job (cleanup in <code>finally</code>), then 150 that leak.</p>
+<pre id="out">running…</pre>
+<script type="module">
+import { check, run, workerClient, waitForReady } from '/tools/example-harness.js';
+const MiB = (b) => (b / 2 ** 20).toFixed(0) + ' MiB';
+
+run(async () => {
+  const worker = new Worker('./worker.js');
+  const ready = await waitForReady(worker);
+  check('worker ready', ready.type === 'ready', `${ready.ms} ms`);
+  const ask = workerClient(worker);
+
+  const warm = await ask({ mode: 'clean', n: 20 });                  // warm-up
+  check('cv.HEAPU8 is exposed (lets us measure the heap)', warm.hasHeap);
+  check('initial heap is 128 MiB (TOTAL_MEMORY)', warm.heapBefore === 128 * 2 ** 20, MiB(warm.heapBefore));
+  // Observation (not a requirement): the source registers Symbol.dispose only if cv.Mat exists when the
+  // script runs, so `using` may not work. Recorded here; the rule stays: use try/finally.
+  check(`observation: Symbol.dispose exists=${warm.symbolDisposeExists}, cv.Mat[Symbol.dispose]=${warm.matHasDispose} → use try/finally, not \`using\``, true);
+
+  const clean = await ask({ mode: 'clean', n: 300 });
+  check('300 jobs with delete(): heap unchanged', clean.heapAfter === clean.heapBefore, `${MiB(clean.heapBefore)} → ${MiB(clean.heapAfter)}`);
+
+  const throws = await ask({ mode: 'throw', n: 300 });
+  check('300 throwing jobs: every one threw', throws.thrown === 300, `error type: ${throws.errorKind}`);
+  check('try/finally still freed the Mats: heap unchanged', throws.heapAfter === throws.heapBefore, `${MiB(throws.heapBefore)} → ${MiB(throws.heapAfter)}`);
+
+  const leak = await ask({ mode: 'leak', n: 150 });
+  check('150 leaking jobs: heap grows (≈ 2.75 MiB leaked per job)', leak.heapAfter > leak.heapBefore, `${MiB(leak.heapBefore)} → ${MiB(leak.heapAfter)}`);
+  worker.terminate();
+});
+</script>
+</html>

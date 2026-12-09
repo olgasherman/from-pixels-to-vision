@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Example 02: HSV threshold, mask, isolated colors and coverage</title>
+<h1>HSV threshold → binary mask → isolated colors → coverage</h1>
+<p>A synthetic 100×100 image: 40% pure red (H 0), 10% dark red (H ≈ 175), 30% blue, 20% gray. Everything runs in a worker.</p>
+<pre id="out">running…</pre>
+<script type="module">
+import { check, run, workerClient, waitForReady } from '/tools/example-harness.js';
+
+// Build the synthetic RGBA image (what getImageData would give the UI thread).
+const W = 100, H = 100;
+function fixture() {
+  const px = new Uint8ClampedArray(W * H * 4);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    let c;
+    if (y < 40) c = [255, 0, 0];          // rows 0–39: pure red, H = 0
+    else if (y < 50) c = [200, 0, 30];    // rows 40–49: red on the other side of the hue circle, H ≈ 175
+    else if (y < 80) c = [0, 0, 255];     // rows 50–79: blue, H = 120
+    else c = [128, 128, 128];             // rows 80–99: gray, S = 0
+    px.set([...c, 255], (y * W + x) * 4);
+  }
+  return px;
+}
+
+run(async () => {
+  const worker = new Worker('./worker.js');
+  const ready = await waitForReady(worker);
+  check('worker ready', ready.type === 'ready', `${ready.ms} ms`);
+  const ask = workerClient(worker);
+
+  const pixels = fixture();
+  await ask({ type: 'set-image', width: W, height: H, buffer: pixels.buffer }, [pixels.buffer]);
+  check('pixel buffer was transferred (sender copy is now empty)', pixels.byteLength === 0);
+
+  // 1) Blue only.
+  const blue = await ask({ type: 'threshold-image', lower: [110, 100, 100], upper: [130, 255, 255] });
+  check('mask is CV_8UC1 with only 0 and 255', blue.maskType && JSON.stringify(blue.maskValues) === '[0,255]', `values ${blue.maskValues}`);
+  check('blue coverage = 30%', Math.abs(blue.coverage - 30) < 1e-9, `${blue.coverage}%`);
+
+  // 2) Red with ONE range (0–10) misses the dark red at H ≈ 175.
+  const redOne = await ask({ type: 'threshold-image', lower: [0, 100, 100], upper: [10, 255, 255] });
+  check('red with one range (H 0–10) = 40% (misses H≈175)', Math.abs(redOne.coverage - 40) < 1e-9, `${redOne.coverage}%`);
+
+  // 3) Red with wrap-around: 0–10 OR 170–179.
+  const redWrap = await ask({ type: 'threshold-image', lower: [0, 100, 100], upper: [10, 255, 255],
+                              wrap: { lower: [170, 100, 100], upper: [179, 255, 255] } });
+  check('red with wrap-around (0–10 ∪ 170–179) = 50%', Math.abs(redWrap.coverage - 50) < 1e-9, `${redWrap.coverage}%`);
+
+  // 4) lowH > highH selects nothing: inRange is not circular.
+  const inverted = await ask({ type: 'threshold-image', lower: [170, 100, 100], upper: [10, 255, 255] });
+  check('a single range with lowH > highH selects 0%', inverted.coverage === 0, `${inverted.coverage}%`);
+
+  // 5) Gray has no hue: select it with low saturation instead.
+  const gray = await ask({ type: 'threshold-image', lower: [0, 0, 50], upper: [179, 30, 200] });
+  check('gray selected by low S (any H) = 20%', Math.abs(gray.coverage - 20) < 1e-9, `${gray.coverage}%`);
+
+  // 6) Isolated image: selected pixels keep their color, the rest are transparent (alpha 0).
+  const iso = new Uint8ClampedArray(redWrap.isolatedBuffer);
+  const at = (x, y) => Array.from(iso.slice((y * W + x) * 4, (y * W + x) * 4 + 4));
+  check('isolated: red pixel keeps RGBA 255,0,0,255', at(5, 5).join() === '255,0,0,255', at(5, 5));
+  check('isolated: blue pixel becomes 0,0,0,0 (transparent)', at(5, 60).join() === '0,0,0,0', at(5, 60));
+  const mask = new Uint8Array(redWrap.maskBuffer);
+  check('mask: red pixel 255, gray pixel 0', mask[5 * W + 5] === 255 && mask[90 * W + 5] === 0);
+  worker.terminate();
+});
+</script>
+</html>

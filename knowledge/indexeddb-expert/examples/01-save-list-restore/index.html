@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Example 01: save, list, restore and delete an experiment</title>
+<h1>Save → list → restore → delete (IndexedDB)</h1>
+<p>Stores a real PNG Blob with thresholds and coverage, lists newest first, restores the image, deletes it. Also shows the transaction auto-commit pitfall.</p>
+<pre id="out">running…</pre>
+<script type="module">
+import { check, run } from '/tools/example-harness.js';
+import { openDb, makeRecord, saveExperiment, listExperiments, getExperiment, deleteExperiment, resetAllData } from './experiments-store.js';
+const DB = 'example-01-experiments';
+
+async function makePng(w, h, color) {
+  const c = new OffscreenCanvas(w, h);
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = color; ctx.fillRect(0, 0, w, h);
+  return c.convertToBlob({ type: 'image/png' });
+}
+
+run(async () => {
+  await resetAllData(null, DB);                       // start clean
+  const db = await openDb(DB);
+  check('v1 schema: store "experiments" with index "createdAt"',
+    db.version === 1 && db.objectStoreNames.contains('experiments') &&
+    db.transaction('experiments').objectStore('experiments').indexNames.contains('createdAt'));
+
+  const red = await makePng(64, 48, 'rgb(255,0,0)');
+  const blue = await makePng(32, 32, 'rgb(0,0,255)');
+  const r1 = makeRecord({ name: 'Red apples', image: red, width: 64, height: 48,
+    thresholds: { lower: [0, 100, 100], upper: [10, 255, 255], wrapRed: true }, coverage: 23.4 });
+  await saveExperiment(db, r1);
+  await new Promise((r) => setTimeout(r, 5));         // distinct timestamps
+  const r2 = makeRecord({ name: 'Blue sky', image: blue, width: 32, height: 32,
+    thresholds: { lower: [100, 80, 80], upper: [130, 255, 255], wrapRed: false }, coverage: 61.0 });
+  await saveExperiment(db, r2);
+
+  const list = await listExperiments(db);
+  check('list returns newest first', list.map((x) => x.name).join() === 'Blue sky,Red apples', list.map((x) => x.name).join());
+  check('list omits the image Blobs', list.every((x) => !('image' in x)));
+
+  const restored = await getExperiment(db, r1.id);
+  check('restored image is a Blob with type image/png', restored.image instanceof Blob && restored.image.type === 'image/png');
+  check('restored Blob has the same size', restored.image.size === red.size, `${restored.image.size} bytes`);
+  const bmp = await createImageBitmap(restored.image);
+  check('restored Blob decodes to the original 64×48 image', bmp.width === 64 && bmp.height === 48);
+  const url = URL.createObjectURL(restored.image);
+  check('object URL created for display in an img element', url.startsWith('blob:'));
+  URL.revokeObjectURL(url);                           // always revoke when replaced
+  check('thresholds and coverage round-trip', JSON.stringify(restored.thresholds) === JSON.stringify(r1.thresholds) && restored.coverage === 23.4);
+
+  // Pitfall: awaiting non-IndexedDB work inside a transaction lets it auto-commit.
+  let pitfall = null;
+  const tx = db.transaction('experiments', 'readwrite');
+  await red.arrayBuffer();                             // unrelated async work
+  try { tx.objectStore('experiments').put(makeRecord({ name: 'late', image: red, width: 1, height: 1, thresholds: {}, coverage: 0 })); }
+  catch (e) { pitfall = e; }
+  // No request was placed before the await, so the transaction already finished: Chrome throws
+  // InvalidStateError ("transaction has finished"); with a request still pending you get TransactionInactiveError.
+  check('using a transaction after an unrelated await fails (InvalidStateError or TransactionInactiveError)',
+    pitfall && ['InvalidStateError', 'TransactionInactiveError'].includes(pitfall.name), pitfall && pitfall.name);
+
+  await deleteExperiment(db, r1.id);
+  const after = await listExperiments(db);
+  check('delete removes exactly that experiment', after.length === 1 && after[0].name === 'Blue sky');
+
+  await resetAllData(db, DB);
+  const dbs = (await indexedDB.databases()).map((d) => d.name);
+  check('reset: database no longer exists', !dbs.includes(DB), dbs.join() || 'none');
+});
+</script>
+</html>

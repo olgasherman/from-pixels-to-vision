@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Example 01: glass on the control layer only</title>
+<link rel="stylesheet" href="tokens.css">
+<style>
+  body { margin: 0; font-family: var(--font-text); color: var(--text-primary); background: var(--surface-page); }
+  main { padding: 2rem 2rem 9rem; display: grid; gap: 1rem; grid-template-columns: repeat(3, 1fr); }
+  .content-panel { padding: 1rem; }
+  .swatch { height: 8rem; }
+  .controls { position: fixed; left: 50%; bottom: 1.5rem; transform: translateX(-50%); padding: 0.75rem 1.25rem;
+              display: flex; gap: 1rem; align-items: center; transition: transform var(--duration-standard) ease; }
+  output { font-family: var(--font-numeric); font-variant-numeric: tabular-nums; }
+</style>
+<main>
+  <section class="content-panel" aria-label="Pixel color">
+    <div class="swatch" id="swatch" style="background: rgb(255 128 0)" role="img" aria-label="Swatch: R 255, G 128, B 0"></div>
+    <p>BGR <output>0, 128, 255</output></p>
+  </section>
+  <section class="content-panel" aria-label="Same color in HSV"><p>HSV <output>15, 255, 255</output></p></section>
+  <section class="content-panel" aria-label="Mask"><p>Mask preview (opaque, neutral background)</p></section>
+</main>
+<div class="controls glass" id="controls" role="group" aria-label="Hue controls">
+  <label for="h">Hue</label><input id="h" type="range" min="0" max="179" value="15"><output>15</output>
+</div>
+<pre id="out" style="padding:0 2rem">running…</pre>
+<script type="module">
+import { check, run } from '/tools/example-harness.js';
+run(async () => {
+  const cs = (id) => getComputedStyle(document.getElementById(id));
+  const controls = cs('controls');
+  check('control layer uses backdrop blur', controls.backdropFilter.includes('blur(20px)'), controls.backdropFilter);
+  check('control layer tint is translucent', /rgba\(.*0\.85\)/.test(controls.backgroundColor), controls.backgroundColor);
+
+  const panels = [...document.querySelectorAll('.content-panel')];
+  check('no content panel uses backdrop-filter', panels.every((p) => getComputedStyle(p).backdropFilter === 'none'));
+  check('content panels are fully opaque', panels.every((p) => /^rgb\(\d+, \d+, \d+\)$/.test(getComputedStyle(p).backgroundColor)), getComputedStyle(panels[0]).backgroundColor);
+  const sw = cs('swatch');
+  check('swatch shows the exact color (no tint, blur, filter or opacity)',
+    sw.backgroundColor === 'rgb(255, 128, 0)' && sw.backdropFilter === 'none' && sw.filter === 'none' && sw.opacity === '1', sw.backgroundColor);
+  check('only one glass element on the page (used sparingly)', document.querySelectorAll('.glass').length === 1);
+
+  // Accessibility fallbacks are declared. Checked in the CSSOM, because Playwright's emulateMedia
+  // does not cover prefers-reduced-transparency in every version.
+  const rules = [...document.styleSheets].flatMap((s) => [...s.cssRules]);
+  const media = rules.filter((r) => r instanceof CSSMediaRule).map((r) => r.conditionText);
+  check('reduced-transparency fallback is declared', media.some((m) => m.includes('prefers-reduced-transparency')), media.join(' | '));
+  check('reduced-motion rule is declared', media.some((m) => m.includes('prefers-reduced-motion')));
+  check('dark-mode tokens are declared', media.some((m) => m.includes('prefers-color-scheme: dark')));
+  check('@supports fallback for browsers without backdrop-filter', rules.some((r) => r instanceof CSSSupportsRule));
+  check('numbers use tabular figures', getComputedStyle(document.querySelector('output')).fontVariantNumeric === 'tabular-nums');
+});
+</script>
+</html>
