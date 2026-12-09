@@ -107,7 +107,7 @@ export function createVisionClient(workerUrl = new URL('../worker/cv-worker.js',
     emitError(err);
     if (autoRecover && recoveries < maxRecoveries) {
       recoveries++;
-      restart();
+      recover();
     } else {
       if (worker) { worker.terminate(); worker = null; }
       setStatus('failed', { message: err.message });
@@ -202,8 +202,19 @@ export function createVisionClient(workerUrl = new URL('../worker/cv-worker.js',
     pump(channel, ch);
   }
 
-  /** Terminate and recreate the worker (frees the whole Wasm heap); replays the current image. */
+  /**
+   * Manual restart (the Retry button): terminate and recreate the worker (frees the whole Wasm
+   * heap) and replay the current image. A manual restart is not counted and gives automatic
+   * recovery its full budget again (docs/design/worker-protocol.md §6.3).
+   */
   function restart() {
+    if (status === 'terminated') return readyPromise;
+    recoveries = 0;
+    return recover();
+  }
+
+  /** Automatic recovery after a crash (counted against maxRecoveries by the caller). */
+  function recover() {
     if (status === 'terminated') return readyPromise;
     if (worker) { worker.terminate(); worker = null; }
     rejectAllPending(new VisionError('restarted', 'The vision engine was restarted'));
@@ -226,8 +237,12 @@ export function createVisionClient(workerUrl = new URL('../worker/cv-worker.js',
   // ---- convenience API for the steps (each is latest-wins on its own channel) ----
   const strip = (r) => { if (!r) return r; const { type, jobId, kind, ...rest } = r; return rest; };
 
-  /** Steps 1–2: [r,g,b] → { rgb, bgr, hsv } or null if superseded. */
-  const convertPixel = (rgb) => latest('convert-pixel', 'convert-pixel', { rgb }).then(strip);
+  /**
+   * Steps 1–2 (and step 4's fixed pixel): [r,g,b] → { rgb, bgr, hsv } or null if superseded.
+   * `channel` isolates callers that must not supersede each other (for example step 4 uses
+   * { channel: 'step4-pixel' } so a late step-2 slider frame cannot turn its one-off call into null).
+   */
+  const convertPixel = (rgb, { channel = 'convert-pixel' } = {}) => latest(channel, 'convert-pixel', { rgb }).then(strip);
   /** Step 3: [h,s,v] → { hsv, rgb, bgr } or null. */
   const hsvToColor = (hsv) => latest('hsv-to-color', 'hsv-to-color', { hsv }).then(strip);
   /** Step 4: → { checks:{h,s,v}, pass, maskValue } or null. */
@@ -249,12 +264,23 @@ export function createVisionClient(workerUrl = new URL('../worker/cv-worker.js',
     if (view.byteOffset !== 0 || view.byteLength !== source.byteLength) {
       return Promise.reject(new VisionError('bad-request', 'Image data must own its whole ArrayBuffer'));
     }
-    currentImage = { width, height, buffer: source.slice(0) };
+    // The recovery copy becomes the replayed image only once the worker accepted it. If the
+    // worker crashes while loading it, recovery replays the PREVIOUS image, which is still what
+    // the UI shows (the UI commits its own state only when setImage resolves).
+    const candidate = { width, height, buffer: source.slice(0) };
     const buffer = transfer ? source : source.slice(0);
     // A new image supersedes any threshold still queued for the old one.
     const ch = channels.get('threshold-image');
     if (ch && ch.queued) { ch.queued.resolve(null); ch.queued = null; ch.newest++; }
-    return request('set-image', { width, height, buffer }, [buffer]).then(strip);
+    return request('set-image', { width, height, buffer }, [buffer]).then(
+      (r) => { if (status !== 'terminated') currentImage = candidate; return strip(r); },
+      (err) => {
+        // A non-fatal worker error (bad-request, opencv, internal) means the worker dropped its
+        // image (cv-worker.js sets image = null first), so there is nothing valid to replay.
+        if (err && !err.fatal && !['restarted', 'terminated', 'unavailable'].includes(err.code)) currentImage = null;
+        throw err;
+      },
+    );
   }
 
   /** Step 5: → { mask:Uint8Array, isolated:Uint8ClampedArray, width, height, selected, total, coverage } or null. */
