@@ -17,6 +17,7 @@ Owner: `orchestrator`. Format follows the `team-coordination` skill (date, decis
 | 2026-12-09 | **No `navigator.storage.persist()`.** Saved data stays best-effort; copy says the browser may remove it. Revisit only if testers lose work, and then request it after the first successful Save | orchestrator, on Nora's advice | `docs/reviews/nora-on-build.md`; Firefox prompts; persistence would contradict `save.where` copy |
 | 2026-12-09 | **One glass top bar (V-B6):** header and step bar share one `.site-top.glass` wrapper; with the toast, at most two glass surfaces show | orchestrator, from Sable | `docs/design/visual-system.md` §5, V-26; `docs/reviews/sable-on-build.md` |
 | 2026-12-09 | **CSP deferred.** Security headers ship now; a Content-Security-Policy (needs `wasm-unsafe-eval` for the embedded Wasm and a worker-src rule) is logged for after the first live deploy so it can be verified against the real host | orchestrator, with Dex | `netlify.toml`; `docs/deployment.md` |
+| 2026-12-09 | **Step 5 meter fold:** at 1366×768 the rule card cannot fit above the fold within the spec (meter top measured y=897). Use the spec's own fallback (visual-system §3): the live result strip shows at **all widths** in step 5, so the % is always visible while dragging. The meter keeps its place beside the rule (Wren's cause-and-effect order) | orchestrator | Leo's measurement; `docs/reviews/sable-on-build.md`; Quinn D1 |
 
 ## Phase plan (ready to launch; launched by a session that has the Agent tool)
 | Phase | Parallel group (same turn) | Then | Exit criterion |
