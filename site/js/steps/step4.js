@@ -12,7 +12,7 @@ export function createStep4(ctx) {
   const { section, heading, body } = stepShell(4);
   let pixel = null;                                  // { bgr, hsv } from the engine
   let active = false;
-  let sawSelected = false;
+  let sawSelected = true;                            // the arrival state (default rule) is 255 and counts as the first 255
   let sawNot = false;
   let selectedAgain = false;
   let done = false;
