@@ -60,7 +60,7 @@ describe('app (browser)', { skip }, () => {
       await slider(page, 'Hue (H)').fill('20'); await slider(page, 'Saturation (S)').fill('200'); await slider(page, 'Value (V)').fill('220');
       await next();
     }
-    if (n >= 5) { await slider(page, 'Max Hue').fill('10'); await next(); }
+    if (n >= 5) { await slider(page, 'Max hue').fill('10'); await next(); }
     await VIS(page).locator('h2').waitFor();
   }
 
@@ -106,7 +106,7 @@ describe('app (browser)', { skip }, () => {
   async function pickSample(page, file) { await page.locator(`#step-5 button[data-sample="${file}"]`).click(); await page.locator('#step-5 .work-area').waitFor({ state: 'visible' }); }
   async function upload(page, buffer, name = 'fixture.png', mimeType = 'image/png') { await page.setInputFiles('#s5-file', { name, mimeType, buffer }); }
   async function setRule(page, lower, upper) {
-    const names = ['Hue', 'Saturation', 'Value'];
+    const names = ['hue', 'saturation', 'value'];
     for (let i = 0; i < 3; i++) { await slider(page, `Min ${names[i]}`).fill(String(lower[i])); await slider(page, `Max ${names[i]}`).fill(String(upper[i])); }
   }
   const dbInfo = (page) => page.evaluate(async () => {
@@ -295,36 +295,36 @@ describe('app (browser)', { skip }, () => {
     const { page, close } = await open();
     await reachStep(page, 4);
     await page.waitForFunction(() => document.querySelector('#step-4 .result-sentence')?.textContent.length > 0);
-    assert.equal(await slider(page, 'Min Hue').inputValue(), '0'); assert.equal(await slider(page, 'Max Hue').inputValue(), '30');
+    assert.equal(await slider(page, 'Min hue').inputValue(), '0'); assert.equal(await slider(page, 'Max hue').inputValue(), '30');
     const pix = await page.locator('#step-4 .panel--data').innerText();
     assert.match(pix, /BGR \(0–255\): 0, 128, 255/); assert.match(pix, /H 15 \(0–179\), S 255 \(0–255\), V 255 \(0–255\)/);
     const result = page.locator('#step-4 .result-sentence');
     assert.match(await result.innerText(), /255 \(selected\)/);
     assert.equal(await page.locator('#step-4 .tile-wrap.is-active .mask-tile--255').count(), 1);
     assert.equal(await page.locator('#step-4 .check').count(), 3, 'three check lines, S and V collapsed');
-    assert.equal(await slider(page, 'Min Saturation').isVisible(), false, 'S and V behind the disclosure');
+    assert.equal(await slider(page, 'Min saturation').isVisible(), false, 'S and V behind the disclosure');
     assert.equal(await page.locator('#next-btn').count(), 0, 'only 255 seen: no Next');
     // Pass/Fail words appear in the Result panel and never in the Rule panel
     assert.match(await page.locator('#step-4 .panel--result').innerText(), /\bPass\b/);
     assert.doesNotMatch(await page.locator('#step-4 .panel--rule').innerText(), /\b(Pass|Fail)\b/);
     // inclusive bound: max 15 still selects, 14 does not
-    await slider(page, 'Max Hue').fill('15');
+    await slider(page, 'Max hue').fill('15');
     await page.waitForFunction(() => /255 \(selected\)/.test(document.querySelector('#step-4 .result-sentence').textContent));
-    await slider(page, 'Max Hue').fill('14');
+    await slider(page, 'Max hue').fill('14');
     await page.waitForFunction(() => /0 \(not selected\)/.test(document.querySelector('#step-4 .result-sentence').textContent));
     assert.equal(await page.locator('#step-4 .tile-wrap.is-active .mask-tile--0').count(), 1);
     assert.match(await page.locator('#step-4 .check[data-channel=h]').innerText(), /Hue: 15 is not in 0–14\. Fail\./);
     assert.doesNotMatch(await page.locator('#step-4 .panel--rule').innerText(), /\b(Pass|Fail)\b/, 'Fail also stays out of the Rule panel');
     await page.locator('#next-btn').waitFor();
     // wrap wording
-    await slider(page, 'Min Hue').fill('170'); await slider(page, 'Max Hue').fill('10');
+    await slider(page, 'Min hue').fill('170'); await slider(page, 'Max hue').fill('10');
     await page.waitForFunction(() => /not 170 or more, and not 10 or less\. Fail\./.test(document.querySelector('#step-4 .check[data-channel=h]').textContent));
     assert.match(await page.locator('#step-4 .rule-note').first().innerText(), /Wrap is on/);
-    await slider(page, 'Min Hue').fill('0'); await slider(page, 'Max Hue').fill('30');
+    await slider(page, 'Min hue').fill('0'); await slider(page, 'Max hue').fill('30');
     // disclosure + min above max
     await page.getByRole('button', { name: /Also limit saturation and value/ }).click();
     assert.equal(await page.getByRole('button', { name: /Also limit saturation and value/ }).getAttribute('aria-expanded'), 'true');
-    await slider(page, 'Min Saturation').fill('200'); await slider(page, 'Max Saturation').fill('100');
+    await slider(page, 'Min saturation').fill('200'); await slider(page, 'Max saturation').fill('100');
     await page.waitForFunction(() => /Fail/.test(document.querySelector('#step-4 .check[data-channel=s]').textContent));
     assert.match((await page.locator('#step-4 .rule-note:not([hidden])').allInnerTexts()).join(' '), /Min is above max/);
     await close();
@@ -404,7 +404,8 @@ describe('app (browser)', { skip }, () => {
     let s = await st();
     assert.deepEqual(s.map((x) => x.state), ['current', 'locked', 'locked', 'locked', 'locked']);
     assert.ok(s.slice(1).every((x) => x.ad === 'true' && x.disabled === false), 'locked = aria-disabled, still focusable (not the disabled attribute)');
-    assert.match(s[1].label, /Step 2: Same color, two encodings, locked\. Finish step 1 first\./);
+    assert.equal(s[1].label, 'Step 2: Two encodings, locked. Finish step 1 first.', 'short visible label in the name (A9, copy.md stepper.2 + stepper.locked.aria)');
+    assert.equal(s[0].label, 'Step 1: One pixel, current');
     assert.equal(s[0].cur, 'step');
     for (const n of [2, 3, 4, 5]) assert.equal(await page.locator(`#step-${n}`).count(), 0, `step ${n} content is not rendered while locked`);
     assert.equal(await page.locator('#s5-file').count(), 0, 'upload does not exist yet');
@@ -431,7 +432,7 @@ describe('app (browser)', { skip }, () => {
     await page.locator('#stepper .step-btn').nth(2).click();
     await slider(page, 'Hue (H)').fill('20'); await slider(page, 'Saturation (S)').fill('200'); await slider(page, 'Value (V)').fill('220');
     await page.locator('#next-btn').click();
-    assert.equal(await page.locator('#step-4 input[type=range]:visible').count(), 2, 'step 4 shows only Min and Max Hue first');
+    assert.equal(await page.locator('#step-4 input[type=range]:visible').count(), 2, 'step 4 shows only Min and Max hue first');
     assert.equal(await page.locator('#s5-file').count(), 0, 'upload still absent in step 4');
     assert.equal(await page.getByRole('button', { name: 'Save experiment' }).count(), 0);
     await close();
@@ -472,8 +473,8 @@ describe('app (browser)', { skip }, () => {
     const after = await expectSelected(page, 8000, 20000);
     assert.equal(after.count, before.count); assert.equal(after.pct, before.pct, 'restored coverage equals the saved one');
     assert.equal(await page.locator('#s5-name').inputValue(), 'Orange bands');
-    assert.equal(await slider(page, 'Min Saturation').inputValue(), '200');
-    assert.equal(await slider(page, 'Max Hue').inputValue(), '20');
+    assert.equal(await slider(page, 'Min saturation').inputValue(), '200');
+    assert.equal(await slider(page, 'Max hue').inputValue(), '20');
     assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Original', 'focus on the Original heading');
     assert.match(await page.locator('#toast').innerText(), /Restored "Orange bands"\./);
     await close();
@@ -615,7 +616,7 @@ describe('app (browser)', { skip }, () => {
     await slider(page, 'Blue (B)').fill('0'); await slider(page, 'Green (G)').fill('0'); await slider(page, 'Red (R)').fill('255'); await page.locator('#next-btn').click(); await audit(3);
     await slider(page, 'Hue (H)').fill('20'); await slider(page, 'Saturation (S)').fill('200'); await slider(page, 'Value (V)').fill('220'); await page.locator('#next-btn').click(); await audit(4);
     await page.getByRole('button', { name: /Also limit saturation and value/ }).click(); await audit(4);
-    await slider(page, 'Max Hue').fill('10'); await page.locator('#next-btn').click();
+    await slider(page, 'Max hue').fill('10'); await page.locator('#next-btn').click();
     await audit(5);                                                                  // empty state
     await pickSample(page, 'fruit-table.png');
     await page.locator('#s5-name').fill('Kbd'); await page.getByRole('button', { name: 'Save experiment' }).click(); await page.locator('#step-5 .saved-item').waitFor();
@@ -681,7 +682,7 @@ describe('app (browser)', { skip }, () => {
       await page.locator('#next-btn').click(); await page.waitForFunction(() => document.querySelector('#step-4 .result-sentence')?.textContent.length > 0);
       await chk('step 4'); await stripVisible('step 4');
       await page.getByRole('button', { name: /Also limit saturation and value/ }).click(); await chk('step 4 disclosure open');
-      await slider(page, 'Max Hue').fill('10'); await page.locator('#next-btn').click();
+      await slider(page, 'Max hue').fill('10'); await page.locator('#next-btn').click();
       await chk('step 5 empty');
       await pickSample(page, 'fruit-table.png'); await expectSample(page, S.fruit, await totalOf(page));
       await chk('step 5 loaded'); await stripVisible('step 5');
@@ -777,7 +778,7 @@ describe('app (browser)', { skip }, () => {
       await checkPage('step 4'); await shot(page, `t1-${p.name}-2-step4.png`);
       const tile = await page.locator('#step-4 .tile-wrap.is-active .mask-tile').evaluate((e) => getComputedStyle(e).backgroundColor);
       if (tile !== 'rgb(255, 255, 255)') bad.push(`${p.name}: selected mask tile painted ${tile}, expected white`);
-      await slider(page, 'Max Hue').fill('10'); await page.locator('#next-btn').click();
+      await slider(page, 'Max hue').fill('10'); await page.locator('#next-btn').click();
       await pickSample(page, 'autumn-garden.png'); await expectSample(page, S.autumn, await totalOf(page));
       await checkPage('step 5'); await shot(page, `t1-${p.name}-3-step5.png`, { fullPage: true });
       const canvasPaint = await page.evaluate(() => [...document.querySelectorAll('#step-5 canvas')].map((c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let nz = 0; for (let i = 0; i < d.length; i += 4 * 97) if (d[i] | d[i + 1] | d[i + 2]) nz++; return nz > 0; }));
@@ -826,7 +827,7 @@ describe('app (browser)', { skip }, () => {
     await quiesce(page);
     const heap0 = await heapBytes(page);
     for (let round = 0; round < 2; round++) {
-      await slider(page, 'Max Hue').fill('36'); await quiesce(page);
+      await slider(page, 'Max hue').fill('36'); await quiesce(page);
       const r = await sweep();
       await quiesce(page);
       const counts = r.seen.map((s) => num(s.match(/Selected: ([\d,]+)/)[1]));
@@ -836,8 +837,8 @@ describe('app (browser)', { skip }, () => {
       const finalShown = (await meter(page)).selected;
       assert.equal(counts.at(-1), finalShown, 'last painted value is what stays on screen');
       // reference: the same final rule applied from a fresh state must show the same number
-      await slider(page, 'Max Hue').fill('40'); await quiesce(page);
-      await slider(page, 'Max Hue').fill(r.finalValue);
+      await slider(page, 'Max hue').fill('40'); await quiesce(page);
+      await slider(page, 'Max hue').fill(r.finalValue);
       await page.waitForFunction((w) => document.querySelector('#step-5 .panel--meter .readout-m').textContent.includes(w), fmt(finalShown), { timeout: 10_000 });
       console.log(`# M3 round ${round + 1}: 100 changes in ${r.elapsed} ms, ${counts.length} paints, final ${fmt(finalShown)}, longtasks ${JSON.stringify(r.tasks)}`);
       assert.ok(Math.max(0, ...r.tasks) < 250, `main-thread long task ${Math.max(...r.tasks)} ms during the sweep`);
