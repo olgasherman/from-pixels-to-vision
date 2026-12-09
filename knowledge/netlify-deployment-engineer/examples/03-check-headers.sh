@@ -20,7 +20,19 @@ ct=$(header "$h" content-type)
 cc=$(header "$h" cache-control)
 [[ "$cc" == *immutable* && "$cc" == *max-age=31536000* ]]; check "OpenCV file is immutable for a year" $? "$cc"
 
-h=$("${CURL[@]}" "$BASE/opencv-js-expert/examples/01-pixel-bgr-hsv/worker.js")   # stands in for /js/worker/cv-worker.js
+WORKER=/js/worker/cv-worker.js
+h=$("${CURL[@]}" "$BASE$WORKER")
+# The knowledge runner serves knowledge/, not site/, so the real worker is a 404 there.
+# Only in that local case, fall back to a knowledge-example script as a stand-in.
+if [ "$(head -1 <<<"$h" | cut -d' ' -f2)" != 200 ]; then
+  case "$BASE" in
+    http://127.0.0.1*|http://localhost*)
+      echo "NOTE $WORKER not served here (knowledge/ server, not site/); using a knowledge-example script as stand-in"
+      h=$("${CURL[@]}" "$BASE/opencv-js-expert/examples/01-pixel-bgr-hsv/worker.js") ;;
+  esac
+fi
+status=$(head -1 <<<"$h" | cut -d' ' -f2)
+[ "$status" = 200 ]; check "worker script is served (200)" $? "$status"
 cc=$(header "$h" cache-control)
 [[ "$cc" == *must-revalidate* ]]; check "worker script revalidates" $? "$cc"
 ct=$(header "$h" content-type)
