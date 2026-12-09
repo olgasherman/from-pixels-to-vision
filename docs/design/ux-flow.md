@@ -22,7 +22,7 @@ Evidence labels: ✅ verified (docs), 🔎 verified (source/run), 🧮 derived, 
 +--------------------------------------------------------------+
 | From Pixels to Vision          Lab · How It Works · Resources |  header, nav (3 links)
 +--------------------------------------------------------------+
-| [1 Pixel] [2 Encodings] [3 H, S, V] [4 The rule] [5 A photo]  |  stepper (nav, ordered list)
+| [1 One pixel] [2 Two encodings] [3 H, S, V] [4 The rule] [5 A picture] |  stepper (nav, ordered list)
 |                                         [engine status strip] |  only while loading or failed
 +--------------------------------------------------------------+
 |  <h2 tabindex=-1> Step heading                                |
@@ -70,7 +70,7 @@ All alerts are `role="alert"` (assertive) only for failures. Success and progres
 | 1 | "A pixel is three numbers, in the order blue, green, red." | Three channel sliders B, G, R (0–255), each with a number field | B 0, G 128, R 255 (orange) | Changed any channel at least once | "Next: Same color, two encodings" |
 | 2 | "The same color has two encodings, and HSV separates color from strength and brightness." | None. Same three sliders; adds an HSV readout | Carries over the step 1 color (orange: H 15, S 255, V 255) | Changed the color at least **twice** while in step 2 | "Next: Hue, saturation, value" |
 | 3 | "H, S and V each do one job." | HSV sliders, **one at a time**: H, then S after H moved, then V after S moved | H 15, S 255, V 255 (always orange, so the aha is predictable) | Moved all three | "Next: Is this pixel in the range?" |
-| 4 | "A rule turns a color into yes (255) or no (0)." | The rule: min and max for H, S, V | Pixel fixed at orange (RGB 255, 128, 0 = HSV 15, 255, 255). Rule H 10–20, S 0–255, V 0–255, so the first view already shows **255 · Selected** | The result has been **both 255 and 0** | "Next: Find a color in a photo" |
+| 4 | "A rule turns a color into yes (255) or no (0)." | The rule: min and max for H, S, V | Pixel fixed at orange (RGB 255, 128, 0 = HSV 15, 255, 255). Rule H 0–30 (0°–60°), S 0–255, V 0–255, so the first view already shows **255 · Selected**. (Orchestrator-reviewed fix M3: with 0–30 the max can't drop below the min, so dragging never switches wrap on by accident.) | The result has been **both 255 and 0** | "Next: Find a color in a picture" |
 | 5 | "The rule runs on every pixel of a picture; coverage is selected ÷ total." | Upload (and two sample scenes), plus Save (documented exception) | Samples start with a tuned range (section 8). An upload starts at the full range (100.0 %) | None (last step) | none |
 
 **Why sliders for step 1 (a choice the user left open):** three channel sliders teach "channels" better than a color picker, because moving one slider changes one number and the order B, G, R is on screen every time. A color picker hides which number changed. Presets are not added, because presets would be a second control kind. ⚠️ The browser color picker also varies by OS (knowledge doc 01).
@@ -110,9 +110,9 @@ Each step lists: layout order (top to bottom on a narrow screen; the same order 
 2. Swatch (same color).
 3. **Two panels side by side** (stacked on narrow screens), same swatch above both:
    - Panel **BGR** (`step2.bgr.title`): B, G, R with ranges. The three sliders from step 1 stay here (no new control).
-   - Panel **HSV** (`step2.hsv.title`): read-only H, S, V, each as "H 15 (0–179) = 30°", "S 255 (0–255) = 100 %", "V 255 (0–255) = 100 %". Values that changed since the last move get a brief text-plus-shape marker "changed" (not color alone; ⚠️ Sable to design; respects reduced motion).
+   - Panel **HSV** (`step2.hsv.title`): read-only H, S, V, each as "H 15 (0–179) = 30°", "S 255 (0–255) = 100 %", "V 255 (0–255) = 100 %". Values that differ from the **starting red** get a brief text-plus-shape marker "changed" (not color alone; ⚠️ Sable to design; respects reduced motion). The baseline is the last time the color was exactly red (B 0, G 0, R 255); before the student has set red, it is the color at arrival in step 2. Reason (Iris M4): red to pink takes two moves, and the in-between color has a different hue (B 128 first gives H 165; G 128 first gives H 15), so a "since the last move" marker would flag H and contradict the answer. Measured against red, only S is marked once the color is pink. ⚠️ Leo to confirm this is simple to build (it needs one stored baseline color, no new control).
 4. **Why HSV** `step2.why` (two sentences) and **hue units** `step2.hueUnits` (one sentence).
-5. **Prompt** `step2.prompt`: red, then pink.
+5. **Prompt** `step2.prompt`: red (note its HSV), then pink; compare both with red.
 
 **Behaviour**
 - HSV comes from the worker (`convert-pixel`, RGBA → RGB → HSV; 🔎 never BGR2HSV on RGB data, `docs/01` §1.3). Before the engine is ready, the HSV values show the loading placeholder (section 3).
@@ -136,10 +136,10 @@ Each step lists: layout order (top to bottom on a narrow screen; the same order 
 5. **Value row appears after saturation has been moved** (`step3.reveal.v`), same pattern (`step3.hint.v` under saturation, "New" tag). Range 0–255 with "= 100 %".
    On narrow screens the swatch must stay in view while the student drags (Sable: sticky live result, review finding V-10).
 6. **Read-only BGR readout** for the same color ("Same color in BGR: (0, 128, 255)"), so the encodings stay connected. The BGR sliders are **not shown** in this step: two ways to set one color would break "one control at a time". (Deviation from `03-step-unlock-model.mjs`, which keeps `colorPicker` visible in step 3; see section 9.)
-7. **Good to know** `step3.gray` after V has been moved (optional insight, never required).
+7. **Good to know** `step3.gray` after V has been moved (optional insight, never required). It talks about what OpenCV does when it **converts** a gray pixel (gives H 0); the student's own hue slider keeps its value even at S 0 (Iris M2, m4). Correct point: grays get H 0 like red, so hue alone can't separate them, but saturation (S 0) can.
 
 **Behaviour**
-- Start values are always H 15, S 255, V 255 (orange). They do not carry over from step 2, so the aha (S to 0 turns gray; V to 0 turns black) always works.
+- Start values are always H 15, S 255, V 255 (orange). They do not carry over from step 2, so the aha (S to 0 removes the color, white at full V; V to 0 turns black) always works. 🔎 Iris run: HSV 15,0,255 and 90,0,255 give white; 15,0,128 gives gray. V stays hidden until S has moved, so V is 255 when S first reaches 0 and the swatch turns **white**, not gray (Iris M1).
 - Each slider change sends `hsv-to-color` (HSV → RGB, then BGR for the readout). While the engine loads, the swatch uses the last known color and shows the loading status. (⚠️ Leo: the swatch could be drawn from a small JS HSV→RGB table for instant feedback, but the BGR readout must come from OpenCV so that students see OpenCV's numbers. Decision for Leo and Iris; default is to wait for the engine.)
 - Number field clamps H to 0–179 and S, V to 0–255.
 - Hue slider is a normal linear slider (leading = 0, trailing = 179). ⚠️ A circular control is a design option in the HIG, not used here (one control kind, simpler keyboard use).
@@ -157,7 +157,7 @@ Each step lists: layout order (top to bottom on a narrow screen; the same order 
 ```text
 +------------------+   +----------------------------+   +--------------------------+
 | 1  Pixel data    |   | 2  Rule                    |   | 3  Result                |
-| [swatch, locked] |   | Hue   min [10] max [20]    |   | H: 15 is in 10-20  PASS  |
+| [swatch, locked] |   | Hue   min [0]  max [30]    |   | H: 15 is in 0-30   PASS  |
 | BGR 0, 128, 255  |   | v Also limit S and V       |   | S: 255 is in 0-255 PASS  |
 | H 15  S 255 V 255|   |   Sat min [0] max [255]   |   | V: 255 is in 0-255 PASS  |
 | "Never changes"  |   |   Val min [0] max [255]    |   | [ white 255 ] 255 · Selected |
@@ -165,22 +165,22 @@ Each step lists: layout order (top to bottom on a narrow screen; the same order 
 ```
 
 1. **Pixel data** (locked, no controls): swatch, BGR numbers, HSV numbers with units, `step4.pixel.note` ("This pixel never changes. Only the rule does.").
-2. **Rule** (the one new control): three rows, H, S, V, each with **min** and **max** (slider plus number field). **Hue is expanded; S and V are inside a disclosure** "Also limit saturation and value" that is closed at first (progressive disclosure). Defaults: H 10–20, S 0–255, V 0–255. Each value shows its unit: hue "= 20°", S and V "= 100 %".
+2. **Rule** (the one new control): three rows, H, S, V, each with **min** and **max** (slider plus number field). **Hue is expanded; S and V are inside a disclosure** "Also limit saturation and value" that is closed at first (progressive disclosure). Defaults: H 0–30, S 0–255, V 0–255 (Iris M3: 🔎 run, with H 10–20 a student dragging max below 10 triggers wrap and the pixel is selected again before wrap is taught; with 0–30 the fail zone for max is 0–14 and there is no wrap). Each value shows its unit: hue "= 60°", S and V "= 100 %". Bounds are inclusive and the copy says so (`step4.lead`, `step4.tip.first`). Note: dragging min above 30 would still switch wrap on; the prompt does not ask for it, and `rule.wrapOn` explains it if it happens.
 3. **Result**: three check lines (one per condition, always all three, even when the S and V rows are collapsed). Each line is a Pass or Fail chip (icon plus word) and the full sentence. **Pass and Fail appear only here, never inside the Rule panel**, so rule and result stay separate. When S and V are collapsed, the disclosure button shows their current ranges as text (`step4.rule.summary`). Then the **mask pixel**: a large square, white for 255 or black for 0, with the text "255 · Selected" or "0 · Not selected" plus an icon (check mark / cross shape). Not color alone.
 
 **Behaviour**
-- Check lines come from `threshold-pixel` (`{checks:{h,s,v}, pass, maskValue}`) with copy `step4.check.pass`, `step4.check.fail`, `step4.check.passWrap`, `step4.check.failWrap`. Text always states the values: "H: 15 is in 10–20. Pass."
-- **Hue wrap (team decision, `docs/design/` contract):** bounds are inclusive. If **min H > max H**, the hue condition is "H ≥ min **or** H ≤ max". The rule shows the note `rule.wrapOn` ("Wrap is on: selects hues from {min} to 179 and from 0 to {max}.") and the check line uses the wrap wording ("H: 15 is ≥ 170 or ≤ 10? No. Fail."). The one tip `tip.wrap` explains the idea (red sits at both ends). It appears in step 4 after the student first sees both 255 and 0, and again in step 5.
+- Check lines come from `threshold-pixel` (`{checks:{h,s,v}, pass, maskValue}`) with copy `step4.check.pass`, `step4.check.fail`, `step4.check.passWrap`, `step4.check.failWrap`. Text always states the values: "Hue: 15 is in 0–30. Pass."
+- **Hue wrap (team decision, `docs/design/` contract):** bounds are inclusive. If **min H > max H**, the hue condition is "H ≥ min **or** H ≤ max". The rule shows the note `rule.wrapOn` ("Wrap is on: selects hues from {min} to 179 and from 0 to {max}.") and the check line uses the wrap wording (`step4.check.failWrap`: "Hue: 15 is not 170 or more, and not 10 or less. Fail."). The one tip `tip.wrap` explains the idea (red sits at both ends). It appears in step 4 after the student first sees both 255 and 0, and again in step 5.
 - For S and V, **min > max selects nothing**: `rule.minAboveMax` appears next to that row ("Min is above max, so no value can pass."). Input is never blocked; this is a valid experiment.
 - Result updates live as sliders move (worker `threshold-pixel` on a 1×1 pixel; fast; no "Updating…" state is expected).
 - Number fields clamp to range (H 0–179; S, V 0–255).
-- **Prompts in order:** (a) on arrival, result is 255: `step4.prompt.start` ("Move the upper hue below 15."), with the tip `step4.tip.first` ("The pixel's hue, 15, is between 10 and 20, so the rule says yes."). (b) After a 0 has been seen and 255 has not been seen again: `step4.prompt.back` ("Now bring it back so the pixel is selected."). (c) After both: `step4.done`.
+- **Prompts in order:** (a) on arrival, result is 255: `step4.prompt.start` ("Move the upper hue below 15."), with the tip `step4.tip.first` ("The pixel's hue, 15, is between 0 and 30, so the rule says yes. The min and max count as inside."). (b) After a 0 has been seen and 255 has not been seen again: `step4.prompt.back` ("Now change the rule so the pixel is selected again."). (c) After both: `step4.done`.
 
 **Done when:** the result has been 255 **and** 0 at least once during step 4 (the arrival state counts as the first 255). Then **Next**. Only seeing 255 never unlocks step 5 (🔎 `03-step-unlock-model.mjs`).
 
 **Revisit:** the rule is kept. Step 4 does not carry into step 5.
 
-### Step 5: Find a color in a photo
+### Step 5: Find a color in a picture
 
 **Concept:** the same rule runs on every pixel. The **mask** is the 255/0 result for the whole picture; **coverage** is selected ÷ total.
 
@@ -200,16 +200,17 @@ Each step lists: layout order (top to bottom on a narrow screen; the same order 
 **Defaults (the "aha")**
 - Upload: min H 0, max H 179, min S 0, max S 255, min V 0, max V 255. Result: 100.0 % selected, mask all white. The prompt `step5.prompt.upload` says "Narrow the hue range to find one color." The first move from full range already changes the mask.
 - Sample scenes load with a **starting range** that visibly isolates one object (copy `step5.prompt.sample`). Proposed starting ranges, ⚠️ to be tuned against the generated scenes by Leo and checked by Iris (they cannot be fixed before the images exist):
-  - Fruit table: green leaves, H 35–85, S 80–255, V 40–255.
-  - Autumn garden: orange, H 10–25, S 100–255, V 80–255.
+  - Fruit table: green leaves, H 35–85, S 80–255, V 40–255 (Iris m1: sensible; 🔎 run).
+  - Autumn garden: orange, **H 10–20, S 150–255, V 150–255** (Iris M5: the earlier H 10–25, S 100–255, V 80–255 also selected browns and gold; 🔎 run).
   - Contract for Leo: **Fruit table** must contain red, orange and green regions and a white or gray region (red shows the wrap tip; gray shows "low saturation"). **Autumn garden** must contain orange or yellow, green and a dark region. Both must be mostly saturated, large flat color areas so percentages are easy to predict.
+  - Color contract added by Iris (Leo tunes, Iris re-checks against the generated images, Quinn asserts coverage): Autumn garden orange object H 13–17, S ≥ 200, V ≥ 200; any dark region V ≤ 70 (so brown does not leak in); any yellow H ≥ 28 (gold and amber at H 22–25 would be selected). Fruit table greens H 50–70, S ≥ 120, and no yellow-green near H 35.
 
 **Behaviour**
 - Upload accepts JPG and PNG only (file picker `accept="image/jpeg,image/png"`; also check the type after choosing, since the picker can be bypassed). Errors: `upload.error.type`, `upload.error.read`, `upload.error.size`.
 - Large pictures are scaled down so the long edge is at most 1600 px (project rule). A note `step5.resized` says so; the **original file is kept** for Save.
 - Moving a slider sends `threshold-image` (latest wins). The three pictures update together. The count, percent and bar update with them. Text alternatives: Mask "Mask: 23.4 % of pixels selected." Isolated "Isolated colors: 23.4 % of pixels kept, the rest transparent." Original "Original picture, 1600 by 1200 pixels." (name added when known).
 - Choosing a new picture replaces the current one without a confirmation: it is a normal action and nothing is lost (settings can be reset to defaults). If the student has a **named, unsaved** experiment in progress (typed name), no confirmation either (HIG: do not warn when no meaningful data loss; the student can redo it in seconds).
-- **Hue wrap tip** `tip.wrap` is shown once as an info tip under the hue row. It is not required.
+- **Hue wrap tip** `tip.wrap` is shown once as an info tip under the hue row. It is not required. It also says to raise min saturation: the upload default is S 0–255, and with a wrapped red rule every white, gray and black pixel (H 0) would be selected too (Iris m2, 🔎 run).
 - The red example for the tip: min H 170, max H 10 selects red (✅ pinned rule). 🔎 On the QA fixture, one range 0–10 selects 40 % and the wrapped range 50 % (`knowledge/opencv-js-expert/examples/02-threshold-mask-coverage`); do not quote those numbers as universal.
 
 **Done when:** none (last step). Optional closing line `step5.done` appears after the student changes the rule on a loaded picture.
@@ -225,13 +226,13 @@ Follows `knowledge/ux-designer-apple-hig/examples/02-save-delete-reset-copy.md` 
 | **Save** | Name field (placeholder `save.name.placeholder`, max 60 characters) and **Save experiment** | Only in step 5, only after a picture is loaded. An empty name saves as the fallback `save.name.fallback` ("Untitled experiment"). Duplicate names are allowed. The record holds the original file, thresholds, name, date and coverage (and count). The note `save.where` always sits beside the button. Success is quiet (`save.done`). While saving, the button label stays and the status says `save.saving`; double presses are ignored. |
 | **List** | Section **Saved experiments** (`list.title`), newest first. Each item: name, date and "{p} % selected" with the pixel count (`list.item.count`), the saved range as numbers (`list.item.thresholds`, a wrapped hue reads "(wraps)"), and two buttons **Restore** and **Delete** (their accessible names include the experiment name) | No thumbnails (the list has no image Blobs). Always reachable from step 5, including before any picture is loaded. |
 | **Restore** | **Restore** on an item | No confirmation. Loads the saved picture, sets the six values, fills the name field, shows `restore.done` and moves focus to the Original panel heading. If the file can't be read: `restore.error`. Any unsaved settings in step 5 are replaced; this is a deliberate low-stakes action. |
-| **Delete one** | Dialog `dialog.delete.*` | **Cancel** is leading, **Delete** is trailing and uses Sable's destructive style (red, word plus trash icon, so never color alone; changed from the earlier "plain" style, because there is no undo and the style costs nothing). **No button is the default** (see dialog behaviour). After deleting: `delete.done` and focus moves to the next item, or to the list heading if the list is now empty. |
-| **Reset app data** | Button **Reset app data…** at the bottom of the Saved section, shown only when the list has at least one item | Dialog `dialog.reset.*`. **No default button** (HIG: avoid a default so Return can't confirm by reflex). After reset: `reset.done` and the empty state. Resetting deletes the database; it never touches the current picture on screen. |
+| **Delete one** | Dialog `dialog.delete.*` | **Cancel** is leading, **Delete** is trailing and uses Sable's destructive style (red, word plus trash icon, so never color alone; changed from the earlier "plain" style, because there is no undo and the style costs nothing). Initial focus is on Cancel and Enter never triggers Delete (see dialog behaviour). After deleting: `delete.done` and focus moves to the next item, or to the list heading if the list is now empty. |
+| **Reset app data** | Button **Reset app data…** at the bottom of the Saved section, shown only when the list has at least one item | Dialog `dialog.reset.*`. Red confirm button, initial focus on Cancel, Enter never triggers Reset (orchestrator decision, see dialog behaviour). After reset: `reset.done` and the empty state. Resetting deletes the database; it never touches the current picture on screen. |
 
 **Dialog behaviour (both)**
 - `role="alertdialog"`, labelled by its title, described by its body. Focus is trapped inside while open and returns to the control that opened it (or to the list heading if that item no longer exists).
 - Escape = Cancel. Clicking outside = Cancel.
-- Both dialogs: initial focus on the dialog title (made focusable with `tabindex="-1"`), so no button is the default and Return cannot confirm by reflex (HIG *Alerts*: avoid a default when you want people to read). Tab then reaches **Cancel** first and the confirm button second. Both are irreversible and have no undo, so they are treated the same. (This changes the earlier Delete rule, "initial focus on Delete"; it differs from Sable's "initial focus on Cancel", see review finding V-20. The dialog sheet is opaque: confirmed.)
+- **Orchestrator decision (resolves V-20):** the confirm buttons (**Delete** and **Reset data**) are **red** (Sable's destructive style, word plus icon, never color alone). **Initial focus goes to Cancel**, the least destructive action (WAI-ARIA alertdialog pattern). **Enter never triggers the destructive action**: no button is a default or submit button, so Enter from the initial focus only presses Cancel; the confirm button runs only after Tab moves focus to it. Tab order: Cancel, then the confirm button. Both dialogs behave the same. This replaces my earlier rule (initial focus on the dialog title, no default) and agrees with Sable's §9.1. The dialog sheet is opaque: confirmed. ⚠️ Leo/Quinn: Enter on a focused confirm button activates it like any native button; the decision covers the initial state and any implicit default, not a deliberately focused button. QA to test.
 - Button titles are one or two verbs. No "Yes", "No" or "OK".
 
 **Dialog counts:** the Reset body names the real number ("All 3 experiments…", "The 1 saved experiment…"; copy `dialog.reset.body.one` and `.many`).
@@ -277,7 +278,8 @@ Shared with Sable and Leo; Quinn tests it. The patterns follow the `web-accessib
 | Steps 1–4 start | Orange | 255, 128, 0 | 0, 128, 255 | **15, 255, 255** (= 30°, 100 %, 100 %) |
 | Step 2 prompt, first | Red | 255, 0, 0 | 0, 0, 255 | 0, 255, 255 |
 | Step 2 prompt, answer | Pink | 255, 128, 128 | 128, 128, 255 | **0, 127, 255** (= 0°, 50 %, 100 %) |
-| Step 3 gray tip | Gray | 128, 128, 128 | 128, 128, 128 | 0, 0, 128 |
+| Step 3 S-to-0 result | White (V 255) | 255, 255, 255 | 255, 255, 255 | 0, 0, 255 (a slider H stays as set; 🔎 Iris run: 15,0,255 and 90,0,255 give white) |
+| Step 3 gray tip | Gray | 128, 128, 128 | 128, 128, 128 | 0, 0, 128 (H 0 appears when OpenCV converts a gray pixel) |
 
 Percent conversion for display: round(value ÷ 255 × 100) to the nearest whole percent (127 → 50 %, 128 → 50 %). Hue degrees: H × 2 (exact; H 179 = 358°).
 
@@ -320,8 +322,8 @@ For each step, a first-year student should be able to answer without help. Repor
 | Step | Questions |
 |---|---|
 | 1 | Can they say what the three numbers are? Do they notice B comes first? Did they understand "A is opacity" or skip it? |
-| 2 | Can they say what changed in HSV for pink compared with red (only S)? Can they say why HSV helps? |
-| 3 | Did they notice saturation 0 gives gray and value 0 gives black? Did the one-at-a-time reveal feel natural? |
+| 2 | Can they say what differs in HSV between pink and red (only S)? Can they say why HSV helps? |
+| 3 | Did they notice saturation 0 drains the color (white at full value) and value 0 gives black? Did the one-at-a-time reveal feel natural? |
 | 4 | Can they tell the three panels apart (pixel, rule, result)? Did they flip 255 to 0 within a minute? Do they understand why "min above max" gives 0? |
 | 5 | Can they isolate a color on a sample in under two minutes? Can they read the %? Did they find Save, Restore, Delete and Reset? Did they understand the wrap tip? |
 | Everywhere | Is every number labelled with a unit or range? Is the status clear during loading? Can they finish with the keyboard only? |

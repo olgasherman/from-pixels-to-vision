@@ -101,8 +101,8 @@ Owner: Wren (`ux-designer-apple-hig`). Accuracy reviewer: Iris (`opencv-js-exper
 | `step2.changed` | changed |
 | `step2.why` | BGR mixes three lights, so one color is spread over three numbers. HSV splits it up: hue is the color, saturation is how strong it is, and value is how bright it is. |
 | `step2.hueUnits` | OpenCV stores hue as half-degrees, 0–179, so it fits in one byte. Multiply by 2 to get degrees. |
-| `step2.prompt` | Try it: set B 0, G 0, R 255 (red). Then raise B and G to 128 (pink). How many BGR numbers changed? How many HSV numbers changed? |
-| `step2.answer` | Two BGR numbers changed, but only one HSV number did. Pink is the same hue as red, just less saturated: H 0, S 127, V 255. |
+| `step2.prompt` | Try it: set B 0, G 0, R 255 (red) and note its HSV numbers. Then raise B and G to 128 (pink). Compared with red, how many BGR numbers differ? How many HSV numbers? |
+| `step2.answer` | Two BGR numbers differ from red, but only one HSV number does. Pink is the same hue as red, just less saturated: H 0, S 127, V 255. On the way, hue jumped because you changed one channel at a time. |
 | `step2.done` | Same color, two encodings. HSV keeps "which color" in one number. |
 
 ## 5. Step 3: Hue, saturation, value
@@ -116,7 +116,7 @@ Owner: Wren (`ux-designer-apple-hig`). Accuracy reviewer: Iris (`opencv-js-exper
 | `step3.hue.tip` | Slide hue from 0 to 179. You travel around the color wheel and end up near where you started. |
 | `step3.sat.label` | Saturation (S) |
 | `step3.sat.value` | S {s} (0–255) = {pct} % |
-| `step3.sat.tip` | Pull saturation down to 0. The color fades to gray, whatever the hue is. |
+| `step3.sat.tip` | Pull saturation down to 0. All the color drains out, whatever the hue is. At full value you get white; lower values give gray. |
 | `step3.val.label` | Value (V) |
 | `step3.val.value` | V {v} (0–255) = {pct} % |
 | `step3.val.tip` | Pull value down to 0. Everything turns black. |
@@ -126,7 +126,7 @@ Owner: Wren (`ux-designer-apple-hig`). Accuracy reviewer: Iris (`opencv-js-exper
 | `step3.reveal.s` | Saturation slider added. |
 | `step3.reveal.v` | Value slider added. |
 | `step3.bgr` | Same color in BGR: ({b}, {g}, {r}) |
-| `step3.gray` | Good to know: white, gray and black have no real hue. OpenCV reports H as 0 for them, so a hue range alone can't select them. |
+| `step3.gray` | Good to know: white, gray and black have no real hue. When OpenCV converts a gray pixel to HSV, it gives H 0, the same as red, so hue alone can't tell them apart. Saturation can: grays have S 0. |
 | `step3.done` | Hue picks the color. Saturation and value change how strong and how bright it is. |
 
 Slider ends: hue `0` and `179`; saturation and value `0` and `255`.
@@ -136,7 +136,7 @@ Slider ends: hue `0` and `179`; saturation and value `0` and `255`.
 | Key | String |
 |---|---|
 | `step4.heading` | Is this pixel in the range? |
-| `step4.lead` | A rule gives a minimum and a maximum for H, S and V. A pixel is selected only if all three are inside. |
+| `step4.lead` | A rule gives a minimum and a maximum for H, S and V. A pixel is selected only if all three are inside. The min and max count as inside. |
 | `step4.panel.pixel` | Pixel data |
 | `step4.panel.rule` | Rule |
 | `step4.panel.result` | Result |
@@ -168,7 +168,7 @@ Slider ends: hue `0` and `179`; saturation and value `0` and `255`.
 | `step4.result.aria.selected` | Selected, 255 |
 | `step4.result.aria.not` | Not selected, 0 |
 | `step4.prompt.start` | Move the upper hue below 15. |
-| `step4.tip.first` | The pixel's hue, 15, is between 10 and 20, so the rule says yes. |
+| `step4.tip.first` | The pixel's hue, 15, is between 0 and 30, so the rule says yes. The min and max count as inside. |
 | `step4.prompt.back` | Now change the rule so the pixel is selected again. |
 | `step4.done` | That's thresholding: a yes or no, 255 or 0. Next, the same rule runs on every pixel of a picture. |
 
@@ -178,7 +178,7 @@ Shared rule notes (steps 4 and 5):
 |---|---|
 | `rule.wrapOn` | Wrap is on: this selects hues from {min} to 179 and from 0 to {max}. |
 | `rule.minAboveMax` | Min is above max, so no value can pass. |
-| `tip.wrap` | Tip: red sits at both ends of the hue range, near 0 and near 179. Set min hue above max hue, for example min 170 and max 10, and the range wraps around to select red. |
+| `tip.wrap` | Tip: red sits at both ends of the hue range, near 0 and near 179. Set min hue above max hue, for example min 170 and max 10, and the range wraps around to select red. Raise min saturation too, or white and gray are selected as well. |
 
 ## 7. Step 5: Find a color in a picture
 
@@ -238,7 +238,7 @@ Upload errors:
 | `save.name.fallback` | Untitled experiment |
 | `save.button` | Save experiment |
 | `save.saving` | Saving… |
-| `save.where` | Experiments are stored only in this browser on this device. Clearing site data removes them. |
+| `save.where` | Experiments are stored only in this browser on this device. Clearing site data removes them. Your browser may also remove them if space runs low, when a private window closes, or (in Safari) after about a week without a visit. |
 | `save.done` | Saved "{name}" to this browser. |
 | `save.justSaved` | Just saved |
 | `list.title` | Saved experiments |
@@ -275,7 +275,7 @@ Storage states:
 
 ## 9. Dialogs (HIG *Alerts*)
 
-Rules applied: Cancel is always titled "Cancel", always on the leading side. No button is the default. Button titles are one or two verbs. No Yes, No or OK. Escape or a click outside = Cancel.
+Rules applied: Cancel is always titled "Cancel", always on the leading side. Initial focus goes to Cancel (orchestrator decision, resolves V-20). Button titles are one or two verbs. No Yes, No or OK. Escape or a click outside = Cancel.
 
 | Key | String |
 |---|---|
@@ -289,7 +289,7 @@ Rules applied: Cancel is always titled "Cancel", always on the leading side. No 
 | `dialog.reset.cancel` | Cancel |
 | `dialog.reset.confirm` | Reset data |
 
-Default buttons: **neither dialog has a default button.** Initial focus is on the dialog title (`tabindex="-1"`); Tab reaches Cancel, then the confirm button. The confirm buttons use the destructive style (word plus icon). Lesson progress isn't stored, so reset does not affect the lesson.
+Focus and buttons (orchestrator decision, resolves V-20): **initial focus is on Cancel** (the WAI-ARIA alertdialog pattern: focus the least destructive action). **Enter never triggers the destructive action**: neither dialog has a default or submit button, so the confirm button runs only when it has been focused with Tab and then pressed. Tab order: Cancel, then the confirm button. The confirm buttons are red, with the destructive style (word plus icon, never color alone). Lesson progress isn't stored, so reset does not affect the lesson.
 
 ## 10. Accessibility strings
 
@@ -335,7 +335,7 @@ Red is a special case. Its hue sits at both ends of the scale, so a red rule nee
 ### OpenCV.js
 OpenCV is a widely used library for computer vision. OpenCV.js is a version of it built for web pages. This lab uses version 4.13.0. It does the color conversions, the in-range checks that make the mask, and the pixel counting.
 
-Python tutorials show colors as B, G, R. Browsers hand over R, G, B, A. This lab converts carefully so the numbers match what OpenCV shows. In 8-bit images, hue runs from 0 to 179 (half-degrees), and saturation and value run from 0 to 255.
+Python tutorials show colors as B, G, R. Browsers hand over R, G, B, A. This lab converts carefully so the B, G, R numbers match what OpenCV in Python shows, and HSV is computed from the right channel order. In 8-bit images, hue runs from 0 to 179 (half-degrees), and saturation and value run from 0 to 255.
 
 ### WebAssembly
 OpenCV is written in C++. WebAssembly is a compact format that lets browsers run code like that safely, inside the browser's sandbox, at close to native speed. OpenCV.js comes as one file of about 10.5 MiB with the WebAssembly inside it, so the browser downloads a single file.
@@ -348,7 +348,7 @@ That is why step 2 onward may say "Preparing the color engine…" for a moment w
 ### IndexedDB
 IndexedDB is a database built into your browser. Nothing is saved until you press **Save experiment**. Then the lab stores the original picture file, your six range numbers, a name, the date and the coverage. You can restore an experiment, delete it, or reset all app data.
 
-Saved experiments stay in this browser on this device. There is no account and no server copy. Clearing your site data removes them.
+Saved experiments stay in this browser on this device. There is no account and no server copy. Clearing your site data removes them. Your browser may also remove them if space runs low, when a private window closes, or (in Safari) after about a week without a visit, so don't treat this as a backup of your only copy of a picture.
 
 ### Privacy
 There is no backend, no sign-in, no tracking and no AI service. The sample scenes are generated pictures, not camera photos.
