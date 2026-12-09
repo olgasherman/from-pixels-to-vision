@@ -315,6 +315,13 @@ dialog.sheet::backdrop { background: var(--scrim); }
 
 /* ============================ narrow ============================ */
 .sticky-strip { display: none; }
+/* Step 5 on wide screens: the strip pins under the top bar so the % stays visible while the rule is edited. */
+@media (min-width: 37.5rem) {
+  html.has-wide-strip { --sticky-h: calc(var(--header-h) + var(--stepbar-h) + var(--resultstrip-h)); }
+  html.has-wide-strip .sticky-strip { display: flex; align-items: center; gap: var(--space-3); position: sticky; top: calc(var(--header-h) + var(--stepbar-h)); z-index: 5; min-height: var(--resultstrip-h); padding: var(--space-2) var(--space-4); background: var(--surface-content); border: 1px solid var(--separator); border-radius: var(--radius-field); font-size: var(--text-label); font-weight: var(--weight-semibold); }
+  html.has-wide-strip .sticky-strip .strip-pct { white-space: nowrap; }
+  html.has-wide-strip .sticky-strip .meter-bar--mini { max-width: 24rem; }
+}
 @media (max-width: 37.5rem) {
   .site-top { display: contents; }                    /* the header scrolls away; the step bar alone is the sticky glass surface */
   .site-header { background: var(--surface-page); }

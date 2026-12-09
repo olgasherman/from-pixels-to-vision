@@ -126,6 +126,7 @@ function goTo(n, { focus = true } = {}) {
   const step = ensure(n);
   for (let i = 1; i <= TOTAL; i++) if (steps[i]) steps[i].section.hidden = i !== n;
   root.classList.toggle('has-result-strip', n >= 3);
+  root.classList.toggle('has-wide-strip', n === 5);          // step 5 also shows the live result strip on wide screens (decisions.md: meter fold)
   renderStepper();
   renderFooter();
   renderEngine();
