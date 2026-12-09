@@ -258,4 +258,4 @@ Once this roster is approved, the `meta-agent` creates the agent definition file
 | Git workflow | `git-workflow` |
 | *(added in Step 6)* Planning, parallel delegation, handoffs | `team-coordination`: orchestrator and meta-agent. It turns the roster's "How the team works" section into concrete rules |
 
-Deferred: per-agent knowledge folders (Step 7), and `model`/`effort` plus personalities for Sable and Wren (Step 8).
+Done in Step 7: per-agent knowledge folders in `knowledge/<agent>/` (docs + examples) and a "Before you answer" section in every agent; see `knowledge/README.md`. Deferred: `model`/`effort` plus personalities for Sable and Wren (Step 8).

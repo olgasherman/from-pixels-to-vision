@@ -100,7 +100,7 @@ self.onmessage = (e) => { /* queue jobs until 'ready', then process */ };
 - ✅ **Verified (OpenCV docs):** "You have to call delete method of cv.Mat to free memory allocated in Emscripten's heap."
 - ✅ **Verified (OpenCV docs):** "Don't forget to delete cv.Mat, cv.MatVector and cnt (the Mat you get from MatVector) when you don't want to use them any more."
 - ✅ **Verified (Emscripten docs):** "Both C++ objects constructed from the JavaScript side as well as those returned from C++ methods must be explicitly deleted." It also recommends `try … finally` "to guarantee C++ object handles are deleted for all code paths, regardless of early returns or errors thrown."
-- 🔎 **Verified (source):** the 4.13.0 build maps `Symbol.dispose` to `delete` on `cv.Mat`, so `using` declarations can be used where browsers support them.
+- 🔎 **Verified (run, Step 7):** in Chromium, `cv.Mat.prototype[Symbol.dispose]` is **not** set after initialization, even though `Symbol.dispose` exists (`knowledge/opencv-js-expert/examples/03-mat-cleanup-heap`). The 4.13.0 source only assigns it when `cv.Mat` already exists at that point in the script, which it does not before the runtime initializes. **Do not use `using` declarations; use `try…finally`.** (This corrects the Step 4 claim that the build "sets" it.)
 
 **Rules for the team:**
 

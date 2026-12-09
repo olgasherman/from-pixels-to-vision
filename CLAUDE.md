@@ -25,6 +25,7 @@ Each step adds **exactly one** new idea and control. Later controls stay hidden 
 | Approved team roster | `docs/expert-roster.md` |
 | Agents (project subagents) | `.claude/agents/*.md` |
 | Shared skills (preloaded via `skills:`) | `.claude/skills/<name>/SKILL.md` |
+| Per-agent reference notes and worked examples (read first, see each agent's "Before you answer") | `knowledge/<agent>/docs/`, `knowledge/<agent>/examples/`; index `knowledge/README.md`; results `knowledge/test-results.md` |
 | Design specs (created in the Design phase) | `docs/design/` |
 | Decision log (created by the orchestrator) | `docs/decisions.md` |
 
@@ -32,7 +33,7 @@ Each step adds **exactly one** new idea and control. Later controls stay hidden 
 | Agent | Persona | One-line job | Owns |
 |---|---|---|---|
 | `orchestrator` | none | Plans, delegates, runs independent experts in parallel, manages handoffs, guards scope, integrates | Phase plan, `docs/decisions.md` |
-| `meta-agent` | none | Designs and maintains the agents, skills and conventions | `.claude/agents/`, `.claude/skills/` |
+| `meta-agent` | none | Designs and maintains the agents, skills and conventions | `.claude/agents/`, `.claude/skills/`, `knowledge/` structure |
 | `opencv-js-expert` | none | Color science and OpenCV.js: conversion, thresholds, masks, coverage | `site/js/worker/processing.js`, color fixtures |
 | `webassembly-expert` | none | Loads OpenCV once in a worker; message protocol; Wasm memory | `site/js/worker/cv-worker.js`, `site/js/vision/client.js` |
 | `indexeddb-expert` | none | Saved experiments: schema, versions, restore, delete, reset | `site/js/storage/experiments.js` |
@@ -74,6 +75,6 @@ Full responsibilities, skills and the shared-skill matrix are in `docs/expert-ro
 - ✅ Step 4: research (`docs/01`–`05`)
 - ✅ Step 5: team roster approved (`docs/expert-roster.md`)
 - ✅ Step 6: agents and shared skills created (`.claude/`)
-- ⏳ Step 7: per-agent knowledge folders (not yet created)
+- ✅ Step 7: per-agent knowledge folders (`knowledge/`): reference notes and worked examples for all ten agents; runnable examples tested in headless Chromium/Node (`knowledge/test-results.md`)
 - ⏳ Step 8: model and personality assignments (agents currently inherit the session model; Sable and Wren have names only)
 - ⏳ Implementation has **not** started. Do not write application code until the user approves the next phase.

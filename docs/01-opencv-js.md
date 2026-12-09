@@ -96,7 +96,7 @@ cv.cvtColor(rgba, bgr, cv.COLOR_RGBA2BGR);   // 4 → 3 channels, R and B swappe
 
 ✅ The docs say H = 0 "if R = G = B". This is a good teaching point: grays have **no meaningful hue**, so a hue-only rule cannot select white, gray or black. A low-S rule (whites/grays) or a low-V rule (darks) is needed.
 
-⚠️ **Assumption:** the exact rounding for ≈ values (for example orange H = 15 and pink S = 127 or 128) must be checked at runtime.
+~~⚠️ Assumption~~ → 🔎 **Verified (run, Step 7, Chromium):** orange is exactly 15, 255, 255 and pink is 0, **127**, 255; all 12 rows match (`knowledge/opencv-js-expert/examples/01-pixel-bgr-hsv`). Original note: the exact rounding for ≈ values (for example orange H = 15 and pink S = 127 or 128) must be checked at runtime.
 
 ### Hue wrap-around for red (Derived)
 
@@ -155,7 +155,7 @@ For steps 1–4, the same functions run on a **1×1 or small swatch Mat**, so re
 
 - ✅ **Verified (docs):** "You have to call delete method of cv.Mat to free memory allocated in Emscripten's heap." Also: "Don't forget to delete cv.Mat, cv.MatVector and cnt (the Mat you get from MatVector) when you don't want to use them any more."
 - ✅ **Verified (Emscripten docs):** "The `try` … `finally` JavaScript construct can be used to guarantee C++ object handles are deleted for all code paths, regardless of early returns or errors thrown."
-- 🔎 **Verified (source):** the 4.13.0 build sets `cv.Mat.prototype[Symbol.dispose] = cv.Mat.prototype.delete` when `Symbol.dispose` exists. ⚠️ Relying on `using` declarations depends on browser support, so default to `try…finally`.
+- 🔎 **Verified (run, Step 7):** in Chromium, `cv.Mat.prototype[Symbol.dispose]` is **not** set after initialization, even though `Symbol.dispose` exists (`knowledge/opencv-js-expert/examples/03-mat-cleanup-heap`). The 4.13.0 source only assigns it when `cv.Mat` already exists at that point in the script, which it does not before the runtime initializes. **Do not use `using` declarations; use `try…finally`.** (This corrects the Step 4 claim that the build "sets" it.)
 
 ## 1.9 Open questions for the build phase
 
