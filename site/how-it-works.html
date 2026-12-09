@@ -4,12 +4,14 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>How it works · From Pixels to Vision</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/tokens.css">
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
   <a class="skip-link" href="#content">Skip to content</a>
-  <header class="site-header glass">
+  <div class="site-top glass">
+  <header class="site-header">
     <div class="bar">
       <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>From Pixels to Vision</a>
       <nav aria-label="Main" class="site-nav">
@@ -19,6 +21,7 @@
       </nav>
     </div>
   </header>
+  </div>
   <main id="content" class="doc-main" tabindex="-1">
     <h1>How it works</h1>
     <p class="doc-lead">This lab runs in your browser. It uses four ideas: OpenCV.js to work with color, WebAssembly to run it fast, a Web Worker to keep the page smooth, and IndexedDB to keep your saved experiments. Your pictures never leave your device.</p>
@@ -35,7 +38,7 @@
 
     <h2 id="opencv">OpenCV.js</h2>
     <p>OpenCV is a widely used library for computer vision. OpenCV.js is a version of it built for web pages. This lab uses version 4.13.0. It does the color conversions, the in-range checks that make the mask, and the pixel counting.</p>
-    <p>Python tutorials show colors as B, G, R. Browsers hand over R, G, B, A. This lab converts carefully so the B, G, R numbers match what OpenCV in Python shows, and HSV is computed from the right channel order. In 8-bit images, hue runs from 0 to 179 (half-degrees), and saturation and value run from 0 to 255.</p>
+    <p>Python tutorials show colors as B, G, R. Browsers hand over R, G, B, A. This lab converts carefully so the B, G, R numbers are in the same order OpenCV in Python uses, and HSV is computed from the right channel order. In 8-bit images, hue runs from 0 to 179 (half-degrees), and saturation and value run from 0 to 255.</p>
 
     <h2 id="wasm">WebAssembly</h2>
     <p>OpenCV is written in C++. WebAssembly is a compact format that lets browsers run code like that safely, inside the browser's sandbox, at close to native speed. OpenCV.js comes as one file of about 10.5 MiB with the WebAssembly inside it, so the browser downloads a single file.</p>
