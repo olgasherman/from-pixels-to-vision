@@ -68,8 +68,15 @@ Leo's run stopped once on the account usage limit (11:50 UTC). His files were al
 
 Follow-ups, all real subagent runs: Wren applied approved copy edits (`4c8a8ef`) and Iris's F6/F7 wording (`fab8630`); Felix updated `worker-protocol.md`; Theo fixed a stale header-check example.
 
-### Entry 7: Defect fixing and re-test
-See the next entries.
+### Entry 7: Defect fixing and re-test (real subagent execution)
+| Agent | Task | Result |
+|---|---|---|
+| Leo | One consolidated list from all seven reviews (majors, Quinn D1–D5, minors) | All fixed in his files (`2fde7b0`): checkerboard, regenerated samples (Fruit table 64,833 px = 6.8% with H 45–75; Autumn garden 181,583 px = 18.9%), worker-recovery redraw, picture/threshold commit order, one glass top bar, label-in-name, blocked-reset message, favicon, `tools/sync-copy.mjs`. The step 5 meter could not fit above a 1366×768 fold within the spec (measured y=897) |
+| Orchestrator decision | Meter fold | Use the spec's fallback: live result strip at all widths in step 5 (`docs/decisions.md`) |
+| Leo | Implement the strip | Done (`8d1caee`): strip at y=337 on load, pinned at y=112 while scrolling |
+| Quinn | Update tests for the approved changes; re-test | Label case, short stepper labels, new R1, robust M3, plus new tests for worker-crash recovery, Retry focus and forced colors. **Full suite 163 pass, 0 fail.** Recommendation: GO for local readiness |
+
+Final check run by the main session after Quinn's handoff (same commands, no edits): `node tests/run-all.mjs` 163 pass, 0 fail; `validate_team.py` all checks passed; knowledge examples 23/23.
 
 ### Work done directly by the main session (not a specialist)
 - Dispatching agents, forwarding handoffs, and the orchestrator decisions in `docs/decisions.md` (dialog focus, hue wrap rule, no `persist()`, one glass top bar, CSP deferred).
@@ -83,7 +90,7 @@ See the next entries.
 | Design | Passed (specs revised after peer review) |
 | Foundations | Passed (module tests green) |
 | Build | Passed (five steps work end to end) |
-| Test | In progress (defect fixing, Entry 7) |
-| Deploy-ready | Pending re-test (actual Netlify deploy is the user's next step) |
+| Test | Passed: 163 pass, 0 fail in Chromium. Firefox, Safari and screen-reader checks are manual and still open |
+| Deploy-ready | Ready (Dex). The actual Netlify deploy and the live smoke test are the user's next step |
 
 <!-- Next entries: one per real Agent invocation (agent, task, outcome), one per handoff forwarded, one per peer review (reviewer, artifact, findings, verdict), and a clear note for anything the main session did directly. -->

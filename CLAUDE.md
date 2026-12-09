@@ -78,4 +78,5 @@ Full responsibilities, skills and the shared-skill matrix are in `docs/expert-ro
 - ✅ Step 6: agents and shared skills created (`.claude/`)
 - ✅ Step 7: per-agent knowledge folders (`knowledge/`): reference notes and worked examples for all ten agents; runnable examples tested in headless Chromium/Node (`knowledge/test-results.md`)
 - ✅ Step 8: models and personalities: `opus` for Maya (orchestrator), Iris (OpenCV.js) and Felix (WebAssembly); `sonnet` for Theo, Nora, Sable, Wren, Leo and Quinn; `haiku` for Dex (Netlify). See `docs/agent-brains.md`
-- ⏳ Implementation has **not** started. Do not write application code until the user approves the next phase.
+- ✅ Build: the five-step lab, How It Works and Resources are built in `site/`, peer-reviewed by every specialist and tested in Chromium (`tests/`, 163 pass). Record: `docs/handoff-log.md`; decisions: `docs/decisions.md`
+- ⏳ Deploy: `netlify.toml` and `docs/deployment.md` are ready. The Netlify deploy and the live smoke test are the next step, on the user's go-ahead
