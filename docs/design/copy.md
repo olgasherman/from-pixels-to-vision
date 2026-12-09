@@ -40,6 +40,9 @@ Owner: Wren (`ux-designer-apple-hig`). Accuracy reviewer: Iris (`opencv-js-exper
 | `toast.close` | Close |
 
 (The stepper marker already shows the number, so the labels carry none.)
+
+Note for Leo (label in name): in every `stepper.*.aria` string and in `stepper.narrow`, `{title}` is the **short stepper label** (`stepper.1` to `stepper.5`, for example "The rule"), not the long `step.title.N`. The accessible name then contains the visible text. The long title stays in the step heading, `step.next` and `a11y.stepOpened`.
+
 | `step.back` | Back |
 | `step.next` | Next: {title} |
 | `step.title.1` | One pixel, three numbers |
@@ -155,6 +158,9 @@ Slider ends: hue `0` and `179`; saturation and value `0` and `255`.
 | `step4.rule.hue` | Hue |
 | `step4.rule.min` | Min {channel} |
 | `step4.rule.max` | Max {channel} |
+
+(Sentence case: `{channel}` must be lowercase in these two labels, so they read "Min hue" and "Max saturation". The copy is already correct. Leo's code must lowercase the channel name before filling them. The same holds for `step5.rule.*` slider labels if built from `{channel}`.)
+
 | `step4.rule.more` | Also limit saturation and value |
 | `step4.rule.sat` | Saturation |
 | `step4.rule.val` | Value |
@@ -239,7 +245,7 @@ Upload errors:
 | `save.name.fallback` | Untitled experiment |
 | `save.button` | Save experiment |
 | `save.saving` | Saving… |
-| `save.where` | Experiments are stored only in this browser on this device. Clearing site data removes them. Your browser may also remove them if space runs low, when a private window closes, or (in Safari) after about a week without a visit. |
+| `save.where` | Experiments are stored only in this browser on this device. Clearing site data removes them. Your browser may also remove them if space runs low, when a private window closes, or (in Safari) after about a week of not using the app. |
 | `save.done` | Saved "{name}" to this browser. |
 | `save.justSaved` | Just saved |
 | `list.title` | Saved experiments |
