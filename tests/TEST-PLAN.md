@@ -1,0 +1,96 @@
+# Test plan: From Pixels to Vision
+
+Owner: `qa-test-engineer`. Run: `node tests/run-all.mjs` (writes `tests/report.md`). Browser: Chromium via preinstalled Playwright (no `playwright install`, no `@playwright/test`).
+Status column: **RUN** = written and executed, **READY** = written, skips until the target exists, **PLANNED** = written after Leo integrates (`tests/app.test.mjs`).
+Engine signal agreed with Leo: `document.documentElement.dataset.engine` is `"loading"`, then `"ready"` or `"error"`.
+Fixtures: synthetic only (`tests/png.mjs`, `tests/fixtures/hsv-reference.json`). Expected coverage is computed from the same pixel function as the image.
+
+## 1. Numerical correctness
+| ID | Steps -> expected | Target | Status |
+|---|---|---|---|
+| N1 | Each reference color through `convert-pixel`: BGR = reversed RGB, HSV equals the table (tol 0, orange/pink 1) | processing.convertPixel | RUN (W3) |
+| N2 | Same against `tests/fixtures/hsv-reference.json` (>= 10 rows with rgb+hsv) | processing.convertPixel | RUN (W4) |
+| N3 | `hsv-to-color` [60,255,255] -> RGB 0,255,0 | processing.hsvToColor | RUN (W5) |
+| N4 | `threshold-pixel`: inside -> 255 with all checks true; outside -> 0; inclusive bounds; red wrap (H 0,5,175,179 pass, 90 fails); S/V min>max selects nothing | processing.thresholdPixel | RUN (W6) |
+| N5 | 200x100 PNG (25% green, 40% orange, 35% white) decoded like an upload: selected count exact, coverage within 0.5%, mask binary {0,255}, mask length W*H, isolated length W*H*4 with alpha 255 exactly where mask is 255 | thresholdImage | RUN (W7) |
+| N6 | Wrap on an image: H0 and H175 pixels selected by lower.h > upper.h, a single range misses H175 | thresholdImage | RUN (W8) |
+| N7 | App steps 1-4 show the same numbers as N1/N4 in the DOM (swatch, BGR, HSV, 255/0) | steps 1-4 | PLANNED |
+| N8 | App step 5 with each built-in sample: coverage text equals worker result for fixed bounds; with an uploaded synthetic PNG, coverage matches the known value | step 5, image/pipeline | PLANNED |
+| N9 | `inRange` with plain arrays vs bound Mats (open backlog item) | processing | PLANNED (only if processing exposes it) |
+
+## 2. Interactions
+| ID | Steps -> expected | Target | Status |
+|---|---|---|---|
+| I1 | Requests before `ready` are queued; `latest()` resolves null for superseded calls | client.js | RUN (W2, W9) |
+| I2 | Keyboard only: Tab reaches every control in DOM order; arrows, Home, End, PageUp/Down move sliders; number field typed value (clamped) moves the slider and back | steps | PLANNED |
+| I3 | Slider and number field stay in sync in both directions; typed out-of-range values are clamped (H 0-179, S/V 0-255) | steps 3-5 | PLANNED |
+| I4 | Step unlocking: later controls are hidden until their step; each step adds exactly one control (step 5 adds upload + Save); earlier steps remain revisitable; focus moves to the new step heading | app.js, steps | PLANNED |
+| I5 | Nav: Lab, How It Works, Resources load, have no console errors, current page marked `aria-current` | pages | PLANNED |
+| I6 | Upload of a PNG fixture and of a 12 MP-class image: downscaled to <= 1600 px long edge, original Blob kept for Save | image/pipeline | PLANNED |
+
+## 3. Responsiveness
+| ID | Steps -> expected | Target | Status |
+|---|---|---|---|
+| R1 | 30 threshold jobs on 1600x1200: max rAF gap < 250 ms (loose first budget; tighten after baseline) | client + worker | RUN (W11) |
+| R2 | In the app: drag the hue slider across its range on a 1600x1200 image; PerformanceObserver `longtask` entries on the main thread: none > 100 ms; input-to-paint latency recorded | step 5 | PLANNED |
+| R3 | UI stays interactive while the engine loads (click a control during `data-engine=loading`) | app | PLANNED |
+
+## 4. Memory
+| ID | Steps -> expected | Target | Status |
+|---|---|---|---|
+| M1 | 1600x1200, warm up 20 jobs, run 180 more varied-bound jobs: `stats` heapBytes after <= heapBytes at warm-up | worker | RUN (W10) |
+| M2 | Replacing the image 20 times (`set-image`) keeps the heap flat (old Mats deleted) | processing.setImage | PLANNED (module test, next pass) |
+| M3 | 30 s slider drag in the app: heap flat | step 5 | PLANNED |
+
+## 5. Persistence
+| ID | Steps -> expected | Target | Status |
+|---|---|---|---|
+| P1 | save returns id; list newest first, no Blob, has the contract fields | experiments.js | RUN (D1) |
+| P2 | get: Blob same size and type, decodes at original size; thresholds and coverage round-trip | experiments.js | RUN (D2) |
+| P3 | Records survive reload | experiments.js | RUN (D3) |
+| P4 | delete removes exactly one record | experiments.js | RUN (D4) |
+| P5 | resetAppData removes the database, does not hang with its own connection open | experiments.js | RUN (D5) |
+| P6 | storageEstimate shape | experiments.js | RUN (D6) |
+| P7 | Nothing saved automatically: a session with uploads and slider moves but no Save click leaves no `pixels-to-vision` records | app | PLANNED |
+| P8 | App: Save with a name, reload, restore: same image, thresholds, coverage; delete asks confirmation; "Reset app data" leaves no database | app | PLANNED |
+| P9 | Two tabs: schema bump / reset in tab B shows the blocked/versionchange message in tab A | app | PLANNED (manual first) |
+| P10 | QuotaExceededError friendly message | app | MANUAL (DevTools custom quota) |
+
+## 6. Accessibility
+| ID | Steps -> expected | Target | Status |
+|---|---|---|---|
+| A1 | Every input has an accessible name (label/aria-label); sliders have `aria-valuetext` with units (e.g. "Hue 60, 120 degrees") and update on change | steps | PLANNED |
+| A2 | Focus visible on every focusable element (outline-style or box-shadow not none) | css | PLANNED |
+| A3 | Canvases have `role="img"` + `aria-label` summary updated with coverage; results are in an `aria-live="polite"` region; not color alone | step 5 | PLANNED |
+| A4 | Contrast: run Sable's checker on the tokens (`docs/design/tokens.css`, light + dark) and sample rendered computed colors of text on glass/solid | css | PLANNED (needs tokens) |
+| A5 | 200% zoom: no clipped content, no horizontal scroll at 1280 CSS px wide | css | PLANNED |
+| A6 | `prefers-reduced-motion` and `prefers-reduced-transparency` emulation: no transitions, solid fallback | css | PLANNED |
+| A7 | Screen-reader spot check (VoiceOver/NVDA) | manual | MANUAL before release |
+| A8 | axe-core scan: tool choice is an open assumption; axe is not installed and packages may not be installed, so use `locator.ariaSnapshot()` plus A1-A3 until approved | all | OPEN |
+
+## 7. Headers and deploy
+| ID | Steps -> expected | Target | Status |
+|---|---|---|---|
+| H1 | netlify.toml: publish `site`, no command, redirects, functions, COOP/COEP or CSP | netlify.toml | RUN (headers.test.mjs) |
+| H2 | `tests/serve.mjs` sends exactly the headers declared for /vendor/* and /js/*, JavaScript MIME | serve.mjs vs toml | RUN |
+| H3 | Vendor file immutable-cached; missing script is a real 404, never HTML | serve.mjs | RUN |
+| H4 | serve.mjs itself: TOML-subset parser, splat match, `.wasm` MIME, 404, traversal blocked, OPENCV_JS fallback | serve.mjs | RUN (serve.test.mjs) |
+| H5 | Live smoke on the Netlify URL (docs/05 section 5.7): headers (status, content-type, content-encoding, cache-control, size), engine ready, step 1-4 values, save/reload/restore, reset | live | PLANNED (`tests/live-smoke.mjs`, after first deploy) |
+| H6 | Vendor file SHA-256 = 63366510...8aa0 | site/vendor | PLANNED (add to headers.test.mjs) |
+
+## 8. Console errors
+| ID | Steps -> expected | Status |
+|---|---|---|
+| C1 | No `console.error`, page errors or HTTP >= 400 while loading each page and exercising each module | RUN in W12, D7; PLANNED for every app page |
+
+## 9. Narrow viewport
+| ID | Steps -> expected | Status |
+|---|---|---|
+| V1 | 390x844: `document.documentElement.scrollWidth <= innerWidth` on all three pages, in steps 1 and 5 | PLANNED |
+| V2 | Controls remain >= 44 px tall and reachable by keyboard at 390 px | PLANNED |
+
+## Cross-browser and manual
+Chromium automated. Before release, manual checklist in Firefox and Safari (engine ready, steps 1-5, Save/restore/reset, private mode behavior). Firefox/WebKit are not installed here: open assumption.
+
+## Defect routing
+File to the file owner per CLAUDE.md, with steps, expected vs actual, browser, evidence label.

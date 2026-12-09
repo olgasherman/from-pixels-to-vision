@@ -25,7 +25,11 @@ describe('worker + client + processing', { skip }, () => {
       const { createVisionClient } = await import('/js/vision/client.js');
       window.__t0 = performance.now();
       window.__c = createVisionClient();
-      window.__pick = (r) => (r && r.result !== undefined ? r.result : r);   // tolerate {result:{...}} or flat results
+      window.__pick = (r) => {   // tolerate {result:{...}} or flat results; wrap transferred buffers (cv-worker posts maskBuffer/isolatedBuffer)
+        const o = r && r.result !== undefined ? r.result : r;
+        if (o && o.maskBuffer && !o.mask) { o.mask = new Uint8Array(o.maskBuffer); o.isolated = new Uint8ClampedArray(o.isolatedBuffer); }
+        return o;
+      };
     });
   });
   after(async () => { await env?.teardown(); });
