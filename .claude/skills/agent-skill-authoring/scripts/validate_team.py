@@ -3,6 +3,12 @@
 
 Run from the repository root:  python3 .claude/skills/agent-skill-authoring/scripts/validate_team.py
 Exits non-zero if any check fails.
+
+Also checks the Step 7 knowledge folders: every agent has knowledge/<name>/docs/ and knowledge/<name>/examples/
+with at least one file each, and its definition has a "## Before you answer" section that points to that folder.
+
+Note: `claude plugin validate .` does NOT inspect .claude/agents or .claude/skills in a project folder
+(it reports "contents": [] and passes; verified with Claude Code 2.1.340, see knowledge/meta-agent/). This script is the real check.
 """
 import pathlib
 import re
@@ -13,6 +19,7 @@ import yaml
 ROOT = pathlib.Path(__file__).resolve().parents[4]
 AGENTS = ROOT / ".claude" / "agents"
 SKILLS = ROOT / ".claude" / "skills"
+KNOWLEDGE = ROOT / "knowledge"
 EXPECTED_AGENTS = {
     "orchestrator", "meta-agent", "opencv-js-expert", "webassembly-expert",
     "indexeddb-expert", "ui-designer-apple-liquid-glass", "ux-designer-apple-hig",
@@ -102,6 +109,17 @@ for agent_md in sorted(AGENTS.glob("*.md")):
             errors.append(f"{agent_md}: references missing skill '{s}'")
         elif str(skills[s].get("disable-model-invocation", "")).lower() in {"true", "yes", "on", "1"}:
             errors.append(f"{agent_md}: preloads '{s}', which sets disable-model-invocation")
+    # Step 7: knowledge folder and the instruction to read it first.
+    kdir = KNOWLEDGE / name
+    for sub in ("docs", "examples"):
+        files = [f for f in (kdir / sub).rglob("*") if f.is_file()] if (kdir / sub).is_dir() else []
+        if not files:
+            errors.append(f"{agent_md}: knowledge/{name}/{sub}/ is missing or empty")
+    section = re.search(r"^## Before you answer\n(.*?)(?=^## |\Z)", body, re.M | re.S)
+    if not section:
+        errors.append(f"{agent_md}: no '## Before you answer' section")
+    elif f"knowledge/{name}/" not in section.group(1):
+        errors.append(f"{agent_md}: 'Before you answer' does not point to knowledge/{name}/")
 
 missing = EXPECTED_AGENTS - set(agent_names)
 extra = set(agent_names) - EXPECTED_AGENTS
@@ -114,6 +132,10 @@ for s in skills:
         errors.append(f"skill '{s}' is not preloaded by any agent")
 
 print(f"Agents: {len(agent_names)}/{len(EXPECTED_AGENTS)}   Skills: {len(skills)}")
+for n in sorted(agent_names):
+    d = KNOWLEDGE / n
+    count = lambda sub: sum(1 for f in (d / sub).rglob("*") if f.is_file()) if (d / sub).is_dir() else 0
+    print(f"  knowledge/{n + '/':32} docs: {count('docs'):2}  examples: {count('examples'):2}")
 for s in sorted(used_skills):
     print(f"  {s:28} <- {', '.join(sorted(used_skills[s]))}")
 if errors:

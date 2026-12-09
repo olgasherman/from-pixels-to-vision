@@ -15,11 +15,12 @@ Source of truth: the official docs at <https://code.claude.com/docs/en/sub-agent
 - `description` says **when to delegate**, in one or two sentences. Keep it short, because all descriptions share a 15,000-token budget.
 - `tools` grants only what the role needs. Include `Agent` only for the orchestrator. Never add `Skill` just to preload skills; use `skills:` instead.
 - `skills:` preloads the **full** skill content at startup (32 at most). List only skills the agent uses on most tasks.
-- Body structure (the system prompt): Role → Owns → Responsibilities → Boundaries → Inputs → Output / handoff. Keep it under about 80 lines.
+- Body structure (the system prompt): intro line → **Before you answer** → Role → Owns → Responsibilities → Boundaries → Inputs → Output / handoff. Keep it under about 100 lines.
+- **Before you answer** (required, checked by the validator): read every file in `knowledge/<name>/` (glob it, since files get added) plus `knowledge/test-results.md`; prefer that material over recollection; label anything not covered ⚠️.
 - Deferred to later steps, so do not add them yet:
   - `model` and `effort` (Step 8: model assignment);
   - personality and voice text (Step 8);
-  - `memory` and per-agent knowledge folders (Step 7).
+  - `memory` (not planned; knowledge folders replace it).
 
 ## Skill files (`.claude/skills/<skill-name>/SKILL.md`)
 - The folder name is the skill name: lowercase-hyphen, never `synced` and never `anthropic-skills*`.
@@ -29,12 +30,20 @@ Source of truth: the official docs at <https://code.claude.com/docs/en/sub-agent
 - Cite research by path and section (for example `docs/01-opencv-js.md §1.4`) instead of copying it. Keep the evidence labels (✅ 🔎 🧮 ⚠️).
 - A skill exists only if **two or more agents** share it, or it is a core role competency in the roster's skills matrix. Do not duplicate content across skills.
 
+## Knowledge folders (`knowledge/<agent-name>/`, Step 7)
+- `docs/`: reference notes. Each starts with a Sources table (official URL + how it was actually read; say so when a site was not reachable) and labels every claim ✅ 🔎 🧮 ⚠️.
+- `examples/`: two or three small worked examples for the role. A runnable example is registered in `knowledge/tools/run-examples.mjs` and must pass; anything else starts with **UNTESTED** and says why.
+- Regenerate `knowledge/test-results.md` after changing an example: `OPENCV_JS=<path> node knowledge/tools/run-examples.mjs`.
+- When an example contradicts `docs/` or a skill, fix the doc or skill in the same change and say so (e.g. the Step 7 `Symbol.dispose` correction).
+- Knowledge examples are reference patterns, **not** application code. They never go into `site/` unchanged.
+
 ## Validation checklist (run after every change)
-Checks 1–4 are automated: `python3 .claude/skills/agent-skill-authoring/scripts/validate_team.py` (run from the repo root).
+Checks 1–5 are automated: `python3 .claude/skills/agent-skill-authoring/scripts/validate_team.py` (run from the repo root).
 
 1. Each agent has `name` and `description`, YAML parses, and the name is unique.
 2. Every name in any `skills:` list has a matching `.claude/skills/<name>/SKILL.md`.
 3. No preloaded skill sets `disable-model-invocation: true`.
 4. Every skill is preloaded by at least one agent, or is deliberately on demand.
-5. `claude plugin validate .claude/agents` and `claude plugin validate .claude/skills` report no errors.
+5. Every agent has non-empty `knowledge/<name>/docs/` and `examples/`, and a `## Before you answer` section that names `knowledge/<name>/`.
+- **Do not rely on `claude plugin validate`** for this team: on `.claude/`, `.claude/agents` or `.claude/skills` it reports `"contents": []` and passes even with broken YAML (🔎 Claude Code 2.1.340; `knowledge/meta-agent/examples/01-validate-team-and-cli-limits.sh`). It validates plugin folders, not project agents.
 6. `CLAUDE.md` and `docs/expert-roster.md` still match the files on disk.

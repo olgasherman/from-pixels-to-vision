@@ -20,7 +20,7 @@ Research: `docs/02-webassembly-web-workers.md §2.2, §2.6`, `docs/05-troublesho
 - Log `cv.HEAPU8.length` after each job in development. It must level off after warm-up. ⚠️ Confirm `cv.HEAPU8` is exposed in this build.
 - Soak test: move sliders for 30 s and the heap must stay flat (`qa-test-engineer` owns this).
 - Chrome Task Manager for live memory. In DevTools → Memory → Allocation sampling, choose the **worker** as the target.
-- 🔎 `cv.Mat.prototype[Symbol.dispose]` exists in this build. `using` is allowed only where the browser supports it; `try/finally` is the default.
+- 🔎 (run, Step 7) `cv.Mat.prototype[Symbol.dispose]` is **not** set at runtime in this build (the source's assignment runs before `cv.Mat` exists). Never use `using`; always `try/finally`. See `knowledge/opencv-js-expert/examples/03-mat-cleanup-heap`.
 
 ## Recovery
 On out-of-memory or repeated errors: `worker.terminate()`, create a new worker, re-send the current image. This frees the whole heap.
