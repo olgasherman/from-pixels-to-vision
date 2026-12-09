@@ -104,5 +104,5 @@ Run `node tests/run-all.mjs`. app.test.mjs: 37 pass, 5 fail. The 5 failures are 
 | D3 | A9 | Stepper aria-labels use the long step title; the visible short labels (H, S, V; The rule; A picture) are not contained |
 | D4 | I2b | Tab from a slider goes to the next row's number field (number field is before the slider in the DOM; ux-flow 7.1 says slider then its own field) |
 | D5 | P11 | Blocked Reset shows `storage.blocked` plus Try again instead of `storage.resetBlocked` with no button |
-Sample expectations: set `QA_SAMPLE_SET=after-review` after Leo regenerates the samples (Autumn count is pinned only by percent 18.9 until known).
+Sample expectations: `after-review` is now the default sample set (Fruit 64,833 = 6.8 %, Autumn 181,583 = 18.9 %); `QA_SAMPLE_SET=current` is obsolete.
 Untested: real phone photos for the 25 MB cap, Firefox and Safari, screen reader pass, QuotaExceededError (manual).

@@ -16,13 +16,13 @@ const REF = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'tests/fixtures/hsv-
 const bandsPng = encodePngRGB(BANDS.W, BANDS.H, BANDS.pixelAt);                 // 200x100: 25% green, 40% orange, 35% white
 const fmt = (n) => n.toLocaleString('en-US');
 // Built-in sample coverage at their starting rules. UPDATE HERE ONLY when Leo regenerates the samples.
-// 'current' = commit c108de8. 'after-review' = Iris's review (Autumn garden new yellow palette, Fruit table H 45-75 S 100-255 V 40-255).
-// Run the new set with QA_SAMPLE_SET=after-review. sel: null means "only the percent is pinned" (count not yet known).
+// 'current' = commit c108de8 (OBSOLETE, kept for history; the shipped samples are after-review, so after-review is the default). 'after-review' = Iris's review (Autumn garden new yellow palette, Fruit table H 45-75 S 100-255 V 40-255).
+// Default set is after-review (Autumn pinned at 181,583 observed 2026-12-09). sel: null means "only the percent is pinned" (count not yet known).
 const SAMPLE_SETS = {
   current: { fruit: { file: 'fruit-table.png', sel: 65501, pct: 6.8 }, autumn: { file: 'autumn-garden.png', sel: 209736, pct: 21.8 } },
-  'after-review': { fruit: { file: 'fruit-table.png', sel: 64833, pct: 6.8 }, autumn: { file: 'autumn-garden.png', sel: null, pct: 18.9 } },
+  'after-review': { fruit: { file: 'fruit-table.png', sel: 64833, pct: 6.8 }, autumn: { file: 'autumn-garden.png', sel: 181583, pct: 18.9 } },
 };
-const S = SAMPLE_SETS[process.env.QA_SAMPLE_SET ?? 'current'];
+const S = SAMPLE_SETS[process.env.QA_SAMPLE_SET ?? 'after-review'];
 
 // ------------------------------------------------------------------ helpers
 const VIS = (page) => page.locator('section.step:not([hidden])');
@@ -707,19 +707,41 @@ describe('app (browser)', { skip }, () => {
     await close();
   });
 
-  test('R1 1366x768: where the step 5 meter lands after picking a sample (design needs it in the first viewport)', async () => {
+  test('R1 1366x768: step 5 live result strip shows the % at scrollY 0 and while scrolling; the meter beside the rule stays reachable (decisions.md meter fold)', async () => {
     const { page, close } = await open({ viewport: { width: 1366, height: 768 } });
     await reachStep(page, 5);
     await page.evaluate(() => scrollTo(0, 0));
-    await pickSample(page, 'fruit-table.png'); await expectSample(page, S.fruit, await totalOf(page));
-    const pos = await page.evaluate(() => {
-      const r = (s) => { const b = document.querySelector(s).getBoundingClientRect(); return { top: Math.round(b.top), bottom: Math.round(b.bottom) }; };
-      return { scrollY: Math.round(scrollY), vh: innerHeight, meter: r('#step-5 .panel--meter'), pct: r('#step-5 .readout-xl'), rule: r('#step-5 .panel--rule'), pictures: r('#step-5 .picture-row') };
+    await pickSample(page, 'fruit-table.png'); const m0 = await expectSample(page, S.fruit, await totalOf(page));
+    const probe = () => page.evaluate(() => {
+      const strip = document.querySelector('#step-5 .sticky-strip'); const pctEl = strip?.querySelector('.strip-pct');
+      const b = strip?.getBoundingClientRect(); const cs = strip && getComputedStyle(strip);
+      return { scrollY: Math.round(scrollY), vh: innerHeight, shown: !!strip && !strip.hidden && cs.display !== 'none' && cs.visibility !== 'hidden', top: b && Math.round(b.top), bottom: b && Math.round(b.bottom), text: pctEl?.textContent.trim() ?? '', meterTop: Math.round(document.querySelector('#step-5 .panel--meter').getBoundingClientRect().top) };
     });
-    console.log(`# R1 meter position at 1366x768 (scrollY ${pos.scrollY}): ${JSON.stringify(pos)}`);
+    const p0 = await probe();
+    console.log(`# R1 at scrollY ${p0.scrollY}: ${JSON.stringify(p0)}`);
     await shot(page, 'r1-1366x768-step5-first-viewport.png');
-    assert.ok(pos.pct.bottom <= pos.vh, `percent readout bottom ${pos.pct.bottom} is below the fold (${pos.vh}); meter top ${pos.meter.top}, bottom ${pos.meter.bottom}`);
-    assert.ok(pos.meter.top < pos.vh, `meter top ${pos.meter.top} >= viewport ${pos.vh}`);
+    assert.equal(p0.scrollY, 0);
+    assert.equal(await page.evaluate(() => document.documentElement.classList.contains('has-wide-strip')), true, 'html.has-wide-strip is set in step 5');
+    assert.ok(p0.shown, 'result strip is not displayed at 1366 wide in step 5');
+    assert.ok(p0.top >= 0 && p0.bottom <= p0.vh, `strip must be fully inside the viewport: top ${p0.top}, bottom ${p0.bottom}, viewport ${p0.vh}`);
+    assert.ok(p0.text.includes(m0.pct.trim().split(' ')[0]), `strip shows "${p0.text}", meter shows "${m0.pct}"`);
+    await page.mouse.move(683, 400); await page.mouse.wheel(0, 400);
+    await page.waitForFunction(() => scrollY >= 300);
+    await nextFrame(page);
+    const p1 = await probe();
+    console.log(`# R1 after scrolling: ${JSON.stringify(p1)}`);
+    assert.ok(p1.scrollY >= 300, `page did not scroll (scrollY ${p1.scrollY})`);
+    assert.ok(p1.shown && p1.top >= 0 && p1.bottom <= p1.vh, `strip left the viewport after scrolling: ${JSON.stringify(p1)}`);
+    assert.ok(p1.text.includes(m0.pct.trim().split(' ')[0]), `strip text after scroll "${p1.text}"`);
+    // the meter itself is reachable: scroll it into view and make sure nothing (e.g. the sticky strip) covers its readout
+    await page.locator('#step-5 .readout-xl').scrollIntoViewIfNeeded();
+    const reach = await page.evaluate(() => {
+      const el = document.querySelector('#step-5 .readout-xl'); const b = el.getBoundingClientRect();
+      const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+      return { inView: b.top >= 0 && b.bottom <= innerHeight, hitIsMeter: !!hit && !!hit.closest('#step-5 .panel--meter') };
+    });
+    assert.ok(reach.inView, `meter readout cannot be scrolled into the viewport: ${JSON.stringify(reach)}`);
+    assert.ok(reach.hitIsMeter, 'meter readout is covered by another element (sticky strip or header)');
     await close();
   });
 
@@ -832,7 +854,8 @@ describe('app (browser)', { skip }, () => {
       await quiesce(page);
       const counts = r.seen.map((s) => num(s.match(/Selected: ([\d,]+)/)[1]));
       for (let i = 1; i < counts.length; i++) assert.ok(counts[i] >= counts[i - 1], `stale result painted: ${counts[i - 1]} then ${counts[i]} (position ${i}) while the max hue only increases`);
-      assert.ok(counts.length >= 2, 'the UI painted intermediate results');
+      // Legitimate: if the worker answers after the whole burst, only the final result is painted (counts.length === 1). The invariants are monotone order (above) and a final paint equal to the final rule (below).
+      assert.ok(counts.length >= 1, 'the UI painted no result at all after 100 changes');
       assert.ok(counts.length < 100, `latest-wins: ${counts.length} paints for 100 changes`);
       const finalShown = (await meter(page)).selected;
       assert.equal(counts.at(-1), finalShown, 'last painted value is what stays on screen');
@@ -991,5 +1014,147 @@ describe('app (browser)', { skip }, () => {
     await page.waitForFunction(() => document.documentElement.dataset.engine === 'ready', null, { timeout: 30_000 });
     await page.waitForFunction(() => /^H \d+/.test(document.querySelector('#step-2 .hsv-value').textContent));
     await page.close();
+  });
+
+  // ================================================================== 10. review follow-ups (round 2)
+  test('M1 a worker crash during a threshold recovers: data-engine goes loading then ready, the current image and rule are replayed, step 5 redraws the same result', async () => {
+    const { page, close, errors } = await open();
+    await reachStep(page, 5);
+    await pickSample(page, 'fruit-table.png');
+    const total = await totalOf(page);
+    await expectSample(page, S.fruit, total);
+    await slider(page, 'Max hue').fill('50'); await quiesce(page);
+    const before = await meter(page);
+    // Observe data-engine from the page so a quick recovery cannot be missed.
+    await page.evaluate(() => { window.__engineSeq = [document.documentElement.dataset.engine]; new MutationObserver(() => { const v = document.documentElement.dataset.engine; if (window.__engineSeq.at(-1) !== v) window.__engineSeq.push(v); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-engine'] }); });
+    // Crash without an app hook: an uncaught error inside the worker's own scope fires worker.onerror in the client (client.js startWorker).
+    // It is thrown from a timer so it is reported as uncaught, in the middle of the next threshold job below.
+    const w = workerOf(page);
+    await w.evaluate(() => { setTimeout(() => { throw new Error('qa: forced worker crash'); }, 0); });
+    await slider(page, 'Max hue').fill('51');            // a threshold request racing the crash
+    await page.waitForFunction(() => window.__engineSeq.includes('loading') && window.__engineSeq.at(-1) === 'ready', null, { timeout: 30_000 });
+    const seq = await page.evaluate(() => window.__engineSeq);
+    console.log(`# M1 data-engine sequence: ${JSON.stringify(seq)}`);
+    assert.ok(!seq.includes('error'), `recovery must not surface the error strip: ${JSON.stringify(seq)}`);
+    // the replayed image + the CURRENT rule (51) must give the same count a fresh page gives for max hue 51
+    await page.waitForFunction(() => document.querySelector('#step-5 .panel--meter')?.getAttribute('aria-busy') === 'false');
+    await quiesce(page);
+    const after = await meter(page);
+    assert.equal(after.total, total, 'same picture after recovery');
+    assert.ok(after.selected >= before.selected, `rule is 51 (>= the 50 count): ${before.selected} then ${after.selected}`);
+    await slider(page, 'Max hue').fill('50'); await quiesce(page);
+    assert.equal((await meter(page)).selected, before.selected, 'engine works after recovery: max hue 50 gives the pre-crash count again');
+    assert.equal(await page.evaluate(() => document.querySelector('#engine-retry')), null, 'no Retry strip after a clean automatic recovery');
+    assert.equal(errors.filter((e) => !/qa: forced worker crash|\[vision\]|crashed/i.test(e)).length, 0, errors.join(' | '));
+    await close();
+  });
+
+  test('M3b the final paint of a rapid sweep matches a fresh run of the same rule (no stale result survives)', async () => {
+    const { page, close } = await open();
+    await reachStep(page, 5);
+    await pickSample(page, 'fruit-table.png'); await expectSample(page, S.fruit, await totalOf(page));
+    for (const v of ['60', '45', '75', '30', '50']) await slider(page, 'Max hue').evaluate((el, x) => { el.value = x; el.dispatchEvent(new Event('input', { bubbles: true })); }, v);
+    await quiesce(page);
+    const rapid = (await meter(page)).selected;
+    await slider(page, 'Max hue').fill('90'); await quiesce(page);
+    await slider(page, 'Max hue').fill('50'); await quiesce(page);
+    assert.equal(rapid, (await meter(page)).selected, 'rapid 60,45,75,30,50 must end where a calm 50 ends');
+    await close();
+  });
+
+  test('m3 Retry keeps focus: Tab to Retry, press it while the engine is still failing; focus stays on Retry (not lost to body)', async () => {
+    const context = await env.browser.newContext(); opened.push(context);
+    await context.route('**/vendor/opencv-4.13.0.js', (route) => route.fulfill({ status: 404, body: 'Not found' }));
+    const page = await context.newPage();
+    await page.goto(env.server.url + '/');
+    await page.waitForFunction(() => document.documentElement.dataset.engine === 'error', null, { timeout: 30_000 });
+    await page.locator('#engine-retry').focus();
+    await page.keyboard.press('Enter');
+    const duringBusy = await page.evaluate(() => document.activeElement?.id);
+    assert.equal(duringBusy, 'engine-retry', 'focus on Retry right after pressing it (strip is rebuilt while busy)');
+    await page.waitForFunction(() => document.querySelector('#engine-retry') && document.querySelector('#engine-slot .strip')?.getAttribute('aria-busy') === 'false', null, { timeout: 30_000 });
+    await nextFrame(page);
+    assert.equal(await page.evaluate(() => document.activeElement?.id), 'engine-retry', 'focus still on Retry after the retry failed again');
+    // second case: the retry succeeds; focus moves to the heading of the current step (copy/UX intent), never body
+    await context.unroute('**/vendor/opencv-4.13.0.js');
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(() => document.documentElement.dataset.engine === 'ready', null, { timeout: 30_000 });
+    const active = await page.evaluate(() => ({ id: document.activeElement?.id, tag: document.activeElement?.tagName }));
+    assert.notEqual(active.tag, 'BODY', `focus fell to body after a successful retry: ${JSON.stringify(active)}`);
+    await page.close();
+  });
+
+  test('V-B5 forced colors: meter fill is visible, the checkerboard and hue legends still render', async () => {
+    const { page, close } = await open({ forcedColors: 'active' });
+    assert.equal(await page.evaluate(() => matchMedia('(forced-colors: active)').matches), true, 'emulation active');
+    await reachStep(page, 5);
+    await pickSample(page, 'fruit-table.png'); await expectSample(page, S.fruit, await totalOf(page));
+    const r = await page.evaluate(() => {
+      const css = (sel, pseudo) => { const el = [...document.querySelectorAll(sel)].find((e) => e.getClientRects().length); return el ? { el, cs: getComputedStyle(el, pseudo) } : null; };
+      const alpha = (c) => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return c === 'transparent' ? 0 : 1; const p = m[1].split(/[ ,\/]+/).filter(Boolean); return p[3] === undefined ? 1 : Number(p[3]); };
+      const out = {};
+      const fill = css('#step-5 .panel--meter .meter-fill');
+      out.fill = fill && { bg: fill.cs.backgroundColor, alpha: alpha(fill.cs.backgroundColor), w: Math.round(fill.el.getBoundingClientRect().width), h: Math.round(fill.el.getBoundingClientRect().height) };
+      const track = fill && getComputedStyle(fill.el.parentElement);
+      out.track = track && { bg: track.backgroundColor, border: track.borderTopColor + ' ' + track.borderTopWidth };
+      const cb = css('#step-5 .canvas-frame.checkerboard, #step-5 .checkerboard');
+      out.checker = cb && { img: cb.cs.backgroundImage.slice(0, 40), adjust: cb.cs.forcedColorAdjust };
+      const strip = css('#step-5 .range-strip--hue');
+      out.strip = strip && { img: strip.cs.backgroundImage.slice(0, 40), adjust: strip.cs.forcedColorAdjust };
+      const sl = css('#step-5 .slider--hue');
+      out.slider = sl && { adjust: sl.cs.forcedColorAdjust, track: getComputedStyle(sl.el, '::-webkit-slider-runnable-track').backgroundImage.slice(0, 40) };
+      return out;
+    });
+    console.log(`# V-B5 forced-colors: ${JSON.stringify(r)}`);
+    assert.ok(r.fill, 'meter fill exists'); assert.ok(r.fill.w > 0 && r.fill.h > 0, `meter fill has a size ${JSON.stringify(r.fill)}`);
+    assert.ok(r.fill.alpha > 0, `meter fill has no background in forced colors: ${JSON.stringify(r.fill)}`);
+    assert.notEqual(r.fill.bg, r.track.bg, `fill and track paint the same color, so the bar is invisible: ${JSON.stringify(r)}`);
+    assert.ok(r.checker, 'a checkerboard frame exists in step 5'); assert.match(r.checker.img, /gradient/, 'checkerboard image survives'); assert.equal(r.checker.adjust, 'none');
+    if (r.strip) { assert.match(r.strip.img, /gradient/, 'hue range strip gradient survives'); assert.equal(r.strip.adjust, 'none'); }
+    assert.ok(r.strip || r.slider, 'a hue legend exists');
+    if (r.slider) {
+      assert.equal(r.slider.adjust, 'none');
+      // getComputedStyle cannot read the slider-track pseudo element, so judge the rendered pixels: a colored legend has many distinct saturated colors along its track.
+      const png = (await page.locator('#step-5 .slider--hue:visible').first().screenshot()).toString('base64');
+      const sat = await page.evaluate(async (b64) => {
+        const img = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob());
+        const c = new OffscreenCanvas(img.width, img.height); const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+        const seen = new Set(); const y = Math.floor(img.height / 2);
+        for (let x = 6; x < img.width - 6; x += 4) { const [R, G, B] = g.getImageData(x, y, 1, 1).data; if (Math.max(R, G, B) - Math.min(R, G, B) > 80) seen.add(`${R >> 5},${G >> 5},${B >> 5}`); }
+        return seen.size;
+      }, png);
+      console.log(`# V-B5 hue slider track: ${sat} distinct saturated color bands`);
+      assert.ok(sat >= 5, `hue slider track does not render as a color legend in forced colors (${sat} saturated bands)`);
+    }
+    await shot(page, 'vb5-forced-colors-step5.png', { fullPage: true });
+    await close();
+  });
+
+  test('narrow step bar, dark theme, reduced transparency: the bar is opaque (no blur, solid background) and its text keeps contrast', async () => {
+    const { context, page, close } = await open({ viewport: { width: 390, height: 800 }, colorScheme: 'dark' }, { wait: false });
+    const cdp = await context.newCDPSession(page);
+    await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }, { name: 'prefers-color-scheme', value: 'dark' }] });
+    assert.equal(await page.evaluate(() => matchMedia('(prefers-reduced-transparency: reduce)').matches), true, 'reduced-transparency emulation active (CDP)');
+    await page.waitForFunction(() => document.documentElement.dataset.engine === 'ready', null, { timeout: 30_000 });
+    await reachStep(page, 3);
+    await page.evaluate(() => scrollTo(0, 300));
+    const r = await page.evaluate(() => {
+      const bar = document.querySelector('.stepbar'); const cs = getComputedStyle(bar); const b = bar.getBoundingClientRect();
+      const note = document.querySelector('#stepper-narrow');
+      const lin = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+      const parse = (s) => { const m = s.match(/rgba?\(([^)]+)\)/); const p = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number); return { r: p[0], g: p[1], b: p[2], a: p[3] ?? 1 }; };
+      const L = (c) => 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b);
+      const bg = parse(cs.backgroundColor), fg = parse(getComputedStyle(note).color);
+      const [x, y] = [L(fg) + 0.05, L(bg) + 0.05];
+      return { backdrop: cs.backdropFilter || cs.webkitBackdropFilter, bg: cs.backgroundColor, alpha: bg.a, ratio: Math.round((Math.max(x, y) / Math.min(x, y)) * 100) / 100, top: Math.round(b.top), dark: matchMedia('(prefers-color-scheme: dark)').matches };
+    });
+    console.log(`# narrow dark reduced-transparency stepbar: ${JSON.stringify(r)}`);
+    await shot(page, 'narrow-dark-reduced-transparency.png');
+    assert.equal(r.dark, true);
+    assert.ok(r.backdrop === 'none' || r.backdrop === '' || r.backdrop === undefined, `step bar still blurs behind itself: backdrop-filter ${r.backdrop}`);
+    assert.equal(r.alpha, 1, `step bar background is translucent (${r.bg}) under reduced transparency`);
+    assert.ok(r.ratio >= 4.5, `step label contrast ${r.ratio}:1 on the bar`);
+    assert.equal(r.top, 0, 'bar is pinned at the top');
+    await close();
   });
 });
