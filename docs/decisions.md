@@ -12,6 +12,11 @@ Owner: `orchestrator`. Format follows the `team-coordination` skill (date, decis
 | 2026-12-09 | Resources page links the professor's guide <https://cvfinal-doc-scanner.netlify.app/guide/> without describing its contents (⚠️ the page could not be fetched) | orchestrator | Context from the main session |
 | 2026-12-09 | Step 1 explains **Python OpenCV BGR vs browser RGBA** in one or two sentences next to the swatch. It adds no new control | orchestrator, with Wren; accuracy by Iris | User request; `one-concept-learning-flow` rule 3 |
 | 2026-12-09 | Step 5 shows the **selected pixel count** as well as the percentage. It comes from the same `countNonZero` result, so it adds no new control | orchestrator | User request; docs/01 §1.6 pipeline |
+| 2026-12-09 | **Dialogs (V-20):** destructive confirm buttons are red; initial focus is on **Cancel**; no default/submit button, so Enter on open never deletes | orchestrator (arbitrated Wren vs Sable) | WAI-ARIA APG alertdialog: focus the least destructive action; `docs/reviews/wren-on-sable-visual.md` V-20 |
+| 2026-12-09 | **Hue wrap:** when min H > max H the rule wraps (two `inRange` passes + `bitwise_or`); for S and V, min > max selects nothing. Step 4 default is H 0–30 so students do not trip wrap by accident | orchestrator, from Iris | `site/js/worker/processing.js`; `docs/reviews/iris-on-wren-copy.md` M3 |
+| 2026-12-09 | **No `navigator.storage.persist()`.** Saved data stays best-effort; copy says the browser may remove it. Revisit only if testers lose work, and then request it after the first successful Save | orchestrator, on Nora's advice | `docs/reviews/nora-on-build.md`; Firefox prompts; persistence would contradict `save.where` copy |
+| 2026-12-09 | **One glass top bar (V-B6):** header and step bar share one `.site-top.glass` wrapper; with the toast, at most two glass surfaces show | orchestrator, from Sable | `docs/design/visual-system.md` §5, V-26; `docs/reviews/sable-on-build.md` |
+| 2026-12-09 | **CSP deferred.** Security headers ship now; a Content-Security-Policy (needs `wasm-unsafe-eval` for the embedded Wasm and a worker-src rule) is logged for after the first live deploy so it can be verified against the real host | orchestrator, with Dex | `netlify.toml`; `docs/deployment.md` |
 
 ## Phase plan (ready to launch; launched by a session that has the Agent tool)
 | Phase | Parallel group (same turn) | Then | Exit criterion |
@@ -23,4 +28,8 @@ Owner: `orchestrator`. Format follows the `team-coordination` skill (date, decis
 | 5 Ready | Orchestrator: README, handoff log, commits, push to `main` | none | Pushed; no live deploy |
 
 ## Future ideas (logged, not built)
-None yet.
+| Idea | Why not now |
+|---|---|
+| Drag-and-drop upload zone (F4) | Not needed for the lesson; Choose a picture covers it (Wren V-16) |
+| Content-Security-Policy header | Verify on the live host first (see decision above) |
+| `navigator.storage.persist()` | See decision above |
