@@ -1,0 +1,252 @@
+/* =============================================================================
+   From Pixels to Vision: design tokens (reference file). Owner: Sable.
+   Leo copies this file to site/css/tokens.css. Component specs are in docs/design/visual-system.md.
+
+   Rules baked into these tokens
+   1. Glass (translucency plus blur) is for the floating control layer only: header, step bar, toast.
+   2. Every color a student judges (swatch, photo, mask, isolated pixels, tiles) sits on an opaque, neutral surface.
+   3. Text never sits on glass in the accent color (it fails 4.5:1 on glass). Use the primary or secondary text token.
+   4. Status is never color alone: pair success, fail and warning with an icon and a word.
+
+   Contrast checker compatibility (knowledge example 02-contrast-check.py, run with a path to this file):
+   it splits the file at the dark-scheme media query and stops reading dark tokens at the first glass rule.
+   So: the light tokens come first, the single dark block comes second, and the glass rule comes after it.
+   Keep colors as 6-digit hex or rgb(R G B / A) so the script can parse them. Do not add colons to comments
+   that start with two dashes. All pair ratios are listed in visual-system.md section 11.
+   ============================================================================= */
+
+:root {
+  color-scheme: light dark;
+
+  /* ---- text (light) ---- */
+  --text-primary: #1d1d1f;
+  --text-secondary: #545458;
+  --accent: #0066cc;            /* interactive only. Never a data color, never a swatch color */
+  --accent-hover: #0058b0;
+  --on-accent: #ffffff;         /* text or icon on an accent background */
+
+  /* ---- content layer: opaque, neutral ---- */
+  --surface-page: #f2f2f7;
+  --surface-content: #ffffff;
+  --swatch-border: #8e8e93;     /* 3.26 to 1 on the content surface. Border of swatches, tiles, canvases, fields */
+  --separator: rgb(60 60 67 / 0.29);   /* decorative hairlines only. Never the only boundary of a control */
+  --track: rgb(142 142 147 / 0.3);
+  --disabled-bg: #e5e5ea;
+
+  /* ---- status (always with icon and word) ---- */
+  --success: #1a6b3a;
+  --fail: #b3261e;
+  --fail-hover: #8c1d18;
+  --on-fail: #ffffff;
+  --warning: #8a5a00;
+
+  /* ---- control layer: glass ---- */
+  /* 0.85 and not 0.72. At 0.72 the secondary text over black content measured 3.80 to 1 (dark theme 3.02 to 1).
+     The 85 percent tint passes (5.34 and 4.83). Measured against the worst backdrop, pure white and pure black. */
+  --glass-tint: rgb(255 255 255 / 0.85);
+  --glass-fallback: #f9f9fb;    /* solid surface when transparency is reduced or unsupported */
+  --glass-border: rgb(255 255 255 / 0.5);
+  --glass-blur: 20px;
+  --glass-saturate: 1.6;
+  --glass-shadow: 0 8px 32px rgb(0 0 0 / 0.12);
+
+  /* ---- overlays ---- */
+  --scrim: rgb(0 0 0 / 0.4);    /* dialog backdrop. No blur: the scrim is not glass */
+  --range-dim: rgb(255 255 255 / 0.7);   /* dims the outside of a selected range on a legend strip */
+
+  /* ---- fixed neutrals for content (same in both themes, so colors read the same everywhere) ---- */
+  --mask-white: #ffffff;        /* mask value 255 */
+  --mask-black: #000000;        /* mask value 0 */
+  --checker-a: #d0d0d0;         /* checkerboard behind transparent isolated pixels. R = G = B */
+  --checker-b: #9a9a9a;
+  --checker-size: 16px;
+
+  /* ---- focus ---- */
+  --focus-ring: var(--accent);
+  --focus-width: 3px;
+  --focus-offset: 2px;
+
+  /* ---- shape ---- */
+  --radius-xs: 6px;
+  --radius-field: 10px;
+  --radius-swatch: 12px;
+  --radius-panel: 16px;
+  --radius-control: 22px;       /* glass bars and toast */
+  --radius-sheet: 20px;         /* dialog */
+  --radius-pill: 999px;
+  --border-hair: 1px;
+  --border-swatch: 2px;
+  --border-tile: 3px;           /* mask 255 and 0 tiles */
+  --border-field: 1.5px;
+
+  /* ---- spacing (4-point scale) ---- */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+  --space-16: 4rem;
+  --target-min: 2.75rem;        /* 44 px minimum for every button, link row and slider hit area */
+
+  /* ---- layout ---- */
+  --content-max: 70rem;         /* 1120 px */
+  --prose-max: 42rem;           /* 672 px, about 65 characters */
+  --gutter: 1rem;               /* 2rem from 1024 px, see the layout block below */
+  --grid-gap: 1rem;             /* 1.5rem from 1024 px */
+  --header-h: 3.5rem;
+  --stepbar-h: 3.5rem;
+  /* Media queries cannot read custom properties. Use the literals 37.5rem (600 px) and 64rem (1024 px). */
+
+  /* ---- typography ---- */
+  --font-text: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, "Helvetica Neue", Arial, sans-serif;
+  --font-numeric: ui-monospace, Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  --text-display: clamp(1.75rem, 1.2rem + 2vw, 2.5rem);
+  --text-title-1: 1.625rem;
+  --text-title-2: 1.25rem;
+  --text-headline: 1.0625rem;
+  --text-body: 1rem;
+  --text-callout: 0.9375rem;
+  --text-label: 0.875rem;
+  --text-caption: 0.8125rem;    /* smallest size allowed */
+  --text-readout-xl: 2rem;      /* % selected, mask outcome 255 or 0 */
+  --text-readout-l: 1.5rem;     /* H S V and B G R values */
+  --text-readout-m: 1.125rem;   /* field values, list rows */
+  --lh-tight: 1.15;
+  --lh-snug: 1.3;
+  --lh-body: 1.5;
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+
+  /* ---- motion ---- */
+  --duration-fast: 150ms;
+  --duration-standard: 240ms;
+  --ease-standard: cubic-bezier(0.25, 0.1, 0.25, 1);
+
+  /* ---- elevation (content panels are flat, only floating things have a shadow) ---- */
+  --shadow-sheet: 0 16px 48px rgb(0 0 0 / 0.24);
+
+  /* ---- hue legend gradient for the H slider and strip ----
+     OpenCV H 0 to 179 is 0 to 358 degrees, and HSV (H, 255, 255) equals hsl(H*2 100% 50%), so the legend is exact.
+     Stops are at H 0, 30, 60, 90, 120, 150, 179. It is a content legend: opaque, on a content surface, never under glass. */
+  --hue-gradient: linear-gradient(to right,
+    hsl(0 100% 50%), hsl(60 100% 50%), hsl(120 100% 50%), hsl(180 100% 50%),
+    hsl(240 100% 50%), hsl(300 100% 50%), hsl(358 100% 50%));
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text-primary: #f5f5f7;
+    --text-secondary: #aeaeb2;
+    --accent: #4da3ff;
+    --accent-hover: #7ab8ff;
+    --on-accent: #000000;
+
+    --surface-page: #000000;
+    --surface-content: #1c1c1e;
+    --swatch-border: #8e8e93;   /* 5.22 to 1 on the dark content surface */
+    --separator: rgb(235 235 245 / 0.3);
+    --track: rgb(142 142 147 / 0.3);
+    --disabled-bg: #2c2c2e;
+
+    --success: #5fd38a;
+    --fail: #ff8a80;
+    --fail-hover: #ffa59d;
+    --on-fail: #000000;
+    --warning: #ffd60a;
+
+    --glass-tint: rgb(28 28 30 / 0.85);
+    --glass-fallback: #2c2c2e;
+    --glass-border: rgb(255 255 255 / 0.12);
+    --glass-shadow: 0 8px 32px rgb(0 0 0 / 0.5);
+
+    --scrim: rgb(0 0 0 / 0.6);
+    --range-dim: rgb(28 28 30 / 0.7);
+    --shadow-sheet: 0 16px 48px rgb(0 0 0 / 0.6);
+  }
+}
+
+/* ============================ glass: control layer only ============================ */
+/* Use on: .site-header, the sticky step bar, .toast. Never on a panel that shows a color. */
+.glass {
+  background: var(--glass-tint);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  border: var(--border-hair) solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+
+/* Users who ask for less transparency get a solid surface. The media feature is experimental, so the rule below is a bonus. */
+@media (prefers-reduced-transparency: reduce) {
+  .glass {
+    background: var(--glass-fallback);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+/* Browsers without backdrop-filter: never show text on a mostly transparent, unblurred layer. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass { background: var(--glass-fallback); }
+}
+
+/* ============================ accessibility modes ============================ */
+@media (prefers-reduced-motion: reduce) {
+  :root { --duration-fast: 0ms; --duration-standard: 0ms; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Increased contrast: stronger borders and a solid glass border. Values are hand-computed, see visual-system.md section 11. */
+@media (prefers-contrast: more) {
+  :root { --swatch-border: #6c6c70; --glass-border: var(--text-secondary); }
+}
+@media (prefers-contrast: more) and (prefers-color-scheme: dark) {
+  :root { --swatch-border: #aeaeb2; }
+}
+
+/* Forced colors (Windows high contrast): keep content colors exact, let the system draw the chrome. */
+@media (forced-colors: active) {
+  .glass { background: Canvas; border: 1px solid CanvasText; box-shadow: none; }
+  .swatch, .mask-tile, .media-canvas, .channel-swatch { forced-color-adjust: none; }
+}
+
+/* ============================ layout tokens by width ============================ */
+@media (min-width: 64rem) {          /* 1024 px and wider */
+  :root { --gutter: 2rem; --grid-gap: 1.5rem; }
+}
+
+/* ============================ base helpers ============================ */
+html { font-size: 100%; -webkit-text-size-adjust: 100%; }   /* never set a pixel font size on html. Keeps text scaling and zoom */
+body { font-family: var(--font-text); font-size: var(--text-body); line-height: var(--lh-body); color: var(--text-primary); background: var(--surface-page); }
+
+:focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: var(--focus-offset); }
+
+/* Numbers that change live never jitter. */
+.num { font-family: var(--font-numeric); font-variant-numeric: tabular-nums; }
+
+/* Opaque content surface. No filter, no opacity, no backdrop-filter, ever. */
+.content-panel { background: var(--surface-content); border: var(--border-hair) solid var(--separator); border-radius: var(--radius-panel); }
+
+/* Swatch: the exact color, nothing over it. */
+.swatch { border: var(--border-swatch) solid var(--swatch-border); border-radius: var(--radius-swatch); }
+
+/* Checkerboard behind the isolated image. Neutral grays, same in both themes. */
+.checkerboard {
+  background-color: var(--checker-a);
+  background-image:
+    conic-gradient(var(--checker-b) 25%, transparent 25% 50%, var(--checker-b) 50% 75%, transparent 75%);
+  background-size: calc(var(--checker-size) * 2) calc(var(--checker-size) * 2);
+}
+
+/* Visually hidden text for screen readers (icon-only labels, live regions). */
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

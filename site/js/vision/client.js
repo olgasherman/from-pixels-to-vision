@@ -66,7 +66,7 @@ export function createVisionClient(workerUrl = new URL('../worker/cv-worker.js',
   function startWorker() {
     readyPromise = new Promise((res, rej) => { resolveReady = res; rejectReady = rej; });
     readyPromise.catch(() => {});   // avoid unhandled-rejection noise; callers still see the rejection
-    setStatus(status === 'recovering' ? 'recovering' : 'loading');
+    if (status !== 'recovering') setStatus('loading');
 
     worker = new Worker(workerUrl);  // classic: NO { type: 'module' }
     worker.onmessage = onMessage;
