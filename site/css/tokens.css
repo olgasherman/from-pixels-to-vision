@@ -32,6 +32,7 @@
   --separator: rgb(60 60 67 / 0.29);   /* decorative hairlines only. Never the only boundary of a control */
   --track: rgb(142 142 147 / 0.3);
   --disabled-bg: #e5e5ea;
+  --meter-fill: var(--text-secondary);   /* coverage bar fill. Neutral, never the accent (V-18). Same value in both themes by reference */
 
   /* ---- status (always with icon and word) ---- */
   --success: #1a6b3a;
@@ -98,7 +99,13 @@
   --gutter: 1rem;               /* 2rem from 1024 px, see the layout block below */
   --grid-gap: 1rem;             /* 1.5rem from 1024 px */
   --header-h: 3.5rem;
-  --stepbar-h: 3.5rem;
+  --stepbar-h: 3.5rem;          /* 4.25rem from 600 px down, see the narrow block below (finding V-03) */
+  --sticky-h: calc(var(--header-h) + var(--stepbar-h));   /* 7rem on desktop. Narrow and no-stepbar pages are set below */
+  --resultstrip-h: 3rem;        /* narrow live result strip, steps 3 to 5 (V-10). Opaque, not glass */
+  --toast-clearance: 5rem;      /* bottom scroll padding while a toast is visible (V-21) */
+  --tile-active: 5rem;          /* 255 and 0 tiles: the active one is larger (V-11). 4rem narrow */
+  --tile-idle: 3.5rem;          /* 3rem narrow */
+  --updating-slot-w: 7rem;      /* reserved width for the Updating chip, so titles never shift (V-05) */
   /* Media queries cannot read custom properties. Use the literals 37.5rem (600 px) and 64rem (1024 px). */
 
   /* ---- typography ---- */
@@ -111,7 +118,8 @@
   --text-body: 1rem;
   --text-callout: 0.9375rem;
   --text-label: 0.875rem;
-  --text-caption: 0.8125rem;    /* smallest size allowed */
+  --text-caption: 0.875rem;     /* slider ends, units and ranges. Smallest size for any text that carries a unit or range (V-24). Was 0.8125rem */
+  --text-fine: 0.8125rem;       /* URLs and counts only. Never a unit or a range. Smallest size allowed anywhere */
   --text-readout-xl: 2rem;      /* % selected, mask outcome 255 or 0 */
   --text-readout-l: 1.5rem;     /* H S V and B G R values */
   --text-readout-m: 1.125rem;   /* field values, list rows */
@@ -217,13 +225,29 @@
 /* Forced colors (Windows high contrast): keep content colors exact, let the system draw the chrome. */
 @media (forced-colors: active) {
   .glass { background: Canvas; border: 1px solid CanvasText; box-shadow: none; }
-  .swatch, .mask-tile, .media-canvas, .channel-swatch { forced-color-adjust: none; }
+  .swatch, .mask-tile, .media-canvas, .mini-swatch, .mini-tile { forced-color-adjust: none; }
 }
 
 /* ============================ layout tokens by width ============================ */
 @media (min-width: 64rem) {          /* 1024 px and wider */
   :root { --gutter: 2rem; --grid-gap: 1.5rem; }
 }
+@media (max-width: 37.5rem) {        /* narrow: the header scrolls away, only the step bar is sticky */
+  :root {
+    --stepbar-h: 4.25rem;            /* 2.75rem hit area plus one text line, 3.9rem needed (V-03) */
+    --sticky-h: var(--stepbar-h);
+    --tile-active: 4rem;
+    --tile-idle: 3rem;
+  }
+}
+/* Pages without a step bar (How It Works, Resources). Specificity beats the narrow block above. */
+html.no-stepbar { --stepbar-h: 0rem; }
+/* Steps 3 to 5 on narrow screens show the live result strip under the step bar. Not sticky on short viewports (landscape phone, 200 percent zoom), so no extra height is added there. */
+@media (max-width: 37.5rem) and (min-height: 30rem) {
+  html.has-result-strip { --sticky-h: calc(var(--stepbar-h) + var(--resultstrip-h)); }
+}
+html { scroll-padding-top: calc(var(--sticky-h) + var(--space-4)); }
+html[data-toast="open"] { scroll-padding-bottom: var(--toast-clearance); }
 
 /* ============================ base helpers ============================ */
 html { font-size: 100%; -webkit-text-size-adjust: 100%; }   /* never set a pixel font size on html. Keeps text scaling and zoom */
