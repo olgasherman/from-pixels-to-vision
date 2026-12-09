@@ -29,6 +29,10 @@ const moreLight = parseTokens((CSS.match(/@media \(prefers-contrast: more\) \{([
 const moreDark = parseTokens((CSS.match(/@media \(prefers-contrast: more\) and \(prefers-color-scheme: dark\) \{([^}]*)\}/) ?? [, ''])[1]);
 const T = { light: parseTokens(lightCss) };
 T.dark = { ...T.light, ...parseTokens(darkCss) };
+// Tokens defined as a bare var() reference (for example --meter-fill: var(--text-secondary)) resolve per theme, after the merge.
+const ALIASES = {};
+for (const [, name, ref] of CSS.matchAll(/--([\w-]+):\s*var\(--([\w-]+)\)\s*;/g)) ALIASES[name] = ref;
+for (const th of ['light', 'dark']) for (const [name, ref] of Object.entries(ALIASES)) if (T[th][ref]) T[th][name] = T[th][ref];
 
 const lin = (v) => { const c = v / 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
 const lum = ([r, g, b]) => 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
@@ -74,9 +78,8 @@ add('swatch-border vs surface-content', 3, flat('swatch-border', 'surface-conten
 add('swatch-border vs surface-page', 3, flat('swatch-border', 'surface-page'), 2.92, 6.44, { lightBelow: true });
 add('swatch-border vs mask-white tile', 3, flat('swatch-border', 'mask-white'), 3.26, 3.26);
 add('swatch-border vs mask-black tile', 3, flat('swatch-border', 'mask-black'), 6.44, 6.44);
-add('accent meter fill vs surface-content', 3, flat('accent', 'surface-content'), 5.57, 6.48);
-add('accent meter fill vs track over surface-content', 3, (t) => ratio(t.accent, over(t.track, t['surface-content'])), 4.10, 4.06);
-add('text-secondary bar fill vs track over surface-content', 3, (t) => ratio(t['text-secondary'], over(t.track, t['surface-content'])), 5.9, 5.5);
+add('meter-fill vs surface-content', 3, flat('meter-fill', 'surface-content'), 7.54, 7.69);
+add('meter-fill bar fill vs track over surface-content', 3, (t) => ratio(t['meter-fill'], over(t.track, t['surface-content'])), 5.56, 4.82);
 add('text-primary slider thumb border vs surface-content', 3, flat('text-primary', 'surface-content'), 16.83, 15.63);
 add('focus ring (accent) vs surface-content', 3, flat('accent', 'surface-content'), 5.57, 6.48);
 add('focus ring (accent) vs surface-page', 3, flat('accent', 'surface-page'), 4.99, 8.0);
@@ -102,9 +105,12 @@ describe('design tokens contrast (visual-system.md section 11)', () => {
     assert.ok(Math.abs(ratio([0, 0, 0], [255, 255, 255]) - 21) < 1e-9);
     assert.ok(Math.abs(ratio([0x76, 0x76, 0x76], [255, 255, 255]) - 4.54) < 0.01);
     assert.notDeepEqual(T.dark['text-primary'], T.light['text-primary']);
-    for (const n of ['text-primary', 'surface-content', 'glass-tint', 'track', 'disabled-bg', 'fail-hover', 'warning', 'mask-white']) {
+    for (const n of ['text-primary', 'surface-content', 'glass-tint', 'track', 'disabled-bg', 'fail-hover', 'warning', 'mask-white', 'meter-fill']) {
       assert.ok(T.light[n] && T.dark[n], `token --${n} missing`);
     }
+    assert.deepEqual(T.light['meter-fill'], T.light['text-secondary'], 'meter-fill must resolve to text-secondary (light)');
+    assert.deepEqual(T.dark['meter-fill'], T.dark['text-secondary'], 'meter-fill must resolve to text-secondary (dark)');
+    assert.equal(ALIASES['meter-fill'], 'text-secondary');
     assert.ok(moreLight['swatch-border'] && moreDark['swatch-border'], 'prefers-contrast overrides not parsed');
   });
   for (const theme of ['light', 'dark']) {
