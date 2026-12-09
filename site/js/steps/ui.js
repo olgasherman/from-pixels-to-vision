@@ -180,34 +180,43 @@ export function strip(kind, text, ...extra) {
   return h('div', { class: `strip strip--${kind}`, role: kind === 'fail' ? 'alert' : 'status' }, icon(iconName), h('span', { class: 'strip-text' }, text), ...extra);
 }
 
-// ---------- toast (the only floating status; glass) ----------
+// ---------- toast (the only floating status; glass; success messages only) ----------
 export function createToast(el) {
   let timer = null;
-  return function show(message, kind = 'success') {
+  let hovering = false;
+  const hide = () => {
+    el.classList.add('is-leaving');
+    const done = () => { if (el.classList.contains('is-leaving')) el.hidden = true; };
+    if (prefersReducedMotion()) done(); else setTimeout(done, 260);
+  };
+  const arm = () => { clearTimeout(timer); if (!hovering) timer = setTimeout(hide, 4000); };
+  el.addEventListener('mouseenter', () => { hovering = true; clearTimeout(timer); });
+  el.addEventListener('mouseleave', () => { hovering = false; arm(); });
+  el.addEventListener('focusin', () => { hovering = true; clearTimeout(timer); });
+  el.addEventListener('focusout', () => { hovering = false; arm(); });
+  return function show(message) {
     clearTimeout(timer);
-    clear(el).append(icon(kind === 'success' ? 'check' : 'info'), h('span', {}, message));
+    const close = h('button', { type: 'button', class: 'toast-close', 'aria-label': t('toast.close') }, t('toast.close'));
+    close.addEventListener('click', () => { clearTimeout(timer); el.hidden = true; });
+    clear(el).append(icon('check'), h('span', { class: 'toast-text' }, message), close);
     el.hidden = false;
     el.classList.remove('is-leaving');
-    if (prefersReducedMotion()) return;               // stays until the next message
-    timer = setTimeout(() => {
-      el.classList.add('is-leaving');
-      setTimeout(() => { if (el.classList.contains('is-leaving')) el.hidden = true; }, 260);
-    }, 4000);
+    arm();
   };
 }
 
 // ---------- confirmation dialog (native <dialog>, alertdialog) ----------
 /**
  * Resolves true (confirm) or false (cancel, Escape, click outside).
- * defaultConfirm: focus starts on the confirm button. Otherwise it starts on the title (no default button).
- * Cancel is leading, confirm is trailing. Focus returns to `opener` (or `fallbackFocus()` if it is gone).
+ * Initial focus is on Cancel (the least destructive action). Neither button is a default or submit button.
+ * Cancel is leading, the destructive confirm is trailing. Focus returns to `opener` (or `fallbackFocus()`).
  */
-export function confirmDialog({ title, body, cancel, confirm, defaultConfirm, opener, fallbackFocus }) {
+export function confirmDialog({ title, body, cancel, confirm, opener, fallbackFocus }) {
   return new Promise((resolve) => {
     const titleEl = h('h2', { class: 'dialog-title', id: `dlg-title-${++uid}`, tabindex: '-1' }, title);
     const bodyEl = h('p', { class: 'dialog-body', id: `dlg-body-${uid}` }, body);
     const cancelBtn = h('button', { type: 'button', class: 'btn btn-secondary' }, cancel);
-    const confirmBtn = h('button', { type: 'button', class: 'btn btn-primary' }, confirm);
+    const confirmBtn = h('button', { type: 'button', class: 'btn btn-danger' }, icon('trash'), confirm);
     const dialog = h('dialog', { class: 'sheet', role: 'alertdialog', 'aria-labelledby': titleEl.id, 'aria-describedby': bodyEl.id },
       h('div', { class: 'sheet-head' }, icon('warn'), titleEl), bodyEl,
       h('div', { class: 'sheet-actions' }, cancelBtn, confirmBtn));
@@ -228,6 +237,6 @@ export function confirmDialog({ title, body, cancel, confirm, defaultConfirm, op
     });
     document.body.append(dialog);
     dialog.showModal();
-    (defaultConfirm ? confirmBtn : titleEl).focus();
+    cancelBtn.focus();
   });
 }
