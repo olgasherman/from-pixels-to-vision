@@ -24,13 +24,21 @@ Owner: Wren (`ux-designer-apple-hig`). Accuracy reviewer: Iris (`opencv-js-exper
 | `nav.aria` | Main |
 | `skip` | Skip to lesson |
 | `stepper.aria` | Lesson steps |
-| `stepper.1` | 1 · One pixel |
-| `stepper.2` | 2 · Two encodings |
-| `stepper.3` | 3 · H, S, V |
-| `stepper.4` | 4 · The rule |
-| `stepper.5` | 5 · A picture |
+| `stepper.1` | One pixel |
+| `stepper.2` | Two encodings |
+| `stepper.3` | H, S, V |
+| `stepper.4` | The rule |
+| `stepper.5` | A picture |
 | `stepper.locked` | Locked |
-| `stepper.locked.aria` | Step {n}, locked. Finish step {prev} first. |
+| `stepper.locked.aria` | Step {n}: {title}, locked. Finish step {prev} first. |
+| `stepper.done.aria` | Step {n}: {title}, done |
+| `stepper.current.aria` | Step {n}: {title}, current |
+| `stepper.available.aria` | Step {n}: {title}, unlocked |
+| `stepper.narrow` | Step {n} of 5: {title} |
+| `step.done.label` | Step done |
+| `toast.close` | Close |
+
+(The stepper marker already shows the number, so the labels carry none.)
 | `step.back` | Back |
 | `step.next` | Next: {title} |
 | `step.title.1` | One pixel, three numbers |
@@ -44,9 +52,6 @@ Owner: Wren (`ux-designer-apple-hig`). Accuracy reviewer: Iris (`opencv-js-exper
 
 | Key | String |
 |---|---|
-| `engine.chip.loading` | Color engine: starting |
-| `engine.chip.ready` | Color engine: ready |
-| `engine.chip.error` | Color engine: not available |
 | `engine.loading` | Preparing the color engine… |
 | `engine.ready` | The color engine is ready. |
 | `engine.unavailable` | Unavailable |
@@ -73,6 +78,7 @@ Owner: Wren (`ux-designer-apple-hig`). Accuracy reviewer: Iris (`opencv-js-exper
 | `step1.channel.exact` | {channel}, exact value |
 | `step1.range` | 0–255 |
 | `step1.readout` | Pixel (B, G, R) = ({b}, {g}, {r}) |
+| `step1.rgba` | Browser (R, G, B, A) = ({r}, {g}, {b}, 255) |
 | `step1.bgrNote` | Python OpenCV stores each pixel as B, G, R, so blue comes first. A web page stores it as R, G, B, A (A is opacity), and this lab shows the OpenCV order, B, G, R. |
 | `step1.prompt` | Try it: set blue to 255 and green and red to 0. Which color do you get? |
 | `step1.tip` | The order matters. (255, 0, 0) is blue here, not red. |
@@ -114,6 +120,9 @@ Owner: Wren (`ux-designer-apple-hig`). Accuracy reviewer: Iris (`opencv-js-exper
 | `step3.val.label` | Value (V) |
 | `step3.val.value` | V {v} (0–255) = {pct} % |
 | `step3.val.tip` | Pull value down to 0. Everything turns black. |
+| `step3.hint.s` | Move hue, and the next slider joins you. |
+| `step3.hint.v` | Move saturation, and the last slider joins you. |
+| `step3.new` | New |
 | `step3.reveal.s` | Saturation slider added. |
 | `step3.reveal.v` | Value slider added. |
 | `step3.bgr` | Same color in BGR: ({b}, {g}, {r}) |
@@ -128,9 +137,17 @@ Slider ends: hue `0` and `179`; saturation and value `0` and `255`.
 |---|---|
 | `step4.heading` | Is this pixel in the range? |
 | `step4.lead` | A rule gives a minimum and a maximum for H, S and V. A pixel is selected only if all three are inside. |
-| `step4.panel.pixel` | 1 · Pixel data |
-| `step4.panel.rule` | 2 · Rule |
-| `step4.panel.result` | 3 · Result |
+| `step4.panel.pixel` | Pixel data |
+| `step4.panel.rule` | Rule |
+| `step4.panel.result` | Result |
+| `step4.panel.rule.note` | You change this |
+| `step4.connector.1` | compared with |
+| `step4.connector.2` | gives |
+| `step4.rule.summary` | Saturation {smin}–{smax}, value {vmin}–{vmax} |
+| `step4.result.sentence.selected` | This pixel gives 255 (selected). |
+| `step4.result.sentence.not` | This pixel gives 0 (not selected). |
+
+(The panel number is a badge drawn by the layout, so the titles carry none.)
 | `step4.pixel.note` | This pixel never changes. Only the rule does. |
 | `step4.pixel.bgr` | BGR (0–255): {b}, {g}, {r} |
 | `step4.pixel.hsv` | HSV: H {h} (0–179), S {s} (0–255), V {v} (0–255) |
@@ -170,6 +187,7 @@ Shared rule notes (steps 4 and 5):
 | `step5.heading` | Find a color in a picture |
 | `step5.lead` | The same rule now runs on every pixel. White in the mask means selected. |
 | `step5.source.title` | Choose a picture |
+| `step5.source.another` | Choose another picture |
 | `step5.upload` | Upload JPG or PNG |
 | `step5.sample.1` | Use sample: Fruit table |
 | `step5.sample.2` | Use sample: Autumn garden |
@@ -226,6 +244,9 @@ Upload errors:
 | `list.title` | Saved experiments |
 | `list.empty` | No saved experiments yet. Find a color in a picture, then choose Save experiment. |
 | `list.item.meta` | {date} · {pct} % selected |
+| `list.item.count` | {n} of {total} pixels |
+| `list.item.thresholds` | H {hmin}–{hmax} · S {smin}–{smax} · V {vmin}–{vmax} |
+| `list.item.wrap` | (wraps) |
 | `list.restore` | Restore |
 | `list.restore.aria` | Restore {name} |
 | `list.delete` | Delete |
@@ -254,7 +275,7 @@ Storage states:
 
 ## 9. Dialogs (HIG *Alerts*)
 
-Rules applied: Cancel is always titled "Cancel", always on the leading side, **never the default**. Button titles are one or two verbs. No Yes, No or OK. No destructive styling on a button the student deliberately chose. Escape or a click outside = Cancel.
+Rules applied: Cancel is always titled "Cancel", always on the leading side. No button is the default. Button titles are one or two verbs. No Yes, No or OK. Escape or a click outside = Cancel.
 
 | Key | String |
 |---|---|
@@ -268,7 +289,7 @@ Rules applied: Cancel is always titled "Cancel", always on the leading side, **n
 | `dialog.reset.cancel` | Cancel |
 | `dialog.reset.confirm` | Reset data |
 
-Default buttons: **Delete one** → Delete (trailing, not destructive-styled). **Reset app data** → no default button; initial focus is on the dialog title. Lesson progress isn't stored, so reset does not affect the lesson.
+Default buttons: **neither dialog has a default button.** Initial focus is on the dialog title (`tabindex="-1"`); Tab reaches Cancel, then the confirm button. The confirm buttons use the destructive style (word plus icon). Lesson progress isn't stored, so reset does not affect the lesson.
 
 ## 10. Accessibility strings
 
