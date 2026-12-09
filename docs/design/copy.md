@@ -159,8 +159,6 @@ Slider ends: hue `0` and `179`; saturation and value `0` and `255`.
 | `step4.rule.min` | Min {channel} |
 | `step4.rule.max` | Max {channel} |
 
-(Sentence case: `{channel}` must be lowercase in these two labels, so they read "Min hue" and "Max saturation". The copy is already correct. Leo's code must lowercase the channel name before filling them. The same holds for `step5.rule.*` slider labels if built from `{channel}`.)
-
 | `step4.rule.more` | Also limit saturation and value |
 | `step4.rule.sat` | Saturation |
 | `step4.rule.val` | Value |
@@ -178,6 +176,8 @@ Slider ends: hue `0` and `179`; saturation and value `0` and `255`.
 | `step4.tip.first` | The pixel's hue, 15, is between 0 and 30, so the rule says yes. The min and max count as inside. |
 | `step4.prompt.back` | Now change the rule so the pixel is selected again. |
 | `step4.done` | That's thresholding: a yes or no, 255 or 0. Next, the same rule runs on every pixel of a picture. |
+
+Sentence case (m5): `{channel}` in `step4.rule.min` and `step4.rule.max` must be lowercase, so the labels read "Min hue" and "Max saturation", not "Min Hue". The copy is already correct; this is a Leo code issue (lowercase the channel name before filling the string).
 
 Shared rule notes (steps 4 and 5):
 
@@ -276,9 +276,14 @@ Storage states:
 | `storage.quota` | There isn't enough storage space to save this picture. Delete an older experiment and try again. |
 | `storage.blocked` | Close other tabs with this lesson open to finish updating. |
 | `storage.blocked.retry` | Try again |
+| `storage.resetBlocked` | Another tab with this lesson is open. The reset will finish when you close it. |
 | `storage.version` | This lesson was updated in another tab. Reload this page to keep saving. |
 | `storage.version.reload` | Reload |
 | `storage.saveError` | The experiment couldn't be saved. Try again. |
+
+Mapping notes for Leo:
+- The storage error code `invalid` maps to `storage.saveError`. Never show the module's English `err.message`. Every other unknown code also maps to `storage.saveError`.
+- `storage.resetBlocked` is shown when **Reset** is blocked, instead of `storage.blocked` (which says "updating"). It has **no action button**. The reset stays pending and finishes by itself when the other tab closes, and then the banner clears and the list shows `list.empty`. A "Try again" button would call `refreshList`, not Reset, so it would mislead. Use `role="status"`, and keep `storage.blocked` plus `storage.blocked.retry` for blocked upgrades and list loading.
 
 ## 9. Dialogs (HIG *Alerts*)
 
@@ -355,7 +360,7 @@ That is why step 2 onward may say "Preparing the color engine…" for a moment w
 ### IndexedDB
 IndexedDB is a database built into your browser. Nothing is saved until you press **Save experiment**. Then the lab stores the original picture file, your six range numbers, a name, the date and the coverage. You can restore an experiment, delete it, or reset all app data.
 
-Saved experiments stay in this browser on this device. There is no account and no server copy. Clearing your site data removes them. Your browser may also remove them if space runs low, when a private window closes, or (in Safari) after about a week without a visit, so don't treat this as a backup of your only copy of a picture.
+Saved experiments stay in this browser on this device. There is no account and no server copy. Clearing your site data removes them. Your browser may also remove them if space runs low, when a private window closes, or (in Safari) after about a week of not using the app, so don't treat this as a backup of your only copy of a picture.
 
 ### Privacy
 There is no backend, no sign-in, no tracking and no AI service. The sample scenes are generated pictures, not camera photos.
@@ -364,7 +369,7 @@ Link: **Back to the lab** (to the lesson). Link: **More to read** (to the Resour
 
 ## 12. Resources page
 
-Page title: **Resources**. `<title>`: Resources · From Pixels to Vision. Lead: `Go deeper with the official docs and the project links.` External links open in a new tab; append the visually hidden text `a11y.externalLink`. Use `rel="noopener noreferrer"`.
+Page title: **Resources**. `<title>`: Resources · From Pixels to Vision. Lead: `Go deeper with the official docs and the project links.` External links open in a new tab; append the visually hidden text `a11y.externalLink`. Use `rel="noopener noreferrer"`. The string has no leading space on purpose. Leo's code must add the separating space (for example a `" "` text node before the hidden span), so the name reads "guide (opens in a new tab)" and not "guide(opens...". This is a code fix, not a copy change.
 
 ### OpenCV
 | Link text | URL | One-line description |
@@ -390,7 +395,7 @@ Page title: **Resources**. `<title>`: Resources · From Pixels to Vision. Lead: 
 | Link text | URL | One-line description |
 |---|---|---|
 | Source code on GitHub | https://github.com/olgasherman/from-pixels-to-vision | The code for this lab. |
-| Professor's guide | https://cvfinal-doc-scanner.netlify.app/guide/ | The course project guide. |
+| Professor's guide | https://cvfinal-doc-scanner.netlify.app/guide/ | (none: link text only, no description) |
 
 Note for Leo: the Human Interface Guidelines link text avoids the "Apple" name in the UI (project rule from the `apple-hig-interaction` skill). The URL itself is given by the user and kept as is.
 
