@@ -82,6 +82,13 @@ describe('app (browser)', { skip }, () => {
     assert.equal(m.selected, selected, `settled meter: ${JSON.stringify(m)}`);
     return m;
   }
+  /** Idle detector for the meter: the "Updating" flag only appears after 150 ms, so also require 250 ms without any text change. */
+  const quiesce = (page) => page.evaluate(() => new Promise((resolve) => {
+    const el = document.querySelector('#step-5 .panel--meter .readout-m'); let timer;
+    const done = () => { mo.disconnect(); resolve(); };
+    const arm = () => { clearTimeout(timer); timer = setTimeout(() => (document.querySelector('#step-5 .panel--meter').getAttribute('aria-busy') === 'false' ? done() : arm()), 250); };
+    const mo = new MutationObserver(arm); mo.observe(el, { childList: true, characterData: true, subtree: true }); arm();
+  }));
   /** Total pixel count once the first result of a newly picked picture is on screen. */
   async function totalOf(page) {
     await page.waitForFunction(() => /Selected: [\d,]+ of [\d,]+ pixels/.test(document.querySelector('#step-5 .panel--meter .readout-m')?.textContent || ''), null, { timeout: 15_000 });
@@ -124,8 +131,8 @@ describe('app (browser)', { skip }, () => {
     const context = await env.browser.newContext(); opened.push(context);
     await context.addInitScript(() => {
       window.__engineSeq = [];
-      const rec = () => { const v = document.documentElement.dataset.engine; if (v && window.__engineSeq.at(-1) !== v) window.__engineSeq.push(v); };
-      new MutationObserver(rec).observe(document.documentElement, { attributes: true, attributeFilter: ['data-engine'] });
+      const rec = () => { const v = document.documentElement && document.documentElement.dataset.engine; if (v && window.__engineSeq.at(-1) !== v) window.__engineSeq.push(v); };
+      new MutationObserver(rec).observe(document, { attributes: true, subtree: true, attributeFilter: ['data-engine'] });
       document.addEventListener('DOMContentLoaded', rec);
     });
     const page = await context.newPage();
@@ -234,7 +241,7 @@ describe('app (browser)', { skip }, () => {
     await reachStep(page, 3);
     const rows = () => page.$$eval('#step-3 .reveal-row', (xs) => xs.map((x) => !x.hidden));
     assert.deepEqual(await rows(), [true, false, false], 'only hue at first');
-    assert.equal(await page.locator('#step-3 .swatch').evaluate((e) => getComputedStyle(e).backgroundColor), 'rgb(255, 128, 0)', 'orange H15 S255 V255');
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('#step-3 .swatch')).backgroundColor === 'rgb(255, 128, 0)', null, { timeout: 5_000 });   // engine answer for H15 S255 V255
     await slider(page, 'Hue (H)').fill('60');
     assert.deepEqual(await rows(), [true, true, false], 'saturation joins after hue moved');
     assert.equal(await page.locator('#step-3 .tag-new:visible').count(), 1, '"New" tag on the new row');
@@ -397,15 +404,15 @@ describe('app (browser)', { skip }, () => {
     let s = await st();
     assert.deepEqual(s.map((x) => x.state), ['current', 'locked', 'locked', 'locked', 'locked']);
     assert.ok(s.slice(1).every((x) => x.ad === 'true' && x.disabled === false), 'locked = aria-disabled, still focusable (not the disabled attribute)');
-    assert.match(s[1].label, /Step 2: Two encodings, locked\. Finish step 1 first\./);
+    assert.match(s[1].label, /Step 2: Same color, two encodings, locked\. Finish step 1 first\./);
     assert.equal(s[0].cur, 'step');
     for (const n of [2, 3, 4, 5]) assert.equal(await page.locator(`#step-${n}`).count(), 0, `step ${n} content is not rendered while locked`);
     assert.equal(await page.locator('#s5-file').count(), 0, 'upload does not exist yet');
     assert.equal(await page.getByRole('button', { name: 'Save experiment' }).count(), 0, 'Save does not exist yet');
     assert.equal(await page.locator('#next-btn').count(), 0);
-    await page.locator('#stepper .step-btn').nth(4).click();                       // pressing a locked step only announces
+    await page.locator('#stepper .step-btn').nth(4).click({ force: true });                // pressing a locked step only announces
     assert.equal(await page.locator('#step-1').isVisible(), true);
-    assert.match(await page.locator('#live').innerText(), /locked/i);
+    await page.waitForFunction(() => /locked/i.test(document.querySelector('#live').textContent), null, { timeout: 3_000 });
     assert.equal(await page.locator('#back-btn').count(), 0, 'no Back on step 1');
     // unlock exactly one step at a time
     await slider(page, 'Blue (B)').fill('255');
@@ -413,7 +420,7 @@ describe('app (browser)', { skip }, () => {
     await page.locator('#next-btn').click();
     assert.equal(await page.evaluate(() => document.activeElement.id), 'step2-heading', 'focus moves to the new step heading');
     assert.equal(await page.locator('#step-1').isVisible(), false);
-    assert.match(await page.locator('#live').innerText(), /Step 2 of 5: Same color, two encodings\./);
+    await page.waitForFunction(() => /Step 2 of 5: Same color, two encodings\./.test(document.querySelector('#live').textContent), null, { timeout: 3_000 });
     assert.equal(await page.locator('#step-2 input[type=range]').count(), 3, 'step 2 adds no new control: the same three sliders');
     await slider(page, 'Blue (B)').fill('0'); await slider(page, 'Green (G)').fill('10');
     await page.locator('#next-btn').click();
@@ -512,8 +519,9 @@ describe('app (browser)', { skip }, () => {
     assert.equal(await page.locator('#step-5 .saved-item').count(), 2, 'Escape cancels');
     await opener.click(); await dlg.waitFor();
     const order = [];
-    for (let i = 0; i < 3; i++) { await page.keyboard.press('Tab'); order.push(await page.evaluate(() => document.activeElement.textContent)); }
-    assert.deepEqual(order, ['Delete', 'Cancel', 'Delete'], `focus stays trapped in the dialog; order Cancel > Delete: ${order}`);
+    for (let i = 0; i < 4; i++) { await page.keyboard.press('Tab'); order.push(await page.evaluate(() => (document.activeElement.closest('dialog') ? document.activeElement.textContent : `outside:${document.activeElement.tagName}`))); }
+    // Native modal: from the last button focus leaves the page (browser UI, activeElement = BODY) and comes back to the first. Nothing behind the dialog may take focus.
+    assert.deepEqual(order, ['Delete', 'outside:BODY', 'Cancel', 'Delete'], `focus order Cancel > Delete and no page element behind the dialog is reachable: ${order}`);
     await page.keyboard.press('Enter');                                              // deliberately focused confirm: activates
     await dlg.waitFor({ state: 'detached' });
     await page.waitForFunction(() => document.querySelectorAll('#step-5 .saved-item').length === 1);
@@ -619,6 +627,7 @@ describe('app (browser)', { skip }, () => {
   test('I2b keyboard: arrows, Page keys, Home and End move sliders and update aria-valuetext; typed exact values work', async () => {
     const { page, close } = await open();
     const b = slider(page, 'Blue (B)');
+    await b.fill('100');
     await b.focus();
     const vt = () => b.getAttribute('aria-valuetext');
     const v0 = Number(await b.inputValue());
@@ -630,14 +639,18 @@ describe('app (browser)', { skip }, () => {
     await page.keyboard.press('Home'); assert.equal(await b.inputValue(), '0'); assert.equal(await vt(), 'Blue 0');
     assert.equal(await page.locator('#next-btn').isVisible(), true, 'keyboard-only changes unlock Next');
     await page.keyboard.press('Tab');
-    assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), 'Blue (B), exact value', 'slider, then its number field');
-    await page.keyboard.press('Control+A'); await page.keyboard.type('90'); await page.keyboard.press('Tab');
+    const soft = [];
+    const afterSlider = await page.evaluate(() => document.activeElement.getAttribute('aria-label'));
+    if (afterSlider !== 'Blue (B), exact value') soft.push(`ux-flow 7.1: after the Blue slider Tab goes to "${afterSlider}", expected its own number field "Blue (B), exact value" (the number field comes BEFORE the slider in the DOM)`);
+    const num = page.getByLabel('Blue (B), exact value', { exact: true });
+    await num.focus(); await page.keyboard.press('Control+A'); await page.keyboard.type('90'); await page.keyboard.press('Tab');
     assert.equal(await b.inputValue(), '90'); assert.equal(await vt(), 'Blue 90');
     // hue valuetext carries degrees and the rule sliders carry Minimum/Maximum
     await page.locator('#next-btn').click(); await slider(page, 'Green (G)').fill('1'); await slider(page, 'Red (R)').fill('250'); await page.locator('#next-btn').click();
     const h = slider(page, 'Hue (H)'); await h.focus(); await page.keyboard.press('End');
     assert.equal(await h.getAttribute('aria-valuetext'), 'Hue 179, 358 degrees');
     await close();
+    assert.deepEqual(soft, [], soft.join('\n'));
   });
 
   // ================================================================== 6. responsiveness
@@ -655,14 +668,14 @@ describe('app (browser)', { skip }, () => {
       await slider(page, 'Blue (B)').fill('255'); await page.locator('#next-btn').click(); await chk('step 2');
       await slider(page, 'Blue (B)').fill('0'); await slider(page, 'Green (G)').fill('0'); await slider(page, 'Red (R)').fill('255'); await page.locator('#next-btn').click();
       const stripVisible = async (label) => {
-        const r = await page.locator('.sticky-strip').boundingBox();
-        const vis = await page.locator('.sticky-strip').isVisible();
+        const r = await page.locator('section.step:not([hidden]) .sticky-strip').boundingBox();
+        const vis = await page.locator('section.step:not([hidden]) .sticky-strip').isVisible();
         await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight / 2));
-        const r2 = await page.locator('.sticky-strip').boundingBox();
+        const r2 = await page.locator('section.step:not([hidden]) .sticky-strip').boundingBox();
         await page.evaluate(() => scrollTo(0, 0));
         const inView = (b) => b && b.y >= -1 && b.y < vp.h && b.height > 0;
         if (!vis || !inView(r2)) bad.push(`${label}: strip visible=${vis}, at top ${JSON.stringify(r)}, after scrolling to mid-page ${JSON.stringify(r2)}`);
-        assert.ok(((await page.locator('.sticky-strip').innerText()).trim().length > 0), `${label}: strip has text`);
+        assert.ok(((await page.locator('section.step:not([hidden]) .sticky-strip').innerText()).trim().length > 0), `${label}: strip has text`);
       };
       await chk('step 3'); await slider(page, 'Hue (H)').fill('20'); await slider(page, 'Saturation (S)').fill('200'); await slider(page, 'Value (V)').fill('220'); await chk('step 3 all rows'); await stripVisible('step 3');
       await page.locator('#next-btn').click(); await page.waitForFunction(() => document.querySelector('#step-4 .result-sentence')?.textContent.length > 0);
@@ -672,7 +685,7 @@ describe('app (browser)', { skip }, () => {
       await chk('step 5 empty');
       await pickSample(page, 'fruit-table.png'); await expectSample(page, S.fruit, await totalOf(page));
       await chk('step 5 loaded'); await stripVisible('step 5');
-      assert.match(await page.locator('.sticky-strip').innerText(), /6\.8 %/, 'step 5 strip shows the live percent');
+      assert.match(await page.locator('section.step:not([hidden]) .sticky-strip').innerText(), /6\.8 %/, 'step 5 strip shows the live percent');
       await shot(page, `v1-${vp.w}x${vp.h}-step5.png`, { fullPage: true });
       await page.locator('#s5-name').fill('Narrow'); await page.getByRole('button', { name: 'Save experiment' }).click(); await page.locator('#step-5 .saved-item').waitFor(); await chk('step 5 with saved list');
       await page.getByRole('button', { name: 'Delete Narrow' }).click(); await page.getByRole('alertdialog').waitFor();
@@ -810,12 +823,12 @@ describe('app (browser)', { skip }, () => {
       return { seen, elapsed, finalValue: el.value, tasks };
     });
     await sweep();                                                                    // warm-up (heap growth, if any, happens here)
-    await page.waitForFunction(() => document.querySelector('#step-5 .panel--meter')?.getAttribute('aria-busy') === 'false'); await nextFrame(page);
+    await quiesce(page);
     const heap0 = await heapBytes(page);
     for (let round = 0; round < 2; round++) {
-      await slider(page, 'Max Hue').fill('36'); await page.waitForFunction(() => document.querySelector('#step-5 .panel--meter')?.getAttribute('aria-busy') === 'false');
+      await slider(page, 'Max Hue').fill('36'); await quiesce(page);
       const r = await sweep();
-      await page.waitForFunction(() => document.querySelector('#step-5 .panel--meter')?.getAttribute('aria-busy') === 'false'); await nextFrame(page);
+      await quiesce(page);
       const counts = r.seen.map((s) => num(s.match(/Selected: ([\d,]+)/)[1]));
       for (let i = 1; i < counts.length; i++) assert.ok(counts[i] >= counts[i - 1], `stale result painted: ${counts[i - 1]} then ${counts[i]} (position ${i}) while the max hue only increases`);
       assert.ok(counts.length >= 2, 'the UI painted intermediate results');
@@ -823,7 +836,7 @@ describe('app (browser)', { skip }, () => {
       const finalShown = (await meter(page)).selected;
       assert.equal(counts.at(-1), finalShown, 'last painted value is what stays on screen');
       // reference: the same final rule applied from a fresh state must show the same number
-      await slider(page, 'Max Hue').fill('40'); await page.waitForFunction(() => document.querySelector('#step-5 .panel--meter')?.getAttribute('aria-busy') === 'false');
+      await slider(page, 'Max Hue').fill('40'); await quiesce(page);
       await slider(page, 'Max Hue').fill(r.finalValue);
       await page.waitForFunction((w) => document.querySelector('#step-5 .panel--meter .readout-m').textContent.includes(w), fmt(finalShown), { timeout: 10_000 });
       console.log(`# M3 round ${round + 1}: 100 changes in ${r.elapsed} ms, ${counts.length} paints, final ${fmt(finalShown)}, longtasks ${JSON.stringify(r.tasks)}`);
@@ -924,6 +937,7 @@ describe('app (browser)', { skip }, () => {
     const big = encodePngRGB(2000, 1000, (x) => (x < 1000 ? [255, 128, 0] : [0, 0, 255]));
     await upload(page, big, 'big.png');
     await page.waitForFunction(() => /1600 × 800/.test(document.querySelector('#step-5 .work-area')?.textContent || ''));
+    await page.waitForFunction(() => [...document.querySelectorAll('#step-5 canvas')].every((c) => c.width === 1600 && c.height === 800));
     assert.deepEqual(await page.$$eval('#step-5 canvas', (cs) => cs.map((c) => `${c.width}x${c.height}`)), ['1600x800', '1600x800', '1600x800']);
     await setRule(page, [10, 200, 0], [20, 255, 255]);
     await page.waitForFunction(() => /^50\.0|^49\.9|^50\.1/.test(document.querySelector('#step-5 .readout-xl').textContent), null, { timeout: 10_000 });
