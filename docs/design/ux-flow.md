@@ -192,8 +192,8 @@ Each step lists: layout order (top to bottom on a narrow screen; the same order 
 3. When no picture is loaded: `step5.empty` and the **Saved experiments** section (collapsed region, always reachable). Nothing else.
 4. Once loaded, in this order:
    a. **Rule** (the six fields from step 4, hue always visible this time, S and V visible), with the `tip.wrap` tip.
-   b. **Three picture panels:** **Original**, **Mask** (black and white), **Isolated colors** (selected pixels keep their color; the rest show a checkerboard). On wide screens they sit in one row, on narrow screens stacked. Each panel has a one-line caption (`step5.caption.*`) and a text alternative that updates with the result.
-   c. **Selected count and percent:** "Selected: 123,456 of 1,920,000 pixels", "6.4 % of the picture", plus a horizontal bar (number plus bar, never bar alone).
+   b. **Selected count and percent** (the coverage meter, V-19): "Selected: 123,456 of 1,920,000 pixels", "6.4 % of the picture", plus a horizontal bar (number plus bar, never bar alone). At tablet and desktop widths it is Sable's compact one-row layout, directly under the rule card, so the student sees the number change right beside the slider they are moving (cause next to effect). Below 37.5 rem it uses the default stacked layout (see visual-system §7.8 and the live strip fallback). Order confirmed: 🧮 in the earlier order (rule, images, meter) the meter lands near 900 px at 1366 × 768, below the fold; the meter is the "aha" of step 5, so it must stay visible.
+   c. **Three picture panels:** **Original**, **Mask** (black and white), **Isolated colors** (selected pixels keep their color; the rest show a checkerboard). On wide screens they sit in one row, on narrow screens stacked. Each panel has a one-line caption (`step5.caption.*`) and a text alternative that updates with the result.
    d. **Save group:** name field, **Save experiment** button, note `save.where`.
    e. **Saved experiments** list (section 6).
 

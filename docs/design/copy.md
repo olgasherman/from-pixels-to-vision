@@ -33,6 +33,7 @@ Owner: Wren (`ux-designer-apple-hig`). Accuracy reviewer: Iris (`opencv-js-exper
 | `stepper.locked.aria` | Step {n}: {title}, locked. Finish step {prev} first. |
 | `stepper.done.aria` | Step {n}: {title}, done |
 | `stepper.current.aria` | Step {n}: {title}, current |
+| `stepper.currentDone.aria` | Step {n}: {title}, current, done |
 | `stepper.available.aria` | Step {n}: {title}, unlocked |
 | `stepper.narrow` | Step {n} of 5: {title} |
 | `step.done.label` | Step done |
