@@ -81,3 +81,29 @@ Open assumptions:
 - ⚠️ After W1, the E5 prediction feedback must not spoil the discovery (copy already says "Move the hue slider to see it"). Quinn to check it still reads right in the new position.
 
 Next: Leo fixes W1 to W8 and W10 and re-shoots stages 3, 4 and 5 at 1366x768 (state on arrival, not after completion). Sable does W9, W11 and the scroll cue. Quinn adds tests: the E5 check precedes the steps in DOM order, and the stage 4 strip is visible at 1366. Then Wren re-walks stages 3 to 5 and the intro.
+
+## Re-walk after fixes (commit 0042f4d, 2026-12-10)
+
+Evidence: 🔎 Leo's screenshots in `scratchpad/leo-v2-fix/` (`d-s1`, `d-s3`, `d-s3-e5`, `d-s4`, `d-s5`, `m-s4`, `m-s5`) and a source read of `app.js`, `guide.js`, `step2.js`, `step5.js`. Screenshots show arrival state at 1366x768. Not run: keyboard, screen reader, `d-s2`, mobile stages 1 to 3.
+
+| ID | Status | Evidence |
+|---|---|---|
+| W1 predict before steps | **Resolved** | `d-s3-e5` and `d-s4`: the Check block sits under Load starting values, above the numbered steps. `step5.check.1` is `after: true`, as specified. |
+| W2 guide hides steps | **Resolved** | On arrival the active experiment is at the top of the column (`scrollToActive`, `behavior: 'auto'`, focus not moved). `d-s3-e5` shows a bottom fade where the column continues. Understand no longer pushes the steps off screen. ⚠️ Quinn to measure at 200 % zoom. |
+| W3 stage 4 Result out of sight | **Resolved** | `d-s4`: pinned strip "255 · Selected" under the step bar. `app.js:183` sets `has-wide-strip` for stages 4 and 5. |
+| W4 unlock line scrolls away | **Resolved** | `d-s1`, `d-s3`, `d-s4`, `d-s5`: "To unlock step N: …" is pinned above the column. |
+| W5 stage 4 purpose first | **Resolved** | `d-s4` and `m-s4`: the page lead is "Can you teach a computer to recognize an orange pixel?…". ⚠️ `step4.lead` now under Understand, More: not visible in any shot. |
+| W6 stage 3 unlock text | **Resolved** | `d-s3`: "To unlock step 4: finish one experiment." |
+| W7 visible Fixed hint | **Resolved** | `d-s1`, `d-s3`, `d-s4`, `d-s5`: "Controls marked Fixed stay put… Change them in free exploration" under the reset caption. |
+| W8 stage 5 Free unlock text | **Resolved (source)** | `guide.js:359` and `app.js:128` pick `unlock.last.free` when the mode is free. No Free-mode shot in this set. |
+| W9 stage 5 chips | **Resolved** | `d-s5`: "Fixed: 0" is one line, "Change this" has its own row, units sit by the number field. |
+| W10 "%" wrap | **Resolved** | `d-s3`: "= 100 %" stays on one line. |
+
+Judgments
+- **Goal one scroll above on arrival: accept.** The student's first view is heading, page lead, the pinned unlock line, then the experiment with its steps. That is what F2 asks for. The cost is that the Goal sentence is out of view. For stage 4 the purpose is the page lead. For stage 3 I moved the purpose into `step3.lead` and put `step3.goal` back to its short form. Stages 2 and 5 keep their purpose only in the Goal block (⚠️ optional: carry it in the lead if the live walkthrough shows students skip it).
+- **Stage 2 fixed hint: keep it off.** No control there is marked "Fixed", so "Controls marked Fixed stay put" would be wrong. The "Set by the examples" tag already explains the locked sliders. A stage-2-specific hint with a Free exploration link is optional later.
+- **Prediction feedback.** Checked all feedback that now comes before a step. It confirmed the prediction and then gave the "why", which the Discovery owns. Rewritten to confirm and send the student to test (keys in the handoff). Stage 5 `check.1` (coverage) and `step5.check.3.fb.b` stay: the first is asked after observing, the second only corrects and does not give the discovery.
+- **S-16:** drop the count for a one-experiment stage (new `guide.exp.count.one`, shown as "Experiment: Four versions of red"). Shorten the reset caption (`guide.exp.reset.hint`). Name the guide region "Instructions" (`guide.region.label`). Free mode: drop the banner sentences that repeat the mode help (`guide.free.banner`). Owner Leo for the three code changes.
+
+New low item
+- **W14 (Low, Leo):** `d-s4`: the "Change only" chip holds a whole sentence ("Nothing needs to change. Min and max hue are on if you want to try.") in the inverse chip, and "Saturation and value limits (0–255)" wraps. Render sentence-length `change` text as plain text under the label instead of a chip.

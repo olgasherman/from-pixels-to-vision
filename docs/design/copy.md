@@ -2,6 +2,8 @@
 
 Owner: Wren (`ux-designer-apple-hig`). Accuracy reviewer: Iris (`opencv-js-expert`). Flow and states: [`ux-flow.md`](ux-flow.md). Numbers: [`../reviews/iris-v2-numbers.md`](../reviews/iris-v2-numbers.md) (🔎 run).
 
+> **2026-12-10, second pass (Wren, after Leo's fixes 0042f4d).** Prediction feedback no longer gives the explanation away, because the prediction now comes before the steps. The "why" lives only in the Discovery. Changed keys: `step1.check.1.fb.c`, `step2.check.1.fb.a`, `step3.check.1.fb.a`, `.fb.b`, `.fb.c`, `step4.check.1.fb.a`, `.fb.b`, `step4.check.2.fb.a`, `.fb.b`, `step5.check.2.fb.a`, `.fb.b`, `step5.check.3.fb.a`. S-16 answered: `guide.exp.reset.hint` (shorter), `guide.free.banner` (drops the sentences that repeat the mode help). `step3.goal` is back to its original wording and the purpose moved into `step3.lead`, because the Goal block is scrolled out of view on arrival. New keys: `guide.exp.count.one` (use "Experiment: {title}" when a stage has one experiment), `guide.region.label` (accessible name of the guide column, replaces the stage heading). Leo: run `tools/sync-copy.mjs`.
+
 ## How to read this file
 - Every user-facing string has a **key**. Leo copies strings exactly. `{braces}` are placeholders filled by code. `tools/sync-copy.mjs` reads only table rows of the form `| \`key\` | string |` on one line. Do not break a row across lines. Do not use the pipe character inside a string.
 - Voice: friendly, second person, short sentences, concrete. HIG *Writing*: use familiar words; define a term at first use. Feedback is supportive: "Correct." and "Not quite." Never "wrong", "incorrect" or "failed" about the student.
@@ -138,7 +140,7 @@ Note for Leo (label in name): in every `stepper.*.aria` string and in `stepper.n
 | `guide.mode.free.help` | Every control is on. No instructions. |
 | `guide.mode.announce.guided` | Guided experiments. One control changes at a time. |
 | `guide.mode.announce.free` | Free exploration. All controls for this step are on. |
-| `guide.free.banner` | Free exploration. All controls are on. Switch back to guided experiments any time. |
+| `guide.free.banner` | Switch back to guided experiments any time. |
 | `guide.exp.list` | Experiments |
 | `guide.exp.count` | Experiment {n} of {total} |
 | `guide.exp.state.todo` | Not started |
@@ -152,7 +154,9 @@ Note for Leo (label in name): in every `stepper.*.aria` string and in `stepper.n
 | `guide.exp.loaded` | Experiment {n} loaded. {values}. {change} |
 | `guide.exp.changeOnly` | Only {name} can change. |
 | `guide.exp.reset` | Reset this experiment |
-| `guide.exp.reset.hint` | Puts this experiment's controls back at their starting values. Saved experiments are not affected. |
+| `guide.exp.reset.hint` | Back to the starting values. Saved experiments are not affected. |
+| `guide.exp.count.one` | Experiment |
+| `guide.region.label` | Instructions |
 | `guide.exp.reset.done` | This experiment is back at its starting values. |
 | `guide.free.reset` | Reset these controls |
 | `guide.free.reset.done` | The controls are back at the step's starting values. |
@@ -198,7 +202,7 @@ Note for Leo (label in name): in every `stepper.*.aria` string and in `stepper.n
 | `step1.check.1.c` | Red |
 | `step1.check.1.fb.a` | Not quite. Blue is the first number in BGR, and the first number here is 0. Look at which position holds the 255. |
 | `step1.check.1.fb.b` | Not quite. Green is the middle number, and the middle number here is 0. Look at which position holds the 255. |
-| `step1.check.1.fb.c` | Correct. The last number is red, so (0, 0, 255) means no blue, no green and full red. In RGB order the same color is (255, 0, 0). |
+| `step1.check.1.fb.c` | Correct, that is your prediction. Now test it: the experiments below let you build the color yourself. |
 | `step1.e1.title` | Pure blue |
 | `step1.e1.start` | B 0, G 0, R 0 (black) |
 | `step1.e1.fixed` | G and R, both 0 |
@@ -255,7 +259,7 @@ Note for Leo (label in name): in every `stepper.*.aria` string and in `stepper.n
 | `step2.check.1.a` | Hue (H) |
 | `step2.check.1.b` | Saturation (S) |
 | `step2.check.1.c` | Value (V) |
-| `step2.check.1.fb.a` | Correct. All four are reds, so hue stays at 0 while saturation and value change. |
+| `step2.check.1.fb.a` | Correct, that is your prediction. Now test it: press each example and watch the HSV numbers. |
 | `step2.check.1.fb.b` | Not quite. Saturation is how strong the color is, and pink is a weaker red than pure red. Try the examples and see which number does not move. |
 | `step2.check.1.fb.c` | Not quite. Value is how bright the color is, and dark red is darker than pure red. Try the examples and see which number does not move. |
 | `step2.e1.title` | Four versions of red |
@@ -274,8 +278,8 @@ Note for Leo (label in name): in every `stepper.*.aria` string and in `stepper.n
 | Key | String |
 |---|---|
 | `step3.heading` | Hue, saturation, value |
-| `step3.goal` | Learn what hue, saturation and value each do on their own, so that in step 4 you can write a rule with them. |
-| `step3.lead` | Build a color from H, S and V. In each experiment, one slider can move. The others stay fixed. |
+| `step3.goal` | Understand what hue, saturation and value each do on their own. |
+| `step3.lead` | In step 4 you will write a rule with H, S and V, so first learn what each one does. In each experiment, one slider can move. The others stay fixed. |
 | `step3.understand.h` | Hue is the color family: red, yellow, green, blue and so on around a circle. |
 | `step3.understand.s` | Saturation is how far the color is from neutral gray, compared with its value. 0 means no color at all. |
 | `step3.understand.v` | Value is the largest of the three RGB numbers. It relates to brightness. 0 is black. |
@@ -333,9 +337,9 @@ Note for Leo (label in name): in every `stepper.*.aria` string and in `stepper.n
 | `step3.check.1.a` | It cycles through colors |
 | `step3.check.1.b` | It stays gray |
 | `step3.check.1.c` | It turns black |
-| `step3.check.1.fb.a` | Not quite. Hue picks the color family only when there is some color left. Move the hue slider and see. |
-| `step3.check.1.fb.b` | Correct. With saturation 0 there is no color for hue to choose, so the pixel stays gray. Move the hue slider to see it for yourself. |
-| `step3.check.1.fb.c` | Not quite. Black comes from value 0, and the value here is 128. Move the hue slider and see. |
+| `step3.check.1.fb.a` | Not quite. Think about what saturation 0 means for this pixel. Then test it: move only the hue slider and watch the swatch. |
+| `step3.check.1.fb.b` | Correct, that is your prediction. Now test it: move only the hue slider across its whole range and watch the swatch. |
+| `step3.check.1.fb.c` | Not quite. Black comes from value 0, and the value here is 128. Test it: move only the hue slider and watch the swatch. |
 
 Slider ends: hue `0` and `179`; saturation and value `0` and `255`.
 
@@ -398,8 +402,8 @@ Slider ends: hue `0` and `179`; saturation and value `0` and `255`.
 | `step4.check.1.q` | The orange pixel has hue 15. The rule is hue 0–30. Does the pixel pass? |
 | `step4.check.1.a` | Yes, it is selected (255) |
 | `step4.check.1.b` | No, it is not selected (0) |
-| `step4.check.1.fb.a` | Correct. 15 is between 0 and 30, and the min and max count as inside, so the pixel passes. |
-| `step4.check.1.fb.b` | Not quite. 15 is between 0 and 30, and the min and max count as inside. Look at the hue check in the Result panel. |
+| `step4.check.1.fb.a` | Correct. Confirm it in the Result panel: read the hue check. |
+| `step4.check.1.fb.b` | Not quite. Remember that the min and max count as inside. Read the hue check in the Result panel to see what happens. |
 | `step4.e2.title` | Raise the minimum hue |
 | `step4.e2.start` | Hue 0–30, saturation 0–255, value 0–255 |
 | `step4.e2.fixed` | Max hue 30, saturation, value |
@@ -425,8 +429,8 @@ Slider ends: hue `0` and `179`; saturation and value `0` and `255`.
 | `step4.check.2.q` | The hue is still right. If you lower the max value to 200, what happens? |
 | `step4.check.2.a` | It is still selected |
 | `step4.check.2.b` | It is not selected |
-| `step4.check.2.fb.a` | Not quite. The hue check still passes, but the rule now also has a value limit. The pixel's value is 255. Try it and read the value check. |
-| `step4.check.2.fb.b` | Correct. The pixel's value is 255, above the new maximum of 200, so the value check fails. |
+| `step4.check.2.fb.a` | Not quite. Every check must pass, and the rule would now have a value limit as well. Test it: lower the max value to 200 and read the value check. |
+| `step4.check.2.fb.b` | Correct, that is your prediction. Now test it: lower the max value to 200 and read the Result panel. |
 | `step4.end` | We have taught the computer to make a decision about one pixel. What happens when we apply the same rule to every pixel in a photograph? |
 
 Sentence case: `{channel}` in `step4.rule.min` and `step4.rule.max` must be lowercase, so the labels read "Min hue" and "Max saturation". Leo: lowercase the channel name before filling the string.
@@ -513,8 +517,8 @@ Shared rule notes (steps 4 and 5):
 | `step5.check.2.q` | Some speckle on the wall and plate is selected. Which limit do you think removes it? |
 | `step5.check.2.a` | Min saturation |
 | `step5.check.2.b` | Min value |
-| `step5.check.2.fb.a` | Correct. Those pixels are almost gray, so their saturation is close to 0. Raising min saturation removes them. |
-| `step5.check.2.fb.b` | Not quite. The wall is bright, so its value is high and min value would not remove it. Think about what is special about gray. |
+| `step5.check.2.fb.a` | Correct, that is your prediction. Now test it: raise only min saturation and watch the speckle. |
+| `step5.check.2.fb.b` | Not quite. Test your guess: raise only min saturation and watch the speckle. Experiment 3 tests min value. |
 | `step5.e3.title` | Raise the minimum value |
 | `step5.e3.start` | H {hmin}–{hmax}, S 0–255, V 0–255 |
 | `step5.e3.fixed` | Hue range, saturation, max value |
@@ -526,7 +530,7 @@ Shared rule notes (steps 4 and 5):
 | `step5.check.3.q` | Which areas will disappear when you raise min value? |
 | `step5.check.3.a` | Darker areas |
 | `step5.check.3.b` | Brighter areas |
-| `step5.check.3.fb.a` | Correct. Value is brightness, so raising the minimum removes the darker pixels first. |
+| `step5.check.3.fb.a` | Correct, that is your prediction. Now test it: raise only min value and watch which parts turn black. |
 | `step5.check.3.fb.b` | Not quite. Raising the minimum removes pixels below it, and those are the dark ones. |
 | `step5.conclusion` | You have built a classical computer-vision pipeline for color: convert the pixels to HSV, apply rules made of numbers, make a mask, and count. There was no object recognition and no AI model. Only your rules. |
 
