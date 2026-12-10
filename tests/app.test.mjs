@@ -14,7 +14,6 @@ const SHOTS = process.env.QA_SHOTS ?? '/tmp/claude-0/s/787359972862/scratchpad/q
 fs.mkdirSync(SHOTS, { recursive: true });
 const REF = JSON.parse(fs.readFileSync(path.join(REPO_ROOT, 'tests/fixtures/hsv-reference.json'), 'utf8'));
 const bandsPng = encodePngRGB(BANDS.W, BANDS.H, BANDS.pixelAt);                 // 200x100: 25% green, 40% orange, 35% white
-const fmt = (n) => n.toLocaleString('en-US');
 // Built-in sample coverage at their starting rules. UPDATE HERE ONLY when Leo regenerates the samples.
 // 'current' = commit c108de8 (OBSOLETE, kept for history; the shipped samples are after-review, so after-review is the default). 'after-review' = Iris's review (Autumn garden new yellow palette, Fruit table H 45-75 S 100-255 V 40-255).
 // Default set is after-review (Autumn pinned at 181,583 observed 2026-12-09). sel: null means "only the percent is pinned" (count not yet known).
@@ -48,7 +47,7 @@ describe('app (browser)', { skip, timeout: TEST_TIMEOUT }, () => {
 
   // ================================================================== 1. engine, console, network
   test('E1 html[data-engine] goes from loading to ready', async () => {
-    const context = await env.browser.newContext(); opened.push(context);
+    const context = await env.browser.newContext(); opened.push(context); context.setDefaultTimeout(10_000);
     await context.addInitScript(() => {
       window.__engineSeq = [];
       const rec = () => { const v = document.documentElement && document.documentElement.dataset.engine; if (v && window.__engineSeq.at(-1) !== v) window.__engineSeq.push(v); };
@@ -204,7 +203,7 @@ describe('app (browser)', { skip, timeout: TEST_TIMEOUT }, () => {
   });
 
   test('N7e step 3: while the engine is still loading the swatch shows a placeholder, then the engine color', async (t) => {
-    const context = await env.browser.newContext({ viewport: { width: 1280, height: 800 } }); opened.push(context);
+    const context = await env.browser.newContext({ viewport: { width: 1280, height: 800 } }); opened.push(context); context.setDefaultTimeout(10_000);
     let release; const gate = new Promise((r) => { release = r; });
     await context.route('**/vendor/opencv-4.13.0.js', async (route) => { await gate; await route.continue(); });
     const page = await context.newPage();
@@ -738,7 +737,7 @@ describe('app (browser)', { skip, timeout: TEST_TIMEOUT }, () => {
         const L = (c) => 0.2126 * lin(c.r) + 0.7152 * lin(c.g) + 0.0722 * lin(c.b);
         const bgOf = (el) => { const layers = []; for (let e = el; e; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.backgroundImage !== 'none') return null; const c = parse(cs.backgroundColor); if (c && c.a > 0) { layers.push(c); if (c.a === 1) break; } } let base = { r: 255, g: 255, b: 255 }; if (!layers.length || layers.at(-1).a < 1) { base = parse(getComputedStyle(document.body).backgroundColor) || base; } for (const l of layers.reverse()) base = { r: l.r * l.a + base.r * (1 - l.a), g: l.g * l.a + base.g * (1 - l.a), b: l.b * l.a + base.b * (1 - l.a) }; return base; };
         const out = [];
-        for (const sel of ['.step-heading', '.lead', '.field-label', '.note', '.readout', '.prompt', '.btn-primary', '.btn-secondary', '.panel-title', '.site-nav a']) {
+        for (const sel of ['.step-heading', '.lead', '.field-label', '.note', '.readout', '.prompt', '.btn-primary', '.btn-secondary', '.panel-title', '.site-nav a', '.goal-text', '.lb__label', '.exp-title', '.choice-text', '.unlock-line', '.mode-help', '.exp-watch']) {
           const el = [...document.querySelectorAll(sel)].find((e) => e.getClientRects().length); if (!el) continue;
           const fg = parse(getComputedStyle(el).color); const bg = bgOf(el); if (!fg || !bg) continue;
           const [a, b] = [L(fg) + 0.05, L(bg) + 0.05]; out.push({ sel, ratio: Math.round((Math.max(a, b) / Math.min(a, b)) * 100) / 100 });
@@ -749,7 +748,8 @@ describe('app (browser)', { skip, timeout: TEST_TIMEOUT }, () => {
         await wide(page, `${p.name} ${label}`, bad);
         if (p.name !== 'forced-colors') for (const c of await contrast()) if (c.ratio < 4.5) bad.push(`${p.name} ${label}: contrast ${c.ratio}:1 for ${c.sel}`);
       };
-      await checkPage('step 1'); await shot(page, `t1-${p.name}-1-step1.png`);
+      await checkPage('step 1 guided'); await shot(page, `t1-${p.name}-1-step1.png`);
+      await setMode(page, 'free'); await page.getByRole('button', { name: 'Reset these controls', exact: true }).click();     // V2: guided starts black, the V1 orange is Free's start
       const sw = await page.locator('#step-1 .swatch').evaluate((e) => getComputedStyle(e).backgroundColor);
       if (sw !== 'rgb(255, 128, 0)') bad.push(`${p.name}: step 1 swatch painted ${sw}, expected the exact color rgb(255, 128, 0)`);
       await reachStep(page, 4);
@@ -757,7 +757,7 @@ describe('app (browser)', { skip, timeout: TEST_TIMEOUT }, () => {
       await checkPage('step 4'); await shot(page, `t1-${p.name}-2-step4.png`);
       const tile = await page.locator('#step-4 .tile-wrap.is-active .mask-tile').evaluate((e) => getComputedStyle(e).backgroundColor);
       if (tile !== 'rgb(255, 255, 255)') bad.push(`${p.name}: selected mask tile painted ${tile}, expected white`);
-      await slider(page, 'Max hue').fill('10'); await page.locator('#next-btn').click();
+      await reachStep(page, 5, FREE);
       await pickSample(page, 'autumn-garden.png'); await expectSample(page, S.autumn, await totalOf(page));
       await checkPage('step 5'); await shot(page, `t1-${p.name}-3-step5.png`, { fullPage: true });
       const canvasPaint = await page.evaluate(() => [...document.querySelectorAll('#step-5 canvas')].map((c) => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let nz = 0; for (let i = 0; i < d.length; i += 4 * 97) if (d[i] | d[i + 1] | d[i + 2]) nz++; return nz > 0; }));
@@ -955,13 +955,16 @@ describe('app (browser)', { skip, timeout: TEST_TIMEOUT }, () => {
   });
 
   test('U4 Retry / failure UI: if the engine file is missing the app shows the error strip, step 1 still works', async () => {
-    const context = await env.browser.newContext(); opened.push(context);
+    const context = await env.browser.newContext(); opened.push(context); context.setDefaultTimeout(10_000);
     await context.route('**/vendor/opencv-4.13.0.js', (route) => route.fulfill({ status: 404, body: 'Not found' }));
     const page = await context.newPage();
     await page.goto(env.server.url + '/');
     await page.waitForFunction(() => document.documentElement.dataset.engine === 'error', null, { timeout: 30_000 });
+    assert.equal(await page.locator('#intro-start').isVisible(), true, 'the introduction does not need the engine');
+    assert.equal(await page.locator('#engine-retry').count(), 0, 'no error strip on the introduction (the strip belongs to the lab)');
+    await startLab(page);
     await slider(page, 'Blue (B)').fill('255');
-    assert.equal(await page.locator('#next-btn').isVisible(), true, 'step 1 works without the engine');
+    assert.equal(await page.locator('#next-btn').getAttribute('aria-disabled'), null, 'step 1 works without the engine: the experiment still finishes and unlocks Next');
     await page.locator('#next-btn').click();
     await page.locator('#engine-retry').waitFor();
     assert.match(await page.locator('#engine-slot').innerText(), /The color engine couldn't start/);
@@ -1020,11 +1023,12 @@ describe('app (browser)', { skip, timeout: TEST_TIMEOUT }, () => {
   });
 
   test('m3 Retry keeps focus: Tab to Retry, press it while the engine is still failing; focus stays on Retry (not lost to body)', async () => {
-    const context = await env.browser.newContext(); opened.push(context);
+    const context = await env.browser.newContext(); opened.push(context); context.setDefaultTimeout(10_000);
     await context.route('**/vendor/opencv-4.13.0.js', (route) => route.fulfill({ status: 404, body: 'Not found' }));
     const page = await context.newPage();
     await page.goto(env.server.url + '/');
     await page.waitForFunction(() => document.documentElement.dataset.engine === 'error', null, { timeout: 30_000 });
+    await startLab(page);
     await page.locator('#engine-retry').focus();
     await page.keyboard.press('Enter');
     const duringBusy = await page.evaluate(() => document.activeElement?.id);
@@ -1093,6 +1097,7 @@ describe('app (browser)', { skip, timeout: TEST_TIMEOUT }, () => {
     await cdp.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-transparency', value: 'reduce' }, { name: 'prefers-color-scheme', value: 'dark' }] });
     assert.equal(await page.evaluate(() => matchMedia('(prefers-reduced-transparency: reduce)').matches), true, 'reduced-transparency emulation active (CDP)');
     await page.waitForFunction(() => document.documentElement.dataset.engine === 'ready', null, { timeout: 30_000 });
+    await startLab(page);
     await reachStep(page, 3);
     await page.evaluate(() => scrollTo(0, 300));
     const r = await page.evaluate(() => {
