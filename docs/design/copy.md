@@ -86,12 +86,13 @@ Note for Leo (label in name): in every `stepper.*.aria` string and in `stepper.n
 | `intro.title` | Same color. Different numerical descriptions. Different purposes. |
 | `intro.kicker` | From pixels to vision |
 | `intro.lead` | A computer doesn't see color the way you do. It sees numbers. In this lab you change those numbers, predict what happens, and then teach the computer to pick out a color in a photo. |
-| `intro.illustration.alt` | Illustration. A grid of colored pixels. Next to it, the numbers hue 15, saturation 255 and value 255 for one orange pixel. Then a black-and-white mask grid of the same size, where white marks the orange pixels. Last, an eye with a green iris. |
+| `intro.illustration.alt` | Illustration. A grid of colored pixels. Next to it, the numbers hue 15, saturation 255 and value 255 for one orange pixel. Then a black-and-white mask grid of the same size, where white marks the seven orange pixels. The rule is hue 10 to 20, saturation 100 to 255, value 100 to 255. Last, an eye with a green iris. |
 | `intro.ill.pixels` | Colored pixels |
 | `intro.ill.numbers` | HSV numbers |
 | `intro.ill.mask` | Mask |
 | `intro.ill.vision` | Vision |
 | `intro.ill.caption` | Pixels become numbers. A rule turns the numbers into a mask. The mask lets a computer pick out one color. |
+| `intro.ill.rule` | The rule in this picture: hue 10–20, saturation 100–255, value 100–255. It selects exactly the 7 orange pixels. The pale beige pixels have the right hue but too little saturation, so they stay black. |
 | `intro.why.title` | Why are there different ways to describe a color? |
 | `intro.why.body` | Different jobs need different descriptions. A screen mixes light. A person choosing a color wants to say which color, how strong and how bright. A computer can use any of them, so you will meet four. |
 | `intro.rgb.title` | RGB |
@@ -99,7 +100,7 @@ Note for Leo (label in name): in every `stepper.*.aria` string and in `stepper.n
 | `intro.bgr.title` | BGR |
 | `intro.bgr.body` | The same red, green and blue numbers in a different order, blue first. Python OpenCV uses this order. |
 | `intro.rgba.title` | RGBA |
-| `intro.rgba.body` | RGB plus an alpha number for opacity, how see-through a pixel is. Web pages store pixels this way. |
+| `intro.rgba.body` | RGB plus a fourth number, alpha, for opacity: 255 is fully solid and 0 is fully see-through. Web pages hand over pixels this way. |
 | `intro.hsv.title` | HSV |
 | `intro.hsv.body` | Hue, saturation and value. It separates which color, how strong and how bright, which makes many selection tasks easier. |
 | `intro.example` | One orange, four descriptions. RGB 255, 128, 0. BGR 0, 128, 255. RGBA 255, 128, 0, 255. HSV (OpenCV) 15, 255, 255. |
@@ -205,7 +206,7 @@ Note for Leo (label in name): in every `stepper.*.aria` string and in `stepper.n
 | `step1.e3.change` | R |
 | `step1.e3.step.1` | Move R up to 255. |
 | `step1.e3.step.2` | Compare the BGR line with the browser line below it. |
-| `step1.e3.watch` | The BGR line says (0, 0, 255). The browser line says (255, 0, 0). |
+| `step1.e3.watch` | The BGR line says (0, 0, 255). The browser line says (255, 0, 0, 255): red first, then the opacity. |
 | `step1.e3.discovery` | Red is last in BGR and first in RGB. Same color, same numbers, different order. That is why the order matters. |
 
 ## 6. Step 2: Same color, two encodings
@@ -237,7 +238,7 @@ Note for Leo (label in name): in every `stepper.*.aria` string and in `stepper.n
 | `step2.check.1.a` | Hue (H) |
 | `step2.check.1.b` | Saturation (S) |
 | `step2.check.1.c` | Value (V) |
-| `step2.check.1.fb.a` | Correct. All four are the same color, red, so hue stays at 0 while the other two numbers change. |
+| `step2.check.1.fb.a` | Correct. All four are reds, so hue stays at 0 while saturation and value change. |
 | `step2.check.1.fb.b` | Not quite. Saturation is how strong the color is, and pink is a weaker red than pure red. Try the examples and see which number does not move. |
 | `step2.check.1.fb.c` | Not quite. Value is how bright the color is, and dark red is darker than pure red. Try the examples and see which number does not move. |
 | `step2.e1.title` | Four versions of red |
@@ -249,7 +250,7 @@ Note for Leo (label in name): in every `stepper.*.aria` string and in `stepper.n
 | `step2.e1.step.3` | Press Muted dark red. |
 | `step2.e1.step.4` | After each one, compare the BGR numbers with the HSV numbers. |
 | `step2.e1.watch` | Several BGR numbers move. Which HSV number never moves? |
-| `step2.e1.discovery` | Hue stays 0 in all four. Pink has a lower saturation. Dark red has a lower value. Muted dark red has both. In BGR the numbers all moved, so it is hard to see that these are all red. In HSV, hue says "red" at once. |
+| `step2.e1.discovery` | Hue stays 0 in all four. Pink has a lower saturation. Dark red has a lower value. Muted dark red has both. In BGR, different numbers moved each time, so it is hard to see that these are all red. In HSV, hue says "red" at once. |
 
 ## 7. Step 3: Hue, saturation, value
 
