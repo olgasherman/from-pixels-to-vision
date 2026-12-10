@@ -92,6 +92,25 @@ add('success icon/border vs surface-content', 3, flat('success', 'surface-conten
 add('fail icon/border vs surface-content', 3, flat('fail', 'surface-content'), 6.54, 7.45);
 add('warning icon/border vs surface-content', 3, flat('warning', 'surface-content'), 5.93, 12.05);
 add('locked step border/icon (text-secondary) vs glass (worst backdrop)', 3, glass('text-secondary'), 5.34, 4.83);
+// section 16.16 (Version 2 learning blocks). Hand values are Sable's, +-0.1. Only the pairs Sable lists are asserted.
+const LB = ['objective', 'try', 'check', 'discovery'];
+const LB_HAND = { // [light, dark] per accent on its own tint
+  objective: [8.01, 8.26], try: [6.61, 8.39], check: [7.23, 7.86], discovery: [7.07, 9.28] };
+const LB_CHIP = { objective: [9.08, 9.47], try: [7.42, 9.29], check: [8.25, 8.42], discovery: [7.65, 10.7] };
+const LB_PRIMARY = { objective: [14.85, 13.6], try: [14.99, 14.1], check: [14.74, 14.6], discovery: [15.55, 13.5] };
+const LB_SECONDARY = { objective: [6.65, 6.72], try: [6.72, 6.95], check: [6.60, 7.18], discovery: [6.96, 6.66] };
+const LB_PAGE = { objective: [8.13, 11.7], try: [6.65, 11.5], check: [7.40, 10.4], discovery: [6.86, 13.2] };
+for (const n of LB) {
+  add(`V2 --lb-${n} on --lb-${n}-bg (block label text)`, 4.5, flat(`lb-${n}`, `lb-${n}-bg`), ...LB_HAND[n]);
+  add(`V2 --lb-${n} on surface-content (chip, badge, option tag)`, 4.5, flat(`lb-${n}`, 'surface-content'), ...LB_CHIP[n]);
+  add(`V2 text-primary on --lb-${n}-bg`, 4.5, flat('text-primary', `lb-${n}-bg`), ...LB_PRIMARY[n]);
+  add(`V2 text-secondary on --lb-${n}-bg`, 4.5, flat('text-secondary', `lb-${n}-bg`), ...LB_SECONDARY[n]);
+  add(`V2 --lb-${n} edge/icon vs surface-page (non-text)`, 3, flat(`lb-${n}`, 'surface-page'), ...LB_PAGE[n]);
+}
+add('V2 success on feedback-correct-bg', 4.5, flat('success', 'feedback-correct-bg'), 5.90, 8.4);
+add('V2 text-primary on feedback-correct-bg', 4.5, flat('text-primary', 'feedback-correct-bg'), 15.2, 14.6);
+add('V2 text-secondary on feedback-correct-bg', 4.5, flat('text-secondary', 'feedback-correct-bg'), 6.79, 7.17);
+add('V2 change chip: surface-content on text-primary (existing pair)', 4.5, flat('surface-content', 'text-primary'), 16.83, 15.63);
 // section 11.3 increased contrast override
 add('prefers-contrast:more swatch-border override vs surface-content', 3,
   (t) => ratio((t === T.light ? moreLight : moreDark)['swatch-border'], t['surface-content']), 5.23, 7.69);
@@ -111,6 +130,12 @@ describe('design tokens contrast (visual-system.md section 11)', () => {
     assert.deepEqual(T.light['meter-fill'], T.light['text-secondary'], 'meter-fill must resolve to text-secondary (light)');
     assert.deepEqual(T.dark['meter-fill'], T.dark['text-secondary'], 'meter-fill must resolve to text-secondary (dark)');
     assert.equal(ALIASES['meter-fill'], 'text-secondary');
+    for (const n of ['lb-objective', 'lb-objective-bg', 'lb-try', 'lb-try-bg', 'lb-check', 'lb-check-bg', 'lb-discovery', 'lb-discovery-bg', 'feedback-correct-bg']) {
+      assert.ok(T.light[n] && T.dark[n], `V2 token --${n} missing in a theme`);
+      assert.notDeepEqual(T.light[n], T.dark[n], `--${n} must differ between light and dark`);
+    }
+    assert.deepEqual(T.light['lb-understand'], T.light['text-secondary'], '--lb-understand resolves to text-secondary (light)');
+    assert.deepEqual(T.dark['lb-understand-bg'], T.dark['surface-content'], '--lb-understand-bg resolves to surface-content (dark)');
     assert.ok(moreLight['swatch-border'] && moreDark['swatch-border'], 'prefers-contrast overrides not parsed');
   });
   for (const theme of ['light', 'dark']) {
