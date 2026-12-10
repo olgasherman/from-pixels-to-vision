@@ -96,10 +96,13 @@ describe('app (browser)', { skip, timeout: TEST_TIMEOUT }, () => {
   });
 
   // ================================================================== 2. steps 1-5 numbers
-  test('N7a step 1: sliders and number fields sync both ways; RGBA line is the reverse of BGR', async () => {
+  test('N7a step 1: sliders and number fields sync both ways; RGBA line is the reverse of BGR (V2: guided starts black; Free + "Reset these controls" is the V1 orange)', async () => {
     const { page, close } = await open();
     const readout = page.locator('#step-1 .readout'); const rgba = page.locator('#step-1 .readout-sub');
-    assert.match(await readout.innerText(), /\(0, 128, 255\)/);
+    assert.match(await readout.innerText(), /\(0, 0, 0\)/, 'deliberate V2 change (ux-flow 6): guided stage 1 starts at black B 0, G 0, R 0');
+    await setMode(page, 'free');
+    await VIS(page).getByRole('button', { name: 'Reset these controls', exact: true }).click();
+    assert.match(await readout.innerText(), /\(0, 128, 255\)/, 'Free exploration starts at orange (ux-flow 6)');
     assert.match(await rgba.innerText(), /Browser \(R, G, B, A\) = \(255, 128, 0, 255\)/);
     await slider(page, 'Blue (B)').fill('40');
     assert.equal(await page.getByLabel('Blue (B), exact value', { exact: true }).inputValue(), '40', 'slider -> field');
@@ -116,7 +119,7 @@ describe('app (browser)', { skip, timeout: TEST_TIMEOUT }, () => {
 
   test('N7b step 2: HSV from the engine matches hsv-reference.json (all reference colors, red and orange first)', async () => {
     const { page, close } = await open();
-    await slider(page, 'Blue (B)').fill('255'); await page.locator('#next-btn').click();
+    await reachStep(page, 2, FREE);
     await VIS(page).locator('#step2-heading').waitFor();
     const colors = [...REF.colors].sort((a, b) => (b.name === 'red') - (a.name === 'red') || (b.name === 'orange') - (a.name === 'orange'));
     const failures = [];
@@ -143,38 +146,49 @@ describe('app (browser)', { skip, timeout: TEST_TIMEOUT }, () => {
     await close();
   });
 
-  test('N7c step 2: red to pink marks only S as changed and shows the answer', async () => {
+  test('N7c step 2: red to pink marks only S as changed (examples and sliders); the explanation is a Discovery that stays hidden until the student has acted (V2 replaces V1 .insight)', async () => {
     const { page, close } = await open();
-    await slider(page, 'Blue (B)').fill('255'); await page.locator('#next-btn').click();
+    await reachStep(page, 2);
+    const tags = () => page.$$eval('#step-2 .tag--changed', (e) => e.map((x) => !x.hidden));
+    await page.waitForFunction(() => document.querySelector('#step-2 .hsv-value').textContent.startsWith('H 0 '));
+    assert.equal(await page.locator('#step-2 .lb--discovery').evaluate((e) => e.classList.contains('is-pending')), true, 'no spoiler before the student acts (deliberate V2 change: .insight became the Discovery block, ux-flow 5.1)');
+    await page.locator('#step-2 [data-example="pink"]').click();
+    await page.waitForFunction(() => document.querySelectorAll('#step-2 .hsv-value')[1].textContent.startsWith('S 127'));
+    assert.deepEqual(await tags(), [false, true, false], 'pink changes S only');
+    assert.equal(await page.locator('#step-2 .lb--discovery').evaluate((e) => e.classList.contains('is-pending')), true, 'one example is not enough to reveal the discovery');
+    await page.locator('#step-2 [data-example="darkred"]').click();
+    await page.waitForFunction(() => document.querySelectorAll('#step-2 .hsv-value')[2].textContent.startsWith('V 128'));
+    assert.deepEqual(await tags(), [false, false, true], 'dark red changes V only');
+    assert.equal(await page.locator('#step-2 .lb--discovery').evaluate((e) => e.classList.contains('is-pending')), false, 'two examples reveal the discovery');
+    // Free exploration: the same through the sliders
+    await setMode(page, 'free');
     await slider(page, 'Blue (B)').fill('0'); await slider(page, 'Green (G)').fill('0'); await slider(page, 'Red (R)').fill('255');
     await page.waitForFunction(() => document.querySelector('#step-2 .hsv-value').textContent.startsWith('H 0 '));
-    assert.equal(await page.locator('#step-2 .insight').isVisible(), false, 'no spoiler before pink');
     await slider(page, 'Blue (B)').fill('128'); await slider(page, 'Green (G)').fill('128');
     await page.waitForFunction(() => document.querySelectorAll('#step-2 .hsv-value')[1].textContent.startsWith('S 127'));
-    assert.deepEqual(await page.$$eval('#step-2 .tag--changed', (e) => e.map((x) => !x.hidden)), [false, true, false]);
-    assert.equal(await page.locator('#step-2 .insight').isVisible(), true);
+    assert.deepEqual(await tags(), [false, true, false]);
     await close();
   });
 
-  test('N7d step 3: one slider at a time; swatch and BGR come from the engine and match the reference', async () => {
+  test('N7d step 3: all three sliders are visible from the start (deliberate V2 change D8, no reveal chain); swatch and BGR come from the engine and match the reference', async () => {
     const { page, close } = await open();
-    await reachStep(page, 3);
-    const rows = () => page.$$eval('#step-3 .reveal-row', (xs) => xs.map((x) => !x.hidden));
-    assert.deepEqual(await rows(), [true, false, false], 'only hue at first');
-    await page.waitForFunction(() => getComputedStyle(document.querySelector('#step-3 .swatch')).backgroundColor === 'rgb(255, 128, 0)', null, { timeout: 5_000 });   // engine answer for H15 S255 V255
-    await slider(page, 'Hue (H)').fill('60');
-    assert.deepEqual(await rows(), [true, true, false], 'saturation joins after hue moved');
-    assert.equal(await page.locator('#step-3 .tag-new:visible').count(), 1, '"New" tag on the new row');
-    await page.waitForFunction(() => getComputedStyle(document.querySelector('#step-3 .swatch')).backgroundColor === 'rgb(0, 255, 0)');
+    await reachStep(page, 3, FREE);
+    assert.equal(await page.locator('#step-3 .reveal-row').count(), 0, 'the V1 reveal chain is gone (ux-flow 8, D8)');
+    assert.equal(await page.locator('#step-3 input[type=range]:visible').count(), 3, 'H, S and V from the start');
+    assert.equal(await page.locator('#step-3 .tag-new:visible').count(), 0, 'no "New" tag on rows (nothing is revealed one by one)');
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('#step-3 .swatch')).backgroundColor === 'rgb(0, 255, 0)', null, { timeout: 5_000 });   // engine answer for H60 S255 V255 (the stage 3 start)
     assert.match(await page.locator('#step-3 .readout').innerText(), /\(0, 255, 0\)/, 'green: BGR 0,255,0');
+    await slider(page, 'Hue (H)').fill('15');
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('#step-3 .swatch')).backgroundColor === 'rgb(255, 128, 0)');   // the orange of stage 4
+    assert.match(await page.locator('#step-3 .readout').innerText(), /\(0, 128, 255\)/, 'orange: BGR 0,128,255');
     await slider(page, 'Saturation (S)').fill('0');
-    assert.deepEqual(await rows(), [true, true, true], 'value joins after saturation moved');
     await page.waitForFunction(() => getComputedStyle(document.querySelector('#step-3 .swatch')).backgroundColor === 'rgb(255, 255, 255)');
     assert.match(await page.locator('#step-3 .readout').innerText(), /\(255, 255, 255\)/, 'S 0 at V 255 is white');
-    assert.equal(await page.locator('#next-btn').count(), 0, 'not done before V moved');
+    assert.equal(await page.locator('#next-btn').getAttribute('aria-disabled'), 'true', 'moving sliders in Free exploration is not an unlock (ux-flow 5.5, F6)');
     await slider(page, 'Value (V)').fill('128');
     await page.waitForFunction(() => getComputedStyle(document.querySelector('#step-3 .swatch')).backgroundColor === 'rgb(128, 128, 128)');
-    await page.locator('#next-btn').waitFor();
+    await answer(page, 'step3.check.1', 'b');
+    await page.waitForFunction(() => document.querySelector('#next-btn').getAttribute('aria-disabled') !== 'true');
     // every hsvToColor reference case, through the sliders
     const bad = [];
     for (const c of REF.hsvToColorCases) {
@@ -198,10 +212,12 @@ describe('app (browser)', { skip, timeout: TEST_TIMEOUT }, () => {
     await page.waitForTimeout(600);                                      // observation window: is the route held?
     if ((await page.evaluate(() => document.documentElement.dataset.engine)) !== 'loading') { release(); return t.skip('route interception does not reach the worker in this Chromium; cannot hold the engine'); }
     assert.equal(await page.evaluate(() => document.documentElement.dataset.engine), 'loading');
-    await slider(page, 'Blue (B)').fill('255'); await page.locator('#next-btn').click();      // step 1 works without the engine
-    await slider(page, 'Blue (B)').fill('0'); await slider(page, 'Red (R)').fill('255');
-    await page.locator('#next-btn').click();
+    await startLab(page);                                                // the intro needs no engine either
+    await slider(page, 'Blue (B)').fill('255'); await clickNext(page);   // stage 1 works without the engine
+    await page.locator('#step-2 [data-example="pink"]').click(); await page.locator('#step-2 [data-example="darkred"]').click();   // the examples work without it too
+    await clickNext(page);
     assert.match(await page.locator('#engine-slot').innerText(), /Preparing the color engine/, 'loading strip in step 3');
+    await setMode(page, 'free');
     await slider(page, 'Hue (H)').fill('60');
     assert.equal(await page.locator('#step-3 .swatch').evaluate((e) => e.classList.contains('is-pending')), true, 'swatch is pending, not painted by the page itself');
     assert.equal(await page.locator('#step-3 .slider').first().isDisabled(), false, 'sliders are never disabled while loading');
@@ -211,9 +227,9 @@ describe('app (browser)', { skip, timeout: TEST_TIMEOUT }, () => {
     await page.close();
   });
 
-  test('N7f step 4: defaults H 0-30 with pixel H15 = 255; max hue 14 = 0; Pass/Fail only in Result', async () => {
+  test('N7f step 4 (Free exploration): defaults H 0-30 with pixel H15 = 255; max hue 14 = 0; Pass/Fail only in Result', async () => {
     const { page, close } = await open();
-    await reachStep(page, 4);
+    await reachStep(page, 4, FREE);
     await page.waitForFunction(() => document.querySelector('#step-4 .result-sentence')?.textContent.length > 0);
     assert.equal(await slider(page, 'Min hue').inputValue(), '0'); assert.equal(await slider(page, 'Max hue').inputValue(), '30');
     const pix = await page.locator('#step-4 .panel--data').innerText();
@@ -223,7 +239,7 @@ describe('app (browser)', { skip, timeout: TEST_TIMEOUT }, () => {
     assert.equal(await page.locator('#step-4 .tile-wrap.is-active .mask-tile--255').count(), 1);
     assert.equal(await page.locator('#step-4 .check').count(), 3, 'three check lines, S and V collapsed');
     assert.equal(await slider(page, 'Min saturation').isVisible(), false, 'S and V behind the disclosure');
-    assert.equal(await page.locator('#next-btn').count(), 0, 'only 255 seen: no Next');
+    assert.equal(await page.locator('#next-btn').getAttribute('aria-disabled'), 'true', 'deliberate V2 change (ux-flow 3, 5.5): Next is always visible and stays locked until a Check is answered or an experiment is finished');
     // Pass/Fail words appear in the Result panel and never in the Rule panel
     assert.match(await page.locator('#step-4 .panel--result').innerText(), /\bPass\b/);
     assert.doesNotMatch(await page.locator('#step-4 .panel--rule').innerText(), /\b(Pass|Fail)\b/);
@@ -235,26 +251,28 @@ describe('app (browser)', { skip, timeout: TEST_TIMEOUT }, () => {
     assert.equal(await page.locator('#step-4 .tile-wrap.is-active .mask-tile--0').count(), 1);
     assert.match(await page.locator('#step-4 .check[data-channel=h]').innerText(), /Hue: 15 is not in 0–14\. Fail\./);
     assert.doesNotMatch(await page.locator('#step-4 .panel--rule').innerText(), /\b(Pass|Fail)\b/, 'Fail also stays out of the Rule panel');
-    await page.locator('#next-btn').waitFor();
+    assert.equal(await page.locator('#next-btn').getAttribute('aria-disabled'), 'true', 'seeing both 255 and 0 in Free exploration does not unlock step 5 (ux-flow 9: unlock = answer or finish an experiment)');
     // wrap wording
     await slider(page, 'Min hue').fill('170'); await slider(page, 'Max hue').fill('10');
     await page.waitForFunction(() => /not 170 or more, and not 10 or less\. Fail\./.test(document.querySelector('#step-4 .check[data-channel=h]').textContent));
     assert.match(await page.locator('#step-4 .rule-note').first().innerText(), /Wrap is on/);
     await slider(page, 'Min hue').fill('0'); await slider(page, 'Max hue').fill('30');
     // disclosure + min above max
-    await page.getByRole('button', { name: /Also limit saturation and value/ }).click();
-    assert.equal(await page.getByRole('button', { name: /Also limit saturation and value/ }).getAttribute('aria-expanded'), 'true');
+    await page.getByRole('button', { name: /Add saturation and value limits/ }).click();
+    assert.equal(await page.getByRole('button', { name: /Add saturation and value limits/ }).getAttribute('aria-expanded'), 'true');
     await slider(page, 'Min saturation').fill('200'); await slider(page, 'Max saturation').fill('100');
     await page.waitForFunction(() => /Fail/.test(document.querySelector('#step-4 .check[data-channel=s]').textContent));
     assert.match((await page.locator('#step-4 .rule-note:not([hidden])').allInnerTexts()).join(' '), /Min is above max/);
     await close();
   });
 
-  test('N8a step 5 samples: Fruit table ~6.8 % (65,501 px) and Autumn garden ~21.8 % (209,736 px); selected = round(pct x total)', async () => {
+  test('N8a step 5 samples (Free exploration): Fruit table 6.8 % and Autumn garden 18.9 % at their start rules (after-review set); selected = round(pct x total)', async () => {
     const { page, close } = await open();
     await reachStep(page, 5, FREE);
-    assert.equal(await page.locator('#step-5 .empty-msg').isVisible(), true);
-    assert.equal(await page.locator('#step-5 .work-area').isVisible(), false, 'rule/outputs/save hidden until a picture is loaded');
+    // deliberate V2 change (ux-flow 10): stage 5 opens with the Fruit table already loaded (guided), so there is no empty state to see first.
+    await page.locator('#step-5 .work-area').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('#step-5 .empty-msg').isVisible(), false, 'no empty-state message: a picture is already loaded');
+    await expectSelected(page, 107449, 960000);
     for (const sample of [S.fruit, S.autumn]) {
       const { file, pct } = sample;
       await pickSample(page, file);
@@ -318,22 +336,25 @@ describe('app (browser)', { skip, timeout: TEST_TIMEOUT }, () => {
   });
 
   // ================================================================== 3. one concept at a time
-  test('I4 locked steps are aria-disabled and have no content; later controls stay hidden until their step', async () => {
+  test('I4 locked steps are aria-disabled and have no content; later controls stay hidden until their step (V2: Next always visible, unlock by answer or experiment)', async () => {
     const { page, close } = await open();
     const st = () => page.$$eval('#stepper .step-btn', (b) => b.map((x) => ({ state: x.dataset.state, ad: x.getAttribute('aria-disabled'), disabled: x.disabled, cur: x.getAttribute('aria-current'), label: x.getAttribute('aria-label') })));
     let s = await st();
     assert.deepEqual(s.map((x) => x.state), ['current', 'locked', 'locked', 'locked', 'locked']);
     assert.ok(s.slice(1).every((x) => x.ad === 'true' && x.disabled === false), 'locked = aria-disabled, still focusable (not the disabled attribute)');
-    assert.equal(s[1].label, 'Step 2: Two encodings, locked. Finish step 1 first.', 'short visible label in the name (A9, copy.md stepper.2 + stepper.locked.aria)');
+    // deliberate V2 change (ux-flow 3, copy.md stepper.locked.aria): the locked name states the V2 unlock condition and names the previous step
+    assert.equal(s[1].label, 'Step 2: Two encodings, locked. Answer the question or finish one experiment in step 1 to unlock it.', 'short visible label in the name (A9) plus the V2 unlock condition');
     assert.equal(s[0].label, 'Step 1: One pixel, current');
     assert.equal(s[0].cur, 'step');
     for (const n of [2, 3, 4, 5]) assert.equal(await page.locator(`#step-${n}`).count(), 0, `step ${n} content is not rendered while locked`);
     assert.equal(await page.locator('#s5-file').count(), 0, 'upload does not exist yet');
     assert.equal(await page.getByRole('button', { name: 'Save experiment' }).count(), 0, 'Save does not exist yet');
-    assert.equal(await page.locator('#next-btn').count(), 0);
+    // deliberate V2 change (ux-flow 3, D6): Next is always visible, aria-disabled while locked, with the condition printed above it
+    assert.equal(await page.locator('#next-btn').getAttribute('aria-disabled'), 'true');
+    assert.match(await page.locator('#unlock-hint').innerText(), /To unlock step 2: answer the question, or finish one experiment\./);
     await page.locator('#stepper .step-btn').nth(4).click({ force: true });                // pressing a locked step only announces
     assert.equal(await page.locator('#step-1').isVisible(), true);
-    await page.waitForFunction(() => /locked/i.test(document.querySelector('#live').textContent), null, { timeout: 3_000 });
+    await page.waitForFunction(() => /To unlock step/i.test(document.querySelector('#live').textContent), null, { timeout: 3_000 });
     assert.equal(await page.locator('#back-btn').count(), 0, 'no Back on step 1');
     // unlock exactly one step at a time
     await slider(page, 'Blue (B)').fill('255');
@@ -341,16 +362,16 @@ describe('app (browser)', { skip, timeout: TEST_TIMEOUT }, () => {
     await page.locator('#next-btn').click();
     assert.equal(await page.evaluate(() => document.activeElement.id), 'step2-heading', 'focus moves to the new step heading');
     assert.equal(await page.locator('#step-1').isVisible(), false);
-    await page.waitForFunction(() => /Step 2 of 5: Same color, two encodings\./.test(document.querySelector('#live').textContent), null, { timeout: 3_000 });
-    assert.equal(await page.locator('#step-2 input[type=range]').count(), 3, 'step 2 adds no new control: the same three sliders');
-    await slider(page, 'Blue (B)').fill('0'); await slider(page, 'Green (G)').fill('10');
+    await page.waitForFunction(() => /Step 2 of 5: Same color, two encodings\./.test(document.querySelector('#live').textContent), null, { timeout: 5_000 });
+    assert.equal(await page.locator('#step-2 input[type=range]').count(), 3, 'step 2 adds no new slider: the same three (now locked in guided mode), plus the example buttons');
+    await page.locator('#step-2 [data-example="pink"]').click(); await page.locator('#step-2 [data-example="darkred"]').click();
     await page.locator('#next-btn').click();
-    assert.equal(await page.locator('#step-3 .reveal-row:not([hidden])').count(), 1);
+    assert.equal(await page.locator('#step-3 input[type=range]:visible').count(), 3, 'deliberate V2 change D8: step 3 shows all three rows at once');
     await page.locator('#stepper .step-btn').nth(0).click();                       // earlier steps stay revisitable
     assert.equal(await page.locator('#step-1').isVisible(), true);
     assert.equal(await page.locator('#stepper .step-btn').nth(3).getAttribute('aria-disabled'), 'true', 'step 4 still locked');
     await page.locator('#stepper .step-btn').nth(2).click();
-    await slider(page, 'Hue (H)').fill('20'); await slider(page, 'Saturation (S)').fill('200'); await slider(page, 'Value (V)').fill('220');
+    await slider(page, 'Hue (H)').fill('0'); await slider(page, 'Hue (H)').fill('150');
     await page.locator('#next-btn').click();
     assert.equal(await page.locator('#step-4 input[type=range]:visible').count(), 2, 'step 4 shows only Min and Max hue first');
     assert.equal(await page.locator('#s5-file').count(), 0, 'upload still absent in step 4');
@@ -384,12 +405,15 @@ describe('app (browser)', { skip, timeout: TEST_TIMEOUT }, () => {
 
     await page.reload();
     await page.waitForFunction(() => document.documentElement.dataset.engine === 'ready');
-    assert.equal(await page.locator('#step-1').isVisible(), true, 'reload restarts at step 1');
-    await reachStep(page, 5, FREE);
+    assert.equal(await page.locator('#intro-start').isVisible(), true, 'reload restarts at the introduction (deliberate V2 change, ux-flow 2.1)');
+    assert.equal(await page.locator('#step-1').count(), 0, 'no stage is rendered before Start');
+    await reachStep(page, 5);                                                        // guided: Restore must switch to Free by itself (Nora F1)
     await page.locator('#step-5 .saved-item').waitFor();
     assert.match(await page.locator('#step-5 .saved-item').innerText(), /Orange bands/);
-    assert.equal(await page.locator('#step-5 .work-area').isVisible(), false, 'no picture yet after reload');
+    await page.locator('#step-5 .work-area').waitFor({ state: 'visible' });          // deliberate V2 change: guided stage 5 shows the Fruit table, not an empty state
+    await expectSelected(page, 107449, 960000);
     await page.getByRole('button', { name: 'Restore Orange bands' }).click();
+    await page.waitForFunction(() => document.querySelector('#step-5').classList.contains('is-free'));
     const after = await expectSelected(page, 8000, 20000);
     assert.equal(after.count, before.count); assert.equal(after.pct, before.pct, 'restored coverage equals the saved one');
     assert.equal(await page.locator('#s5-name').inputValue(), 'Orange bands');
@@ -498,7 +522,7 @@ describe('app (browser)', { skip, timeout: TEST_TIMEOUT }, () => {
       const scope = [document.querySelector('#steps section:not([hidden])'), document.querySelector('#step-footer')];
       const out = [];
       scope.forEach((root) => root.querySelectorAll('a[href],button,input,select,textarea,[tabindex]').forEach((e) => {
-        if (e.disabled || e.tabIndex < 0 || e.type === 'hidden' || e.hidden || !e.getClientRects().length || getComputedStyle(e).visibility === 'hidden') return;
+        if (e.disabled || e.tabIndex < 0 || e.type === 'hidden' || e.hidden || (e.type === 'radio' && !e.checked) || !e.getClientRects().length || getComputedStyle(e).visibility === 'hidden') return;
         e.dataset.qaIdx = String(out.length);
         out.push(`${e.tagName.toLowerCase()}${e.type ? `[${e.type}]` : ''}${e.getAttribute('aria-label') ? ` "${e.getAttribute('aria-label')}"` : e.id ? `#${e.id}` : ` "${(e.textContent || '').trim().slice(0, 30)}"`}`);
       }));
@@ -521,26 +545,32 @@ describe('app (browser)', { skip, timeout: TEST_TIMEOUT }, () => {
     })));
   }
 
-  test('I2 keyboard: Tab reaches every control in steps 1-5, focus rings are visible, sliders have names and aria-valuetext', async () => {
+  test('I2 keyboard: Tab reaches every control in stages 1-5 (Guided and Free), focus rings are visible, sliders have names and aria-valuetext', async () => {
     const { page, close } = await open();
     const problems = [];
-    const audit = async (n) => {
+    const audit = async (label) => {
       const a = await tabAudit(page); const sl = await sliderAudit(page);
-      if (a.unreached.length) problems.push(`step ${n}: not reached by Tab: ${a.unreached.join(' | ')}`);
-      if (a.noFocusRing.length) problems.push(`step ${n}: no visible focus ring: ${a.noFocusRing.join(' | ')}`);
-      for (const s of sl) { if (!s.name) problems.push(`step ${n}: slider without a name`); if (!s.vt) problems.push(`step ${n}: ${s.name} has no aria-valuetext`); }
-      assert.ok(a.expected.length >= 3, `step ${n}: found ${a.expected.length} controls`);
+      if (a.unreached.length) problems.push(`${label}: not reached by Tab: ${a.unreached.join(' | ')}`);
+      if (a.noFocusRing.length) problems.push(`${label}: no visible focus ring: ${a.noFocusRing.join(' | ')}`);
+      for (const s of sl) { if (!s.name) problems.push(`${label}: slider without a name`); if (!s.vt) problems.push(`${label}: ${s.name} has no aria-valuetext`); }
+      assert.ok(a.expected.length >= 3, `${label}: found ${a.expected.length} controls`);
     };
-    await audit(1);
-    await slider(page, 'Blue (B)').fill('255'); await page.locator('#next-btn').click(); await audit(2);
-    await slider(page, 'Blue (B)').fill('0'); await slider(page, 'Green (G)').fill('0'); await slider(page, 'Red (R)').fill('255'); await page.locator('#next-btn').click(); await audit(3);
-    await slider(page, 'Hue (H)').fill('20'); await slider(page, 'Saturation (S)').fill('200'); await slider(page, 'Value (V)').fill('220'); await page.locator('#next-btn').click(); await audit(4);
-    await page.getByRole('button', { name: /Also limit saturation and value/ }).click(); await audit(4);
-    await slider(page, 'Max hue').fill('10'); await page.locator('#next-btn').click();
-    await audit(5);                                                                  // empty state
+    const both = async (n, extra) => { await audit(`stage ${n} guided`); await setMode(page, 'free'); if (extra) await extra(); await audit(`stage ${n} free`); await setMode(page, 'guided'); };
+    await both(1);
+    await slider(page, 'Blue (B)').fill('255'); await clickNext(page); await VIS(page).locator('#step2-heading').waitFor();
+    await both(2);
+    await page.locator('#step-2 [data-example="pink"]').click(); await page.locator('#step-2 [data-example="darkred"]').click(); await clickNext(page);
+    await both(3);
+    await slider(page, 'Hue (H)').fill('0'); await slider(page, 'Hue (H)').fill('150'); await clickNext(page);
+    await both(4, async () => { await page.getByRole('button', { name: /Add saturation and value limits/ }).click(); });
+    await answer(page, 'step4.check.1', 'a'); await clickNext(page);
+    await expectSelected(page, 107449, 960000);
+    await audit('stage 5 guided');
+    await setMode(page, 'free');
+    await audit('stage 5 free, Fruit table loaded');
     await pickSample(page, 'fruit-table.png');
     await page.locator('#s5-name').fill('Kbd'); await page.getByRole('button', { name: 'Save experiment' }).click(); await page.locator('#step-5 .saved-item').waitFor();
-    await audit(5);                                                                  // loaded, with a saved item and Reset
+    await audit('stage 5 free with a saved item and Reset');                          // loaded, with a saved item and Reset
     assert.deepEqual(problems, [], problems.join('\n'));
     await close();
   });
@@ -558,7 +588,7 @@ describe('app (browser)', { skip, timeout: TEST_TIMEOUT }, () => {
     await page.keyboard.press('PageUp'); const up = Number(await b.inputValue()) - v0; assert.ok(up > 1, `PageUp moved by ${up}`);
     await page.keyboard.press('End'); assert.equal(await b.inputValue(), '255'); assert.equal(await vt(), 'Blue 255');
     await page.keyboard.press('Home'); assert.equal(await b.inputValue(), '0'); assert.equal(await vt(), 'Blue 0');
-    assert.equal(await page.locator('#next-btn').isVisible(), true, 'keyboard-only changes unlock Next');
+    assert.equal(await page.locator('#next-btn').getAttribute('aria-disabled'), null, 'keyboard-only: End on Blue (B) = 255 finishes experiment 1 and unlocks Next');
     await page.keyboard.press('Tab');
     const soft = [];
     const afterSlider = await page.evaluate(() => document.activeElement.getAttribute('aria-label'));
@@ -567,7 +597,7 @@ describe('app (browser)', { skip, timeout: TEST_TIMEOUT }, () => {
     await num.focus(); await page.keyboard.press('Control+A'); await page.keyboard.type('90'); await page.keyboard.press('Tab');
     assert.equal(await b.inputValue(), '90'); assert.equal(await vt(), 'Blue 90');
     // hue valuetext carries degrees and the rule sliders carry Minimum/Maximum
-    await page.locator('#next-btn').click(); await slider(page, 'Green (G)').fill('1'); await slider(page, 'Red (R)').fill('250'); await page.locator('#next-btn').click();
+    await page.locator('#next-btn').click(); await page.locator('#step-2 [data-example="pink"]').click(); await page.locator('#step-2 [data-example="darkred"]').click(); await page.locator('#next-btn').click();
     const h = slider(page, 'Hue (H)'); await h.focus(); await page.keyboard.press('End');
     assert.equal(await h.getAttribute('aria-valuetext'), 'Hue 179, 358 degrees');
     await close();
@@ -575,19 +605,16 @@ describe('app (browser)', { skip, timeout: TEST_TIMEOUT }, () => {
   });
 
   // ================================================================== 6. responsiveness
-  const overflow = (page) => page.evaluate(() => ({ sw: document.documentElement.scrollWidth, cw: document.documentElement.clientWidth, iw: innerWidth, bodySw: document.body.scrollWidth }));
-  async function wide(page, label, out) { const o = await overflow(page); if (o.sw > o.iw || o.bodySw > o.iw) out.push(`${label}: scrollWidth ${o.sw}/${o.bodySw} > innerWidth ${o.iw}`); }
-  /** Which elements stick out past the right edge (diagnostic for the failure message). */
-  const culprits = (page) => page.evaluate(() => [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > innerWidth + 1 && e.getClientRects().length && !e.closest('.sr-only')).slice(0, 4).map((e) => `${e.tagName.toLowerCase()}.${String(e.className).split(' ')[0]}`));
-
   for (const vp of [{ w: 390, h: 844 }, { w: 320, h: 640 }]) {
-    test(`V1 ${vp.w}x${vp.h}: no horizontal scroll on all pages and steps 1-5; the result strip is visible in steps 3-5`, async () => {
-      const { page, close } = await open({ viewport: { width: vp.w, height: vp.h } });
+    test(`V1 ${vp.w}x${vp.h}: no horizontal scroll on the introduction, all pages and stages 1-5 (guided and Free); the result strip is visible in stages 3-5`, async () => {
+      const { page, close } = await open({ viewport: { width: vp.w, height: vp.h } }, { start: false });
       const bad = [];
       const chk = async (label) => { await wide(page, label, bad); if (bad.length && bad.at(-1).startsWith(label)) bad[bad.length - 1] += ` culprits: ${(await culprits(page)).join(', ')}`; };
-      await chk('step 1');
-      await slider(page, 'Blue (B)').fill('255'); await page.locator('#next-btn').click(); await chk('step 2');
-      await slider(page, 'Blue (B)').fill('0'); await slider(page, 'Green (G)').fill('0'); await slider(page, 'Red (R)').fill('255'); await page.locator('#next-btn').click();
+      const both = async (label, extra) => { await chk(`${label} guided`); await setMode(page, 'free'); await chk(`${label} free`); if (extra) await extra(); await setMode(page, 'guided'); };
+      await chk('introduction'); await startLab(page);
+      await both('stage 1');
+      await slider(page, 'Blue (B)').fill('255'); await clickNext(page); await both('stage 2');
+      await page.locator('#step-2 [data-example="pink"]').click(); await page.locator('#step-2 [data-example="darkred"]').click(); await clickNext(page);
       const stripVisible = async (label) => {
         const r = await page.locator('section.step:not([hidden]) .sticky-strip').boundingBox();
         const vis = await page.locator('section.step:not([hidden]) .sticky-strip').isVisible();
@@ -598,17 +625,20 @@ describe('app (browser)', { skip, timeout: TEST_TIMEOUT }, () => {
         if (!vis || !inView(r2)) bad.push(`${label}: strip visible=${vis}, at top ${JSON.stringify(r)}, after scrolling to mid-page ${JSON.stringify(r2)}`);
         assert.ok(((await page.locator('section.step:not([hidden]) .sticky-strip').innerText()).trim().length > 0), `${label}: strip has text`);
       };
-      await chk('step 3'); await slider(page, 'Hue (H)').fill('20'); await slider(page, 'Saturation (S)').fill('200'); await slider(page, 'Value (V)').fill('220'); await chk('step 3 all rows'); await stripVisible('step 3');
-      await page.locator('#next-btn').click(); await page.waitForFunction(() => document.querySelector('#step-4 .result-sentence')?.textContent.length > 0);
-      await chk('step 4'); await stripVisible('step 4');
-      await page.getByRole('button', { name: /Also limit saturation and value/ }).click(); await chk('step 4 disclosure open');
-      await slider(page, 'Max hue').fill('10'); await page.locator('#next-btn').click();
-      await chk('step 5 empty');
+      await both('stage 3'); await stripVisible('stage 3');
+      await slider(page, 'Hue (H)').fill('0'); await slider(page, 'Hue (H)').fill('150'); await clickNext(page);
+      await page.waitForFunction(() => document.querySelector('#step-4 .result-sentence')?.textContent.length > 0);
+      await both('stage 4', async () => { await page.getByRole('button', { name: /Add saturation and value limits/ }).click(); await chk('stage 4 disclosure open'); }); await stripVisible('stage 4');
+      await answer(page, 'step4.check.1', 'a'); await clickNext(page);
+      await expectSelected(page, 107449, 960000);
+      await chk('stage 5 guided'); await stripVisible('stage 5 guided');
+      assert.match(await page.locator('section.step:not([hidden]) .sticky-strip').innerText(), /11\.2 %/, 'stage 5 guided strip shows the live percent');
+      await setMode(page, 'free');
       await pickSample(page, 'fruit-table.png'); await expectSample(page, S.fruit, await totalOf(page));
-      await chk('step 5 loaded'); await stripVisible('step 5');
-      assert.match(await page.locator('section.step:not([hidden]) .sticky-strip').innerText(), /6\.8 %/, 'step 5 strip shows the live percent');
+      await chk('stage 5 free loaded'); await stripVisible('stage 5');
+      assert.match(await page.locator('section.step:not([hidden]) .sticky-strip').innerText(), /6\.8 %/, 'stage 5 strip shows the live percent');
       await shot(page, `v1-${vp.w}x${vp.h}-step5.png`, { fullPage: true });
-      await page.locator('#s5-name').fill('Narrow'); await page.getByRole('button', { name: 'Save experiment' }).click(); await page.locator('#step-5 .saved-item').waitFor(); await chk('step 5 with saved list');
+      await page.locator('#s5-name').fill('Narrow'); await page.getByRole('button', { name: 'Save experiment' }).click(); await page.locator('#step-5 .saved-item').waitFor(); await chk('stage 5 with saved list');
       await page.getByRole('button', { name: 'Delete Narrow' }).click(); await page.getByRole('alertdialog').waitFor();
       const dlg = await page.getByRole('alertdialog').boundingBox();
       if (dlg.x < 0 || dlg.x + dlg.width > vp.w) bad.push(`dialog sticks out: ${JSON.stringify(dlg)}`);
@@ -619,11 +649,17 @@ describe('app (browser)', { skip, timeout: TEST_TIMEOUT }, () => {
     });
   }
 
-  test('V2 at 390 px controls are at least 44 px tall (touch targets)', async () => {
-    const { page, close } = await open({ viewport: { width: 390, height: 844 }, hasTouch: true });
-    await slider(page, 'Blue (B)').fill('255');
-    const small = await page.evaluate(() => [...document.querySelectorAll('button, input:not([type=hidden]), a')].filter((e) => e.getClientRects().length && !e.closest('.skip-link')).map((e) => ({ n: `${e.tagName.toLowerCase()}${e.type ? `[${e.type}]` : ''} ${(e.getAttribute('aria-label') || e.textContent || e.id || '').trim().slice(0, 24)}`, h: Math.round(e.getBoundingClientRect().height) })).filter((x) => x.h < 44));
-    assert.deepEqual(small, [], `controls under 44 px: ${JSON.stringify(small)}`);
+  test('V2 at 390 px controls are at least 44 px tall (touch targets): introduction, stage 1 guided and Free, stage 4 guided (choices, disclosure)', async () => {
+    const { page, close } = await open({ viewport: { width: 390, height: 844 }, hasTouch: true }, { start: false });
+    const measure = () => page.evaluate(() => [...document.querySelectorAll('button, input:not([type=hidden]), a')].filter((e) => e.getClientRects().length && !e.closest('.skip-link') && !e.disabled && !e.closest('[hidden]'))
+      .map((e) => { const t = e.type === 'radio' ? e.closest('label') || e : e;             // a radio is operated through its label
+        return { n: `${e.tagName.toLowerCase()}${e.type ? `[${e.type}]` : ''} ${(e.getAttribute('aria-label') || e.textContent || e.id || '').trim().slice(0, 28)}`, h: Math.round(t.getBoundingClientRect().height) }; }).filter((x) => x.h < 44));
+    const small = { introduction: await measure() };
+    await startLab(page); small['stage 1 guided'] = await measure();
+    await setMode(page, 'free'); small['stage 1 free'] = await measure(); await setMode(page, 'guided');
+    await reachStep(page, 4); small['stage 4 guided'] = await measure();
+    const bad = Object.fromEntries(Object.entries(small).filter(([, v]) => v.length));
+    assert.deepEqual(bad, {}, `controls under 44 px: ${JSON.stringify(bad)}`);
     await close();
   });
 
@@ -667,10 +703,11 @@ describe('app (browser)', { skip, timeout: TEST_TIMEOUT }, () => {
 
   for (const z of [{ name: '640x400 (1280x800 at 200% zoom)', opts: { viewport: { width: 640, height: 400 } } }, { name: '1280x800 at device scale 2', opts: { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 } }]) {
     test(`V3 200% zoom, ${z.name}: no horizontal scroll, nothing clipped, all pages`, async () => {
-      const { page, close } = await open(z.opts);
+      const { page, close } = await open(z.opts, { start: false });
       const bad = [];
-      await wide(page, 'step 1', bad);
-      await reachStep(page, 5, FREE); await wide(page, 'step 5 empty', bad);
+      await wide(page, 'introduction', bad); await startLab(page); await wide(page, 'stage 1', bad);
+      for (const n of [3, 4]) { await reachStep(page, n); await wide(page, `stage ${n} guided`, bad); await setMode(page, 'free'); await wide(page, `stage ${n} free`, bad); await setMode(page, 'guided'); }
+      await reachStep(page, 5, FREE); await wide(page, 'stage 5 free', bad);
       await pickSample(page, 'fruit-table.png'); await expectSample(page, S.fruit, await totalOf(page)); await wide(page, 'step 5 loaded', bad);
       await page.locator('#s5-name').fill('Zoom'); await page.getByRole('button', { name: 'Save experiment' }).click(); await page.locator('#step-5 .saved-item').waitFor(); await wide(page, 'step 5 saved', bad);
       // numbers must not truncate: no .num element whose text overflows its box

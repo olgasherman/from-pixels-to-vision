@@ -58,13 +58,27 @@ export const answer = (page, key, letter) => VIS(page).locator(`[data-check="${k
  */
 export async function reachStep(page, n, { free = false } = {}) {
   if (await page.locator('#intro-start').isVisible()) await startLab(page);
-  const go = async (stage) => { await clickNext(page); await page.locator(`#step-${stage} h2`).waitFor({ state: 'visible' }); };
-  if (n >= 2) { await slider(page, 'Blue (B)').fill('255'); await go(2); }
-  if (n >= 3) { await page.locator('#step-2 [data-example="pink"]').click(); await page.locator('#step-2 [data-example="darkred"]').click(); await go(3); }
-  if (n >= 4) { await slider(page, 'Hue (H)').fill('0'); await slider(page, 'Hue (H)').fill('150'); await go(4); }
-  if (n >= 5) { await answer(page, 'step4.check.1', 'a'); await go(5); }
+  const current = async () => Number((await page.locator('section.step:not([hidden])').first().getAttribute('id')).slice(5));
+  const unlockers = {
+    1: async () => { await slider(page, 'Blue (B)').fill('255'); },
+    2: async () => { await page.locator('#step-2 [data-example="pink"]').click(); await page.locator('#step-2 [data-example="darkred"]').click(); },
+    3: async () => { await slider(page, 'Hue (H)').fill('0'); await slider(page, 'Hue (H)').fill('150'); },
+    4: async () => { await answer(page, 'step4.check.1', 'a'); },
+  };
+  let c = await current();
+  if (c > n) { await page.locator('#stepper .step-btn').nth(n - 1).click(); c = n; }
+  while (c < n) {
+    if (await nextLocked(page)) {
+      if (await VIS(page).evaluate((e) => e.classList.contains('is-free'))) await setMode(page, 'guided');
+      await unlockers[c]();
+    }
+    await clickNext(page);
+    c += 1;
+    await page.locator(`#step-${c} h2`).waitFor({ state: 'visible' });
+  }
   await VIS(page).locator('h2').first().waitFor();
-  if (free) await setMode(page, 'free');
+  const isFree = await VIS(page).evaluate((e) => e.classList.contains('is-free'));
+  if (free !== isFree) await setMode(page, free ? 'free' : 'guided');
 }
 export const FREE = { free: true };
 

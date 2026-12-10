@@ -380,5 +380,5 @@ body { font-family: var(--font-text); font-size: var(--text-body); line-height: 
   .lb--discovery { border-width: 2px; border-left-width: 0.375rem; }
   .vchip--change { background: CanvasText; color: Canvas; forced-color-adjust: none; }
   .unlock-hint[data-state="unlocked"] { border-style: solid; border-color: Highlight; }
-  .lb svg, .vchip svg { forced-color-adjust: auto; }
+  .lb svg, .vchip:not(.vchip--change) svg { forced-color-adjust: auto; }   /* the Change chip keeps adjust none so its icon stays Canvas on CanvasText (S-11) */
 }
