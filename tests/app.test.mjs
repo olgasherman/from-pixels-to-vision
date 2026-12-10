@@ -24,107 +24,27 @@ const SAMPLE_SETS = {
 };
 const S = SAMPLE_SETS[process.env.QA_SAMPLE_SET ?? 'after-review'];
 
-// ------------------------------------------------------------------ helpers
-const VIS = (page) => page.locator('section.step:not([hidden])');
-const slider = (page, label) => VIS(page).getByLabel(label, { exact: true });
-const num = (s) => Number(String(s).replace(/,/g, ''));
-const nextFrame = (page) => page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
+// ------------------------------------------------------------------ helpers (V2 DOM: tests/v2-lib.mjs)
+import {
+  VIS, slider, num, fmt, nextFrame, makeOpen, startLab, setMode, clickNext, answer, reachStep, FREE, meter, expectSelected, quiesce, totalOf,
+  pickSample, upload, setRule, dbInfo, workerOf, heapBytes, overflow, wide, culprits, TEST_TIMEOUT,
+} from './v2-lib.mjs';
+const shot = (page, name, opts = {}) => page.screenshot({ path: path.join(SHOTS, name), ...opts });
+async function expectSample(page, sample, total) {
+  if (sample.sel !== null) { const m = await expectSelected(page, sample.sel, total); assert.equal(m.pctNum, sample.pct, `${sample.file}: ${m.pct}`); return m; }
+  const want = `${sample.pct.toFixed(1)} %`;
+  try { await page.waitForFunction((w) => document.querySelector('#step-5 .readout-xl')?.textContent.startsWith(w), want, { timeout: 15_000 }); } catch { assert.fail(`${sample.file}: meter never showed ${want}; it shows ${JSON.stringify(await meter(page))}`); }
+  await page.waitForFunction(() => document.querySelector('#step-5 .panel--meter')?.getAttribute('aria-busy') === 'false');
+  await nextFrame(page);
+  return meter(page);
+}
 
-describe('app (browser)', { skip }, () => {
+describe('app (browser)', { skip, timeout: TEST_TIMEOUT }, () => {
   let env; const opened = [];
   before(async () => { env = await setup(); });
   after(async () => { await env?.teardown(); });
-
-  /** New isolated context (own IndexedDB) with error and external-request collectors. */
-  async function open(opts = {}, { path: p = '/', wait = true } = {}) {
-    const context = await env.browser.newContext({ viewport: { width: 1280, height: 800 }, ...opts });
-    const page = await context.newPage();
-    const errors = collectConsoleErrors(page);
-    const external = [];
-    context.on('request', (r) => { const u = r.url(); if (!u.startsWith(env.server.url) && !u.startsWith('blob:') && !u.startsWith('data:')) external.push(u); });
-    opened.push(context);
-    await page.goto(env.server.url + p);
-    if (wait) await page.waitForFunction(() => document.documentElement.dataset.engine === 'ready', null, { timeout: 30_000 });
-    return { context, page, errors, external, close: () => context.close() };
-  }
-
-  /** Walk the lesson with real interactions until `n` is open. Progress is never stored, so every reload needs this again. */
-  async function reachStep(page, n) {
-    const next = async () => { await page.locator('#next-btn').waitFor({ timeout: 10_000 }); await page.locator('#next-btn').click(); };
-    if (n >= 2) { await slider(page, 'Blue (B)').fill('255'); await next(); }
-    if (n >= 3) {
-      await slider(page, 'Green (G)').fill('0'); await slider(page, 'Blue (B)').fill('0'); await slider(page, 'Red (R)').fill('255');
-      await next();
-    }
-    if (n >= 4) {
-      await slider(page, 'Hue (H)').fill('20'); await slider(page, 'Saturation (S)').fill('200'); await slider(page, 'Value (V)').fill('220');
-      await next();
-    }
-    if (n >= 5) { await slider(page, 'Max hue').fill('10'); await next(); }
-    await VIS(page).locator('h2').waitFor();
-  }
-
-  const meter = async (page) => {
-    const count = await page.locator('#step-5 .panel--meter .readout-m').innerText();
-    const pct = await page.locator('#step-5 .readout-xl').innerText();
-    const m = count.match(/Selected: ([\d,]+) of ([\d,]+) pixels/);
-    return { count, pct, selected: m ? num(m[1]) : NaN, total: m ? num(m[2]) : NaN, pctNum: parseFloat(pct) };
-  };
-  /** Wait until the meter shows `selected` pixels (string with separators), then until the worker is idle. */
-  async function expectSelected(page, selected, total) {
-    const want = `Selected: ${fmt(selected)} of ${fmt(total)} pixels`;
-    try { await page.waitForFunction((w) => document.querySelector('#step-5 .panel--meter .readout-m')?.textContent === w, want, { timeout: 15_000 }); } catch {
-      assert.fail(`meter never showed "${want}"; it shows ${JSON.stringify(await meter(page))}`);
-    }
-    await page.waitForFunction(() => document.querySelector('#step-5 .panel--meter')?.getAttribute('aria-busy') === 'false');
-    await nextFrame(page);
-    const m = await meter(page);
-    assert.equal(m.selected, selected, `settled meter: ${JSON.stringify(m)}`);
-    return m;
-  }
-  /** Idle detector for the meter: the "Updating" flag only appears after 150 ms, so also require 250 ms without any text change. */
-  const quiesce = (page) => page.evaluate(() => new Promise((resolve) => {
-    const el = document.querySelector('#step-5 .panel--meter .readout-m'); let timer;
-    const done = () => { mo.disconnect(); resolve(); };
-    const arm = () => { clearTimeout(timer); timer = setTimeout(() => (document.querySelector('#step-5 .panel--meter').getAttribute('aria-busy') === 'false' ? done() : arm()), 250); };
-    const mo = new MutationObserver(arm); mo.observe(el, { childList: true, characterData: true, subtree: true }); arm();
-  }));
-  /** Total pixel count once the first result of a newly picked picture is on screen. */
-  async function totalOf(page) {
-    await page.waitForFunction(() => /Selected: [\d,]+ of [\d,]+ pixels/.test(document.querySelector('#step-5 .panel--meter .readout-m')?.textContent || ''), null, { timeout: 15_000 });
-    return (await meter(page)).total;
-  }
-  /** Wait for a built-in sample's starting coverage (count when pinned, always the one-decimal percent). */
-  async function expectSample(page, sample, total) {
-    if (sample.sel !== null) { const m = await expectSelected(page, sample.sel, total); assert.equal(m.pctNum, sample.pct, `${sample.file}: ${m.pct}`); return m; }
-    const want = `${sample.pct.toFixed(1)} %`;
-    try { await page.waitForFunction((w) => document.querySelector('#step-5 .readout-xl')?.textContent.startsWith(w), want, { timeout: 15_000 }); } catch { assert.fail(`${sample.file}: meter never showed ${want}; it shows ${JSON.stringify(await meter(page))}`); }
-    await page.waitForFunction(() => document.querySelector('#step-5 .panel--meter')?.getAttribute('aria-busy') === 'false');
-    await nextFrame(page);
-    return meter(page);
-  }
-  async function pickSample(page, file) { await page.locator(`#step-5 button[data-sample="${file}"]`).click(); await page.locator('#step-5 .work-area').waitFor({ state: 'visible' }); }
-  async function upload(page, buffer, name = 'fixture.png', mimeType = 'image/png') { await page.setInputFiles('#s5-file', { name, mimeType, buffer }); }
-  async function setRule(page, lower, upper) {
-    const names = ['hue', 'saturation', 'value'];
-    for (let i = 0; i < 3; i++) { await slider(page, `Min ${names[i]}`).fill(String(lower[i])); await slider(page, `Max ${names[i]}`).fill(String(upper[i])); }
-  }
-  const dbInfo = (page) => page.evaluate(async () => {
-    const names = (await indexedDB.databases()).map((d) => d.name);
-    if (!names.includes('pixels-to-vision')) return { exists: false, count: 0 };
-    const db = await new Promise((res, rej) => { const r = indexedDB.open('pixels-to-vision'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
-    const count = await new Promise((res) => { const q = db.transaction('experiments').objectStore('experiments').count(); q.onsuccess = () => res(q.result); });
-    db.close();
-    return { exists: true, count };
-  });
-  const workerOf = (page) => page.workers().find((w) => /cv-worker/.test(w.url()));
-  /** Reuse the worker's own `stats` message (worker-protocol.md): call its onmessage and capture the reply. */
-  const heapBytes = (page) => workerOf(page).evaluate(() => new Promise((res) => {
-    const orig = self.postMessage; const id = 2147483000;
-    self.postMessage = function (m, ...rest) { if (m && m.type === 'result' && m.jobId === id) { self.postMessage = orig; res(m.heapBytes); return; } return orig.call(self, m, ...rest); };
-    self.onmessage({ data: { type: 'stats', jobId: id } });
-  }));
-  const shot = (page, name, opts = {}) => page.screenshot({ path: path.join(SHOTS, name), ...opts });
+  const open = makeOpen(env_(() => env), opened);
+  function env_(get) { return { get browser() { return get().browser; }, get server() { return get().server; } }; }
 
   // ================================================================== 1. engine, console, network
   test('E1 html[data-engine] goes from loading to ready', async () => {
@@ -166,7 +86,7 @@ describe('app (browser)', { skip }, () => {
 
   test('E4 whole lesson incl. Save and Restore makes no request to another origin and no console error', async () => {
     const a = await open();
-    await reachStep(a.page, 5);
+    await reachStep(a.page, 5, FREE);
     await pickSample(a.page, 'fruit-table.png');
     await a.page.getByRole('button', { name: 'Save experiment' }).click();
     await a.page.locator('#step-5 .saved-item').waitFor();
@@ -332,7 +252,7 @@ describe('app (browser)', { skip }, () => {
 
   test('N8a step 5 samples: Fruit table ~6.8 % (65,501 px) and Autumn garden ~21.8 % (209,736 px); selected = round(pct x total)', async () => {
     const { page, close } = await open();
-    await reachStep(page, 5);
+    await reachStep(page, 5, FREE);
     assert.equal(await page.locator('#step-5 .empty-msg').isVisible(), true);
     assert.equal(await page.locator('#step-5 .work-area').isVisible(), false, 'rule/outputs/save hidden until a picture is loaded');
     for (const sample of [S.fruit, S.autumn]) {
@@ -354,7 +274,7 @@ describe('app (browser)', { skip }, () => {
 
   test('N8b upload: PNG fixture gives the exact expected coverage (orange 40.0 %, 8,000 of 20,000); upload starts at 100.0 %', async () => {
     const { page, close } = await open();
-    await reachStep(page, 5);
+    await reachStep(page, 5, FREE);
     await upload(page, bandsPng, 'bands.png');
     await expectSelected(page, BANDS.W * BANDS.H, BANDS.W * BANDS.H);
     assert.match(await page.locator('#step-5 .readout-xl').innerText(), /^100\.0 %/);
@@ -373,7 +293,7 @@ describe('app (browser)', { skip }, () => {
 
   test('N8c upload: hue wrap (red) and S/V min > max, using the reference image bands', async () => {
     const { page, close } = await open();
-    await reachStep(page, 5);
+    await reachStep(page, 5, FREE);
     const S = REF.syntheticImage;
     const png = encodePngRGB(S.width, S.height, (x, y) => S.bands.find((b) => y >= b.rows[0] && y <= b.rows[1]).rgb);
     await upload(page, png, 'reference-bands.png');
@@ -441,7 +361,7 @@ describe('app (browser)', { skip }, () => {
   // ================================================================== 4. persistence
   test('P8 save -> reload -> list -> restore recomputes the same coverage; nothing is saved automatically', async () => {
     const { page, close } = await open();
-    await reachStep(page, 5);
+    await reachStep(page, 5, FREE);
     await upload(page, bandsPng, 'bands.png');
     await expectSelected(page, 20000, 20000);
     await setRule(page, [10, 200, 0], [20, 255, 255]);
@@ -465,7 +385,7 @@ describe('app (browser)', { skip }, () => {
     await page.reload();
     await page.waitForFunction(() => document.documentElement.dataset.engine === 'ready');
     assert.equal(await page.locator('#step-1').isVisible(), true, 'reload restarts at step 1');
-    await reachStep(page, 5);
+    await reachStep(page, 5, FREE);
     await page.locator('#step-5 .saved-item').waitFor();
     assert.match(await page.locator('#step-5 .saved-item').innerText(), /Orange bands/);
     assert.equal(await page.locator('#step-5 .work-area').isVisible(), false, 'no picture yet after reload');
@@ -482,7 +402,7 @@ describe('app (browser)', { skip }, () => {
 
   test('P8b restore of a built-in sample gives exactly the same selected count as before saving', async () => {
     const { page, close } = await open();
-    await reachStep(page, 5);
+    await reachStep(page, 5, FREE);
     await pickSample(page, 'autumn-garden.png');
     const first = await expectSample(page, S.autumn, await totalOf(page));
     await page.locator('#s5-name').fill('Autumn'); await page.getByRole('button', { name: 'Save experiment' }).click();
@@ -498,7 +418,7 @@ describe('app (browser)', { skip }, () => {
 
   test('P9 Delete: confirm dialog, initial focus on Cancel, Enter on the initial focus does not delete, Escape cancels, Tab then Enter deletes', async () => {
     const { page, close } = await open();
-    await reachStep(page, 5);
+    await reachStep(page, 5, FREE);
     await pickSample(page, 'fruit-table.png');
     for (const n of ['First', 'Second']) {
       await page.locator('#s5-name').fill(n); await page.getByRole('button', { name: 'Save experiment' }).click();
@@ -540,7 +460,7 @@ describe('app (browser)', { skip }, () => {
 
   test('P10 Reset app data: confirm dialog (count, Cancel first, Enter safe), database removed and not silently recreated; picture stays', async () => {
     const { page, close } = await open();
-    await reachStep(page, 5);
+    await reachStep(page, 5, FREE);
     await pickSample(page, 'fruit-table.png');
     assert.equal(await page.getByRole('button', { name: 'Reset app data…' }).isVisible(), false, 'hidden while the list is empty');
     for (const n of ['One', 'Two']) { await page.locator('#s5-name').fill(n); await page.getByRole('button', { name: 'Save experiment' }).click(); await page.waitForFunction((k) => document.querySelectorAll('#step-5 .saved-item').length === k, n === 'One' ? 1 : 2); }
@@ -709,7 +629,7 @@ describe('app (browser)', { skip }, () => {
 
   test('R1 1366x768: step 5 live result strip shows the % at scrollY 0 and while scrolling; the meter beside the rule stays reachable (decisions.md meter fold)', async () => {
     const { page, close } = await open({ viewport: { width: 1366, height: 768 } });
-    await reachStep(page, 5);
+    await reachStep(page, 5, FREE);
     await page.evaluate(() => scrollTo(0, 0));
     await pickSample(page, 'fruit-table.png'); const m0 = await expectSample(page, S.fruit, await totalOf(page));
     const probe = () => page.evaluate(() => {
@@ -750,7 +670,7 @@ describe('app (browser)', { skip }, () => {
       const { page, close } = await open(z.opts);
       const bad = [];
       await wide(page, 'step 1', bad);
-      await reachStep(page, 5); await wide(page, 'step 5 empty', bad);
+      await reachStep(page, 5, FREE); await wide(page, 'step 5 empty', bad);
       await pickSample(page, 'fruit-table.png'); await expectSample(page, S.fruit, await totalOf(page)); await wide(page, 'step 5 loaded', bad);
       await page.locator('#s5-name').fill('Zoom'); await page.getByRole('button', { name: 'Save experiment' }).click(); await page.locator('#step-5 .saved-item').waitFor(); await wide(page, 'step 5 saved', bad);
       // numbers must not truncate: no .num element whose text overflows its box
@@ -828,7 +748,7 @@ describe('app (browser)', { skip }, () => {
   // ================================================================== 8. memory and latest-wins
   test('M3 100 rapid step-5 slider changes: worker heap stays flat; UI is latest-wins (no stale result painted); step 5 stays responsive', async () => {
     const { page, close, errors } = await open();
-    await reachStep(page, 5);
+    await reachStep(page, 5, FREE);
     await pickSample(page, 'fruit-table.png');
     const total = await totalOf(page);
     await expectSample(page, S.fruit, total);
@@ -875,7 +795,7 @@ describe('app (browser)', { skip }, () => {
 
   test('M2 choosing another picture 20 times keeps the worker heap flat', async () => {
     const { page, close } = await open();
-    await reachStep(page, 5);
+    await reachStep(page, 5, FREE);
     await pickSample(page, 'fruit-table.png'); await expectSample(page, S.fruit, await totalOf(page));
     const total = await totalOf(page);
     const heap0 = await heapBytes(page);
@@ -892,7 +812,7 @@ describe('app (browser)', { skip }, () => {
   // ================================================================== 9. Leo's open items
   test('T2 isolated-colors frame draws a checkerboard (computed backgroundImage has a conic-gradient)', async () => {
     const { page, close } = await open();
-    await reachStep(page, 5);
+    await reachStep(page, 5, FREE);
     await pickSample(page, S.fruit.file); await expectSample(page, S.fruit, await totalOf(page));
     const bg = await page.locator('#step-5 .panel--picture').nth(2).locator('.canvas-frame').evaluate((e) => { const c = getComputedStyle(e); return { cls: e.className, image: c.backgroundImage, size: c.backgroundSize }; });
     assert.match(bg.image, /conic-gradient/, `isolated frame backgroundImage is "${bg.image}" (class ${bg.cls}); the checkerboard shorthand is overridden`);
@@ -910,7 +830,7 @@ describe('app (browser)', { skip }, () => {
 
   test('P11 a blocked Reset shows storage.resetBlocked (no button) and finishes when the other tab closes', async () => {
     const { context, page, close } = await open();
-    await reachStep(page, 5);
+    await reachStep(page, 5, FREE);
     await pickSample(page, S.fruit.file); await expectSample(page, S.fruit, await totalOf(page));
     await page.locator('#s5-name').fill('Blocked'); await page.getByRole('button', { name: 'Save experiment' }).click(); await page.locator('#step-5 .saved-item').waitFor();
     // a second page of the same origin holds a connection that ignores versionchange (an old tab)
@@ -936,7 +856,7 @@ describe('app (browser)', { skip }, () => {
     const { page, close, errors } = await open();
     const code = await page.evaluate(async () => (await import('/js/image/pipeline.js')).MAX_FILE_MB);
     assert.equal(code, proposed, `site cap ${code} MB vs copy.md "proposed ${proposed}"`);
-    await reachStep(page, 5);
+    await reachStep(page, 5, FREE);
     const LIMIT = 25 * 1024 * 1024;
     const padded = (size) => Buffer.concat([bandsPng, Buffer.alloc(size - bandsPng.length)]);   // decoders ignore bytes after IEND
     await upload(page, padded(LIMIT + 1), 'too-big.png');
@@ -957,7 +877,7 @@ describe('app (browser)', { skip }, () => {
 
   test('U2 a 2000x1000 PNG is downscaled to 1600 px long edge with a note; the original file is what Save stores', async () => {
     const { page, close } = await open();
-    await reachStep(page, 5);
+    await reachStep(page, 5, FREE);
     const big = encodePngRGB(2000, 1000, (x) => (x < 1000 ? [255, 128, 0] : [0, 0, 255]));
     await upload(page, big, 'big.png');
     await page.waitForFunction(() => /1600 × 800/.test(document.querySelector('#step-5 .work-area')?.textContent || ''));
@@ -985,7 +905,7 @@ describe('app (browser)', { skip }, () => {
     const body = Buffer.concat([Buffer.from('Exif\0\0', 'latin1'), tiff]);
     const app1 = Buffer.concat([Buffer.from([0xff, 0xe1, (body.length + 2) >> 8, (body.length + 2) & 255]), body]);
     const rotated = Buffer.concat([jpeg.subarray(0, 2), app1, jpeg.subarray(2)]);
-    await reachStep(page, 5);
+    await reachStep(page, 5, FREE);
     await upload(page, jpeg, 'plain.jpg', 'image/jpeg');
     await page.waitForFunction(() => /200 by 100/.test(document.querySelector('#step-5 .panel--picture canvas')?.getAttribute('aria-label') || ''));
     await upload(page, rotated, 'rotated.jpg', 'image/jpeg');
@@ -1019,7 +939,7 @@ describe('app (browser)', { skip }, () => {
   // ================================================================== 10. review follow-ups (round 2)
   test('M1 a worker crash during a threshold recovers: data-engine goes loading then ready, the current image and rule are replayed, step 5 redraws the same result', async () => {
     const { page, close, errors } = await open();
-    await reachStep(page, 5);
+    await reachStep(page, 5, FREE);
     await pickSample(page, 'fruit-table.png');
     const total = await totalOf(page);
     await expectSample(page, S.fruit, total);
@@ -1051,7 +971,7 @@ describe('app (browser)', { skip }, () => {
 
   test('M3b the final paint of a rapid sweep matches a fresh run of the same rule (no stale result survives)', async () => {
     const { page, close } = await open();
-    await reachStep(page, 5);
+    await reachStep(page, 5, FREE);
     await pickSample(page, 'fruit-table.png'); await expectSample(page, S.fruit, await totalOf(page));
     for (const v of ['60', '45', '75', '30', '50']) await slider(page, 'Max hue').evaluate((el, x) => { el.value = x; el.dispatchEvent(new Event('input', { bubbles: true })); }, v);
     await quiesce(page);
@@ -1087,7 +1007,7 @@ describe('app (browser)', { skip }, () => {
   test('V-B5 forced colors: meter fill is visible, the checkerboard and hue legends still render', async () => {
     const { page, close } = await open({ forcedColors: 'active' });
     assert.equal(await page.evaluate(() => matchMedia('(forced-colors: active)').matches), true, 'emulation active');
-    await reachStep(page, 5);
+    await reachStep(page, 5, FREE);
     await pickSample(page, 'fruit-table.png'); await expectSample(page, S.fruit, await totalOf(page));
     const r = await page.evaluate(() => {
       const css = (sel, pseudo) => { const el = [...document.querySelectorAll(sel)].find((e) => e.getClientRects().length); return el ? { el, cs: getComputedStyle(el, pseudo) } : null; };
