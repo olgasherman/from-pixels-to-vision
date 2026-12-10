@@ -2,6 +2,8 @@
 
 Owner: Sable (`ui-designer-apple-liquid-glass`). Implementer: Leo (`frontend-engineer`). Readability review: Wren (`docs/reviews/wren-on-sable-visual.md`, resolved in section 15). Token file: [`tokens.css`](tokens.css) (copy to `site/css/tokens.css` unchanged).
 
+**Version 2 (Guided Learning) is section 16.** Sections 1 to 15 describe Version 1 and still apply unless section 16 says it supersedes them (the lab layout in section 3, the How It Works page in section 10, and the new Quiet button in section 8.1). Version 2 adds tokens only to [`tokens.css`](tokens.css); nothing was renamed or reordered.
+
 Evidence labels: ✅ verified (docs), 🔎 verified (run), 🧮 derived by hand, ⚠️ assumption. Sources: Apple HIG *Materials*, *Color*, *Accessibility*, *Layout* (via `knowledge/ui-designer-apple-liquid-glass/docs/`), WCAG 2.2 SC 1.4.1, 1.4.3, 1.4.11. This is a website inspired by the HIG. No Apple logos, trademarks, SF font files or SF Symbols are used.
 
 **Strings.** Every user-visible string comes from [`copy.md`](copy.md), by key. Any string written inside this spec (such as "Use 0 to 179." or "Selected pixels") is a placeholder for layout only, and `copy.md` wins (en dashes such as `0–255`, "picture" not "photo") (V-25).
@@ -67,6 +69,8 @@ All values live in [`tokens.css`](tokens.css). This table is the reading guide. 
 Readouts use `--font-numeric`. Letter spacing stays at the default.
 
 ## 3. Layout grid
+
+> **Version 2:** the lab (steps 1 to 5) now uses a guidance column beside the experiment from 64rem (section 16.3). The table below describes the layout **inside the experiment area**; container widths replace the viewport widths where section 16.3 says so.
 
 | Range | Name | Gutter | Grid | Max width |
 |---|---|---|---|---|
@@ -397,6 +401,7 @@ All: `min-height: var(--target-min)`, padding `0 var(--space-5)`, radius `--radi
 | **Secondary** | bg `--surface-content`, 1.5 px border `--accent`, text `--accent` | bg `--surface-page` | bg `--disabled-bg`, 1.5 px dashed `--swatch-border`, text `--text-secondary` | Back, Upload, samples, Restore, Cancel, Retry, Try again |
 | **Destructive** | bg `--fail`, text `--on-fail`, trash icon | bg `--fail-hover` | as primary disabled | **Confirm Delete and Confirm Reset, inside the dialog only** (V-20) |
 | **Destructive quiet** | bg `--surface-content`, 1.5 px border `--fail`, text `--fail` | bg `--surface-page` | as secondary disabled | "Delete" on a list row, "Reset app data…" |
+| **Quiet** (V2, section 16.8) | bg transparent, 1.5 px border `--swatch-border`, text `--text-primary` | bg `--surface-page` | as secondary disabled | "Reset this experiment". Neutral, never red, never accent |
 
 - Icons accompany text, never replace it. Destructive buttons always carry the word ("Delete", "Reset data") and the trash icon.
 - Primary buttons never appear on glass. Glass has only nav links, step buttons and the toast's Close button.
@@ -470,6 +475,8 @@ Row (grid, desktop: `1fr auto`; narrow: stacked):
 | **Saved** | Toast (9.3) plus the Just saved tag |
 
 ## 10. How It Works and Resources pages
+
+> **Version 2:** the How It Works rows (diagram and desktop columns) are superseded by section 16.12. The Resources page is unchanged.
 
 Shared frame: the header (section 5, no step bar, `html.no-stepbar`), `main`, footer. Page `h1` uses `--text-display`.
 

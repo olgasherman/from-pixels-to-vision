@@ -23,6 +23,7 @@ Owner: `orchestrator`. Format follows the `team-coordination` skill (date, decis
 | 2026-12-10 | **V2 preserves** the OpenCV.js engine and worker, the IndexedDB schema and compatibility with V1 saved experiments, `netlify.toml`, the sample pictures, the existing tests and the Resources page | orchestrator | V2 request §1, §7 |
 | 2026-12-10 | **Stage 3 experiment 5 keeps S ≈ 30, as the product owner specified,** then suggests S 60 if the tint is hard to see. Iris measured S 30 at V 128 as a faint tint (channels differ by 15) and S 60 as clearly visible (differ by 30) | orchestrator | `docs/reviews/iris-v2-numbers.md` |
 | 2026-12-10 | **Stage 5 guided experiment uses Fruit table** (1200×800, not downscaled, so counts are exact): start H 45–75 S 0–255 V 0–255 (107,449 px); hue only H 10–20 (485,869); min S 60 (65,671); min V 150 (63,816). Students compare masks, not only percentages | orchestrator, from Iris | `docs/reviews/iris-v2-numbers.md` |
+| 2026-12-10 | **Stage 4 experiment 1 completes when the student answers its prediction,** not on arrival, so stage 5 is not unlocked before the student has thought about the rule. All other unlock rules follow Wren's ux-flow §5.5: answering any Check (right or wrong) or completing one experiment | orchestrator | Wren's open item in ux-flow §9; V2 brief: make unlocking explicit but not rigid |
 
 ## Phase plan (ready to launch; launched by a session that has the Agent tool)
 | Phase | Parallel group (same turn) | Then | Exit criterion |
