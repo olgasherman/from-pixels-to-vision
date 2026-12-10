@@ -62,7 +62,7 @@ No quiz engine, scoring, grading, accounts, stored progress, animations or new f
 
 | # | Risk or assumption | How to verify |
 |---|---|---|
-| R1 | ⚠️ The stage 2 and stage 3 numbers and the stage 5 presets are from the brief and are pending Iris (`docs/reviews/iris-v2-numbers.md`). Where her file differs, her numbers win. | Iris; Quinn asserts them in Chromium |
+| R1 | 🔎 The stage 2 to 5 numbers are verified by Iris on the real build (`docs/reviews/iris-v2-numbers.md`) and used verbatim. Remaining ⚠️: S 60 is clearly visible on a real screen. | Quinn confirms on screen and asserts the counts in Chromium |
 | R2 | ⚠️ Disabled "fixed" sliders might frustrate a student who wants to poke around. Mitigation: the Free exploration switch is next to them and the "Fixed" text names it. | First-time-student walkthrough |
 | R3 | ⚠️ The "answer or finish one experiment" unlock may still be unclear to some students. | Walkthrough: ask "what do you need to do to go on?" before they try |
 | R4 | ⚠️ A guide column plus a lab column may crowd 1366 x 768 laptops. | Quinn at 1366 x 768 and 200 % zoom |
