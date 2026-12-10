@@ -93,4 +93,60 @@ Final check run by the main session after Quinn's handoff (same commands, no edi
 | Test | Passed: 163 pass, 0 fail in Chromium. Firefox, Safari and screen-reader checks are manual and still open |
 | Deploy-ready | Ready (Dex). The actual Netlify deploy and the live smoke test are the user's next step |
 
+## 2026-12-10: Version 2 "Guided Learning" (branch `education-v2` only)
+
+Every V2 commit and push went to `education-v2`, branched from the production commit `785ce62`. Specialists were told never to run git write commands; the main session committed everything. `main` and the Netlify production deploy were not touched. Tag `v1.0` was created locally on `785ce62`, but the push was refused by the session's git proxy (HTTP 403), so the user must push it.
+
+### Entry V2-1: Design, in parallel (real subagent execution)
+| Agent | Task | Result |
+|---|---|---|
+| Iris | Verify every V2 number on the real engine | `docs/reviews/iris-v2-numbers.md`: stage 2 exact integers, stage 3 values, stage 4 255/0/255/0, stage 5 Fruit table presets 107,449 / 485,869 / 65,671 / 63,816 px |
+| Wren | Educational review and the guided flow | `docs/educational-review-v2.md` (observed findings F1–F9 kept separate from proposals), `docs/design/ux-flow.md` rewritten, `docs/design/copy.md` with the new keys |
+| Sable | Visual system for V2 and the original SVGs | `docs/design/visual-system.md` §16, additive tokens, identity, color-models, pipeline, architecture and lesson-icon SVGs |
+
+### Entry V2-2: Design peer reviews (real subagent execution)
+| Reviewer | Artifact | Key findings | Verdict |
+|---|---|---|---|
+| Iris | V2 copy (`iris-on-v2-copy.md`) | I2-01 (High): range strip described backwards; I2-02 to I2-14 accuracy wording | Approve with changes, all applied by Wren |
+| Felix | How It Works (`felix-on-v2-how.md`) | HOW-1: the slider-to-worker sequence is true only for the photo stage; SVG and flow details | Approve with changes, applied |
+| Nora | Storage impact (`nora-on-v2.md`) | F1/F2: Restore must switch to Free; Back to Guided reloads Fruit table; V1 records must restore unchanged (Recipe A/B) | Approve with changes, applied |
+| Iris | SVGs (`iris-on-v2-svgs.md`) | The identity mask matches the rule H 8–22, S ≥ 100 (9 of 25 cells); comment-only S values corrected | Pass |
+
+Wren and Sable then made a fix pass (real subagent runs).
+
+### Entry V2-3: Build ‖ non-DOM tests (real subagent execution)
+| Agent | Task | Result |
+|---|---|---|
+| Leo | Build V2 in `site/` | `4ad5387`: intro, guide column, five staged experiment sets, How It Works generator, identity SVGs. Verified unchanged against `785ce62`: worker, vision client, storage, vendor, samples, `netlify.toml` |
+| Quinn | Contrast, compatibility, V2 numbers, How It Works static checks | 200 pass. Recipe B: a real V1 build saved a record and V2 on the same origin listed and restored it (107,449 px) |
+
+### Entry V2-4: Post-build reviews, in parallel (real subagent execution)
+| Reviewer | Artifact | Key findings | Verdict |
+|---|---|---|---|
+| Wren | Walkthrough (`wren-on-v2-build.md`) | W1 (High): predictions came after the steps; W2 (High): guide column hid the steps at 1366×768; W3 (High): stage 4 rule and result a viewport apart; W4–W13 | Approve with changes |
+| Sable | Visuals (`sable-on-v2-build.md`) | S-01 (High): stage 5 chips overlapped the readout; S-02–S-04 scroll cue and dead stage 4 container rule; S-05–S-18 | Approve with changes; spec §16 amended |
+| Quinn | Full test pass | Ported `app.test.mjs` to the V2 DOM keeping assertion intent, new `app-v2.test.mjs` and compat S1–S6/A1–A9, fixed the run-all "hang" (30 s default waits on missing V1 selectors). 284 pass, 4 fail. Defects D1 (24 px "More" button), D2 (other-tab banner cleared, also in V1), D3 (copy not synced). Measured S 60 visibility (ΔE 11–23) | Fix D1–D3 |
+
+### Entry V2-5: Fixes and re-test (real subagent execution)
+| Agent | Task | Result |
+|---|---|---|
+| Leo | One consolidated list (W1–W10, S-01–S-12, D1–D3) | `0042f4d`: prediction inside each experiment before its steps, guide scroll cue and scroll-to-experiment, stage 4 grid with the pinned result strip, chip layout, pinned unlock line, purpose-first stage 4, fixed-controls hint with a Free link, 44 px targets, banner kept after refresh, copy synced |
+| Wren | Re-walk and feedback copy | All of W1–W10 resolved. Rewrote 12 feedback strings so a correct prediction is confirmed without giving away the discovery; S-16 decisions; W14 |
+| Leo | S-16 and W14 | `76ef6bb`: "Experiment: {title}", guide region named "Instructions", trimmed Free banner, sentence-length chips as plain text |
+| Quinn | Update tests for deliberate changes, new tests for the fixes, full run | RESULT_PLACEHOLDER |
+
+### Work done directly by the main session (not a specialist)
+- Branch and tag setup, dispatching agents, forwarding handoffs, and orchestrator decisions in `docs/decisions.md` (Fruit table presets, S ≈ 30 kept with an S 60 hint, stage 4 E1 completion rule, pixel marker, starting values on open, Back to Guided).
+- Commits and pushes to `education-v2`, including WIP commits labelled "not yet reviewed" while specialists were writing (required by the repository's stop hook).
+- This log, `README.md`, and the final facts in `docs/educational-review-v2.md` §3 (orchestrator-owned).
+- Looking at screenshots to direct reviews. No application code, spec or test was written by the main session.
+
+### Phase gates (V2)
+| Gate | Status |
+|---|---|
+| Design | Passed after peer review |
+| Build | Passed (all five stages guided and free) |
+| Test | GATE_PLACEHOLDER |
+| Deploy | Not done, by instruction. Production stays on `785ce62`; a branch deploy of `education-v2` is the user's choice |
+
 <!-- Next entries: one per real Agent invocation (agent, task, outcome), one per handoff forwarded, one per peer review (reviewer, artifact, findings, verdict), and a clear note for anything the main session did directly. -->

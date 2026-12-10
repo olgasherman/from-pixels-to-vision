@@ -103,4 +103,13 @@ Version 1 is production (tag `v1.0`, commit 785ce62). Maya extends this table af
 | Identity | Text title. | Original SVG illustration: pixels, HSV numbers, mask, eye. |
 | Unchanged | Engine, worker, IndexedDB schema, samples, Resources page, tests, neutral style. | Same. |
 
-(Maya: add the final build facts, test counts and any decisions that changed after this review.)
+### 3.1 Final build facts (added by Maya after the build and reviews)
+
+- **Branch:** all V2 work is on `education-v2`. `main` and production (`785ce62`, tag `v1.0`) are unchanged.
+- **Predict before experiment:** after the post-build review (W1), each prediction sits inside its experiment, after "Load starting values" and before the numbered steps. The one exception is stage 5's coverage question, which is asked after observing. Correct-answer feedback confirms the prediction without explaining it, so the Discovery block still carries the explanation.
+- **Laptop layout:** at 1366×768 the guide column scrolls on its own, shows a fade when more is below, pins the unlock line, and scrolls the active experiment into view on arrival. Stage 4 keeps a pinned result strip, so the Result stays visible while the rule changes.
+- **Stage 5 guided presets** (Fruit table, 960,000 px, not downscaled): H 45–75 with S and V 0–255 = 107,449 px (11.2 %); hue only H 10–20 = 485,869 (50.6 %); min S 60 = 65,671 (6.8 %); min V 150 = 63,816 (6.6 %). 🔎 Iris on the real engine, re-checked by Quinn's tests.
+- **Stage 3 S 60 hint:** S 60 is clearly visible at V 128 (ΔE 11–23 against the S 0 gray), S 30 faint (6–11). 🔎 Quinn.
+- **Saved data:** IndexedDB schema unchanged (database v1). A record saved by the real V1 build lists and restores in V2 on the same origin. 🔎 Quinn. Guided experiments never write to storage.
+- **Decisions that changed during review:** "Reset this experiment" and "Load starting values" are always available; opening an experiment loads its starting values; the stage 2 BGR sliders are labelled "Set by the examples" rather than "Fixed"; the How It Works hue table has its own row.
+- **Still to verify with learners** (⚠️, not observed): whether students on stages 2 and 5 miss the purpose that now sits only in the Goal block; whether they scroll to Start on the intro; Firefox, Safari and screen readers.

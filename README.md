@@ -6,17 +6,19 @@ Everything runs in your browser. There is no backend, no login, no analytics, no
 
 ## The five steps
 
-Each step adds one new idea and one new control. Later controls stay hidden until their step.
+**Version 2 (branch `education-v2`)** turns each step into guided experiments: Set up → Predict → Experiment → Observe → Understand. Each experiment states its starting values, which controls stay fixed and the one thing to change. A prediction question comes before the experiment, with supportive feedback and retry, and a Discovery block follows. "Reset this experiment" restores the starting values; it is separate from "Reset app data". Free exploration is one click away on every step. Version 1 is production (tag `v1.0`, commit `785ce62`). The differences are in `docs/educational-review-v2.md` §3.
 
-| Step | Idea | What you do |
+A short illustrated introduction explains RGB, BGR, RGBA and HSV: same color, different numerical descriptions, different purposes.
+
+| Step | Idea | Guided experiments |
 |---|---|---|
-| 1. One pixel | A color is three numbers. OpenCV in Python stores them as **B, G, R**; the browser stores **R, G, B, A** | Move the B, G, R sliders and see the color and both orders |
-| 2. Two encodings | The same color can be written in **BGR** or in **HSV** | Change the color and see which HSV numbers move |
-| 3. H, S, V | Hue, saturation and value, one at a time (OpenCV 8-bit: H 0–179, S and V 0–255) | One slider is revealed at a time; the swatch comes from OpenCV's own conversion |
-| 4. The rule | A fixed pixel, a changing min/max rule, a pass or fail for each channel, and a mask value of **255** (selected) or **0** | Change the rule and watch the result flip |
-| 5. A picture | The same rule on every pixel | Upload a JPG or PNG (or use a sample), set min/max H, S, V, and see the original, the mask, the isolated colors, and the number and percentage of selected pixels. Save, restore, delete or reset experiments |
+| 1. One pixel | A color is three numbers. OpenCV in Python stores them as **B, G, R**; the browser stores **R, G, B, A** | Pure blue, green and red; predict a color from its BGR numbers; RGB vs BGR is only order |
+| 2. Two encodings | The same color can be written in **BGR** or in **HSV** | Red, pink, dark red, muted dark red: several BGR numbers change while hue stays 0; a lighting caveat |
+| 3. H, S, V | Hue, saturation and value, one at a time (OpenCV 8-bit: H 0–179, S and V 0–255) | Five experiments: change only H; S to 0 gives white; V to 0 gives black; S to 0 at V 128 gives gray; does hue matter at S 0? |
+| 4. The rule | Can you teach a computer to recognize an orange pixel? A fixed pixel, your min/max rule, and a result of **255** (selected) or **0**; every condition must pass | Hue 0–30 passes; min hue 20 fails; back to 0 passes; max V 200 fails |
+| 5. A picture | The same rule on every pixel: original, binary mask, isolated colors and coverage (the share of processed pixels that satisfy the rule, not a confidence score) | On the Fruit table sample: a hue range, then change only hue, only min S, only min V. Then upload, save, restore, delete or reset freely |
 
-Two extra pages explain the technology: **How It Works** (OpenCV.js, WebAssembly, Web Workers, IndexedDB) and **Resources** (official documentation, this repository and the course guide).
+Two extra pages: **How It Works** (Story A: how a computer finds a color; Story B: how Netlify, the page, the Web Worker, OpenCV.js with WebAssembly and IndexedDB cooperate, with no photo uploaded) and **Resources** (unchanged).
 
 ## Run it locally
 
