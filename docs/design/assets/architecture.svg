@@ -31,21 +31,21 @@
   <rect class="p" x="60" y="12" width="200" height="52" rx="10"/>
   <text class="k c" x="160" y="35">Netlify</text><text class="m c" x="160" y="53">static files only</text>
 
-  <path class="a" marker-end="url(#ar-ah)" d="M84 68V124"/>
-  <text class="m" x="94" y="100">files</text>
-  <path class="a d" marker-end="url(#ar-ah)" d="M200 124V68"/>
-  <circle class="p" cx="200" cy="96" r="9"/><path class="a" style="stroke-width:2" d="M195 91l10 10M205 91l-10 10"/>
-  <text class="b" x="214" y="92">No photo</text><text class="b" x="214" y="108">is uploaded</text>
+  <path class="a" marker-end="url(#ar-ah)" d="M72 68V124"/>
+  <text class="m" x="82" y="92">static files,</text><text class="m" x="82" y="108">delivered once</text>
+  <path class="a d" marker-end="url(#ar-ah)" d="M212 124V68"/>
+  <circle class="p" cx="212" cy="96" r="9"/><path class="a" style="stroke-width:2" d="M207 91l10 10M217 91l-10 10"/>
+  <text class="b" x="226" y="92">No photo</text><text class="b" x="226" y="108">is uploaded</text>
 
   <!-- Browser -->
   <rect class="o" x="8" y="132" width="304" height="452" rx="16"/>
-  <text class="k" x="24" y="156">Browser</text><text class="m" x="24" y="174">on your device</text>
+  <text class="k" x="24" y="156">Browser</text><text class="m" x="24" y="174">Stays on your device</text>
 
   <rect class="p" x="32" y="188" width="256" height="52" rx="10"/>
-  <text class="k" x="48" y="210">JavaScript UI</text><text class="m" x="48" y="228">sliders, images, results</text>
+  <text class="k" x="48" y="210">Page and JavaScript</text><text class="m" x="48" y="228">sliders, images, results</text>
 
   <path class="a" marker-end="url(#ar-ah)" d="M96 244V292"/>
-  <text class="m" x="106" y="272">image + rules</text>
+  <text class="m" x="106" y="272">image data + rule</text>
   <path class="a" marker-end="url(#ar-ah)" d="M236 292V244"/>
   <text class="m" x="246" y="272">results</text>
 
@@ -58,7 +58,7 @@
 
   <!-- IndexedDB -->
   <path class="a" marker-end="url(#ar-ah)" d="M288 214H300V540H292"/>
-  <text class="m" x="292" y="496" style="text-anchor:end">on Save only</text>
+  <text class="m" x="292" y="496" style="text-anchor:end">only on Save</text>
   <rect class="p" x="32" y="512" width="256" height="56" rx="10"/>
   <text class="k" x="48" y="534">IndexedDB</text><text class="m" x="48" y="552">photo + settings, local only</text>
 </svg>
