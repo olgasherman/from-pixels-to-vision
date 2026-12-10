@@ -18,6 +18,11 @@ Owner: Wren (`ux-designer-apple-hig`). Accuracy reviewer: Iris (`opencv-js-exper
 - **Display rules.** `step4.rule.summary` shows only when both the S and V ranges are exactly 0–255; otherwise show `step4.rule.summary.set`. `step5.guided.return` is shown when Back to Guided reloads the Fruit table (ux-flow §10). `list.reset.hint` is visible text under the Reset app data button, and `list.reset.aria` is its accessible name.
 - Displayed coverage values are one decimal: 11.2, 50.6, 6.8, 6.6.
 
+### Added after the V2 build review (Wren on Leo's build, `docs/reviews/wren-on-v2-build.md`)
+- **New keys:** `step4.range.pixel`, `step2.locked.tag`, `step2.locked.aria`, `unlock.how.exp`, `unlock.last.free`, `guide.fixed.hint`, `guide.fixed.hint.link`.
+- **Changed text:** `step3.goal` (now says why: so you can write a rule in step 4).
+- Use: `unlock.how.exp` on stage 3 (its question only exists in experiment 5). `unlock.last.free` on stage 5 in Free exploration, instead of `unlock.last`. `guide.fixed.hint` is visible text in the experiment bar, followed by `guide.fixed.hint.link` as a button that switches to Free exploration. `step2.locked.tag` and `.aria` replace the Fixed chip on the stage 2 BGR sliders only.
+
 ### Changed or retired keys in V2 (for Leo)
 - **Retired (removed from this file):** `step1.prompt`, `step1.tip`, `step1.done`, `step2.prompt`, `step2.answer`, `step2.done`, `step3.hue.tip`, `step3.sat.tip`, `step3.val.tip`, `step3.hint.s`, `step3.hint.v`, `step3.new`, `step3.reveal.s`, `step3.reveal.v`, `step3.done`, `step4.prompt.start`, `step4.tip.first`, `step4.prompt.back`, `step4.done`, `step5.done` (replaced by `step5.conclusion`). `step5.prompt.upload` and `step5.prompt.sample` are **kept** for Free exploration.
 - **Rewritten text, same key:** `stepper.locked.aria`, `step1.lead`, `step1.bgrNote`, `step2.lead`, `step2.why`, `step3.lead`, `step3.gray`, `step4.lead`, `step5.lead`.
@@ -163,8 +168,12 @@ Note for Leo (label in name): in every `stepper.*.aria` string and in `stepper.n
 | `guide.discovery.show` | Show the discovery |
 | `guide.discovery.revealed` | Discovery: {text} |
 | `unlock.how` | To unlock step {n}: answer the question, or finish one experiment. |
+| `unlock.how.exp` | To unlock step {n}: finish one experiment. |
 | `unlock.met` | Step {n} is unlocked. |
 | `unlock.last` | This is the last step. Finish the experiments, then explore freely with your own photo. |
+| `unlock.last.free` | This is the last step. Choose a picture, set your rule, and save what you find. |
+| `guide.fixed.hint` | Controls marked Fixed stay put, so only one thing changes. |
+| `guide.fixed.hint.link` | Change them in free exploration |
 
 ## 5. Step 1: One pixel
 
@@ -232,6 +241,8 @@ Note for Leo (label in name): in every `stepper.*.aria` string and in `stepper.n
 | `step2.s.value` | S {s} (0–255) = {pct} % |
 | `step2.v.value` | V {v} (0–255) = {pct} % |
 | `step2.changed` | changed |
+| `step2.locked.tag` | Set by the examples |
+| `step2.locked.aria` | {channel} is set by the example you pressed. Switch to free exploration to change it. |
 | `step2.why` | In BGR, one color is spread over three numbers, and a paler or darker version changes several of them. In HSV, hue stays put and only saturation or value moves. So one hue range can select many shades of a color. |
 | `step2.hueUnits` | OpenCV stores hue as half-degrees, 0–179, so it fits in one byte. Multiply by 2 to get degrees. |
 | `step2.lighting` | Real photos are messier. Light and shade can shift hue a little. A lit apple at BGR (40, 40, 220) has H 0. Its shaded side at BGR (20, 30, 120) has H 3. So we select a range of hues, not one exact number. |
@@ -263,7 +274,7 @@ Note for Leo (label in name): in every `stepper.*.aria` string and in `stepper.n
 | Key | String |
 |---|---|
 | `step3.heading` | Hue, saturation, value |
-| `step3.goal` | Understand what hue, saturation and value each do on their own. |
+| `step3.goal` | Learn what hue, saturation and value each do on their own, so that in step 4 you can write a rule with them. |
 | `step3.lead` | Build a color from H, S and V. In each experiment, one slider can move. The others stay fixed. |
 | `step3.understand.h` | Hue is the color family: red, yellow, green, blue and so on around a circle. |
 | `step3.understand.s` | Saturation is how far the color is from neutral gray, compared with its value. 0 means no color at all. |
@@ -363,6 +374,7 @@ Slider ends: hue `0` and `179`; saturation and value `0` and `255`.
 | `step4.rule.sat` | Saturation |
 | `step4.rule.val` | Value |
 | `step4.range.explain` | The bright part of each bar, between the two ticks, is your range. The faded part is outside it. The dot is the pixel's own value: if the dot is in the bright part, that check passes. A value on a tick counts as inside. |
+| `step4.range.pixel` | Pixel {value} |
 | `step4.checks.explain` | Each channel gets its own Pass or Fail. The pixel is selected only if every check passes. |
 | `step4.check.pass` | {channel}: {value} is in {min}–{max}. Pass. |
 | `step4.check.fail` | {channel}: {value} is not in {min}–{max}. Fail. |
