@@ -915,3 +915,21 @@ Block accents on glass: none. Learning blocks never sit on glass.
 | Container queries and `:has` are optional. Stacked layout is the fallback | Leo | Section 16.3 |
 | Sticky guide with its own scroll: confirm keyboard reach and that a long Try block (stage 5, seven steps) does not clip | Quinn, Leo | ⚠️ unverified in a browser |
 | Discovery gold and warning amber are both warm. Discovery keeps the sparkle and the word, warning keeps the triangle | Sable, Quinn | ⚠️ review in a color-vision simulation |
+| `ux-flow.md` §16.1 caption for pipeline box 5 shows "23 % selected". `pipeline.svg` itself has no number (its bar is the true circle area, about 17 %), so nothing in the SVG conflicts. Wren should drop the number or use one that fits the drawn mask | Wren | Coordinator's check |
+
+### 16.19 Stage 4 range strip: pixel marker (decision, extends 7.4)
+
+Each channel's range strip (H, S, V in the Rule panel) gets a **pixel marker** showing where the fixed pixel's value sits. In Stage 4 the pixel never changes, so the marker never moves; only the range ticks and the dim area move.
+
+| Part | Spec |
+|---|---|
+| Position | Horizontal position = value ÷ channel max (H ÷ 179, S and V ÷ 255) along the full strip width, so it lines up with the strip's min and max ends |
+| Shape (not color) | A **downward triangle** (0.75rem wide) above the strip, plus a **3 px vertical line** crossing the strip's full height. The line has a 2 px `--surface-content` halo on both sides, so it reads on the hue gradient, on the neutral track and on the dimmed area. Triangle and line are `--text-primary` (16.83:1 and 15.63:1 against `--surface-content`, existing pair) |
+| Label | Directly above the triangle: the word "Pixel" and the value, for example "Pixel 15" (`--font-numeric`, `--text-caption` 14 px, `--text-primary`). The wording key is Wren's (suggested `step4.range.pixel`). Near either end the label aligns to the strip edge (start or end aligned) so it is never clipped |
+| Distinct from the range ticks | The min and max ticks stay 2 px bars with no triangle and no label. The marker is the only element with a triangle and a word, so the two are never confused, even when they coincide. If the label would collide with the strip header row, it sits in its own 1.5rem row above the strip |
+| Faded part | Unchanged from V1: `--range-dim` covers the area **outside** the selected range. The bright part is **inside** the range. Hue wrap shows two bright segments. The marker is drawn **above** the dim layer so it stays fully legible |
+| Meaning | Marker in the bright part means this channel passes. Marker in the dim part means it fails. The words stay in the check lines of the Result panel (they carry Pass and Fail), so the marker adds no color and no second status. The strip stays `aria-hidden`, the check lines are the accessible version |
+| Modes | Dark: same tokens. Forced colors: triangle, line and label use `CanvasText`, halo uses `Canvas`; the gradient keeps `forced-color-adjust: none`. Reduced motion: nothing animates (the marker is static). Increased contrast: halo width 3 px |
+| Narrow | Label may drop to 13 px only if two labels collide; otherwise 14 px. The strip keeps its 0.75rem height, the marker line extends 0.25rem beyond it above and below |
+
+No new contrast pair: the marker uses `--text-primary` on `--surface-content` and the label uses `--text-primary` on `--surface-content`, both already in 11.1.
