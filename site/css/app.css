@@ -511,6 +511,7 @@ dialog.sheet::backdrop { background: var(--scrim); }
 .chip-label { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-label); font-weight: var(--weight-semibold); color: var(--text-primary); }
 .chip-label .icon svg { width: 1rem; height: 1rem; }
 .chips dd { margin: 0; }
+.chip-text { font-size: var(--text-instruction); line-height: var(--lh-snug); }
 .vchip--wrap { align-self: flex-start; border-radius: var(--radius-field); padding-block: 0.15rem; line-height: var(--lh-snug); font-weight: var(--weight-semibold); }
 .vchip .icon svg { width: 0.875rem; height: 0.875rem; }
 .vchip--change .icon svg { width: 0.875rem; height: 0.875rem; }

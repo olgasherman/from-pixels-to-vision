@@ -116,7 +116,10 @@ export function createStage(ctx, cfg) {
     const stepCount = (() => { let c = 0; while (hasCopy(k(i, `step.${c + 1}`))) c++; return c; })();
     const stepsEl = h('ol', { class: 'exp-steps' }, ...Array.from({ length: stepCount }, (_, s) => h('li', {}, tv(k(i, `step.${s + 1}`)))));
     const chipRow = (labelKey, iconEl, chipClass, text) => h('div', { class: 'chip-row' },
-      h('dt', { class: 'chip-label' }, iconEl, t(labelKey)), h('dd', { class: `vchip vchip--wrap ${chipClass}` }, chipClass.includes('fixed') ? icon('lock') : null, text));
+      h('dt', { class: 'chip-label' }, iconEl, t(labelKey)),
+      // A value like "H 60" is a chip. A sentence (W14) is plain text under its label.
+      text.length > 30 || /[.!?]/.test(text) ? h('dd', { class: 'chip-text' }, text)
+        : h('dd', { class: `vchip vchip--wrap ${chipClass}` }, chipClass.includes('fixed') ? icon('lock') : null, text));
     // Predict first (ux-flow 5.1): the experiment's question sits between "Load starting values" and the numbered steps, so it is
     // read before any control is touched. A question marked `after` (stage 5 coverage) sits after the steps instead.
     const checkBefore = h('div', { class: 'slot exp-check' });
@@ -159,7 +162,7 @@ export function createStage(ctx, cfg) {
       it.stateEl.textContent = word;
     });
     const i = state.active;
-    barTitle.textContent = `${t('guide.exp.count', { n: i + 1, total })}: ${tv(k(i, 'title'))}`;
+    barTitle.textContent = `${total === 1 ? t('guide.exp.count.one') : t('guide.exp.count', { n: i + 1, total })}: ${tv(k(i, 'title'))}`;
     barState.textContent = stateWord(i);
     barState.classList.toggle('is-done', state.done[i]);
   }
@@ -385,8 +388,8 @@ export function createStage(ctx, cfg) {
     const check = () => {
       updateMore();
       const scrolls = guideCol.scrollHeight > guideCol.clientHeight + 1 && getComputedStyle(guideCol).overflowY !== 'visible';
-      if (scrolls) { guideCol.setAttribute('role', 'region'); guideCol.setAttribute('aria-labelledby', heading.id); guideCol.tabIndex = 0; }
-      else { guideCol.removeAttribute('role'); guideCol.removeAttribute('aria-labelledby'); guideCol.removeAttribute('tabindex'); }
+      if (scrolls) { guideCol.setAttribute('role', 'region'); guideCol.setAttribute('aria-label', t('guide.region.label')); guideCol.tabIndex = 0; }
+      else { guideCol.removeAttribute('role'); guideCol.removeAttribute('aria-label'); guideCol.removeAttribute('tabindex'); }
     };
     const ro = new ResizeObserver(check);
     ro.observe(guideInner); ro.observe(guideCol);
