@@ -8,12 +8,11 @@ const files = fs.readdirSync(HERE).filter((f) => f.endsWith('.test.mjs')).sort()
 const only = process.argv.slice(2);
 // Why this runner streams and has watchdogs (2026-12-10): the V1 suite against the V2 DOM waited 30 s (Playwright's default) on every missing
 // selector, and results were only printed when a whole file ended, so the run looked frozen for 10+ minutes. Now every test result is
-// printed the moment it finishes, each test has its own timeout (also set in the files), and a file that stops producing output is killed.
+// printed the moment it finishes, each test has its own timeout (v2-lib.mjs `test`, 90 s; never on describe(), which would cap the whole file), and a file that stops producing output is killed.
 const FILE_TIMEOUT_MS = Number(process.env.QA_FILE_TIMEOUT_MS ?? 20 * 60_000);   // hard cap per file
 const IDLE_TIMEOUT_MS = Number(process.env.QA_IDLE_TIMEOUT_MS ?? 4 * 60_000);    // no result line for this long: kill the file
-const TEST_TIMEOUT_MS = Number(process.env.QA_TEST_TIMEOUT_MS ?? 90_000);
 const run = (file) => new Promise((resolve) => {
-  const child = spawn(process.execPath, ['--test', `--test-timeout=${TEST_TIMEOUT_MS + 30_000}`, `--test-reporter=${path.join(HERE, 'reporter.mjs')}`, path.join(HERE, file)], { env: process.env });
+  const child = spawn(process.execPath, ['--test', `--test-reporter=${path.join(HERE, 'reporter.mjs')}`, path.join(HERE, file)], { env: process.env });
   let out = ''; let err = ''; let buf = ''; let killed = '';
   const t0 = Date.now(); let idle;
   const kill = (why) => { killed = why; child.kill('SIGKILL'); };

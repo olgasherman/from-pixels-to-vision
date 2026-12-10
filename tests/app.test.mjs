@@ -1,6 +1,6 @@
 // End-to-end tests of the built app (site/) in Chromium. Plan: tests/TEST-PLAN.md (N7, N8, I2-I5, R, M2-M3, P7-P8, A1-A6, V1-V2, C1).
 // Synthetic fixtures only (tests/png.mjs, tests/fixtures/hsv-reference.json). Screenshots go to the session scratchpad, never into the repo.
-import { describe, test, before, after } from 'node:test';
+import { describe, before, after, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -25,7 +25,7 @@ const S = SAMPLE_SETS[process.env.QA_SAMPLE_SET ?? 'after-review'];
 
 // ------------------------------------------------------------------ helpers (V2 DOM: tests/v2-lib.mjs)
 import {
-  VIS, slider, num, fmt, nextFrame, makeOpen, startLab, setMode, clickNext, answer, reachStep, FREE, meter, expectSelected, quiesce, totalOf,
+  test, VIS, slider, num, fmt, nextFrame, makeOpen, startLab, setMode, clickNext, answer, reachStep, FREE, meter, expectSelected, quiesce, totalOf,
   pickSample, upload, setRule, dbInfo, workerOf, heapBytes, overflow, wide, culprits, TEST_TIMEOUT,
 } from './v2-lib.mjs';
 const shot = (page, name, opts = {}) => page.screenshot({ path: path.join(SHOTS, name), ...opts });
@@ -38,10 +38,11 @@ async function expectSample(page, sample, total) {
   return meter(page);
 }
 
-describe('app (browser)', { skip, timeout: TEST_TIMEOUT }, () => {
+describe('app (browser)', { skip }, () => {
   let env; const opened = [];
   before(async () => { env = await setup(); });
   after(async () => { await env?.teardown(); });
+  afterEach(async () => { for (const c of opened.splice(0)) await c.close().catch(() => {}); });
   const open = makeOpen(env_(() => env), opened);
   function env_(get) { return { get browser() { return get().browser; }, get server() { return get().server; } }; }
 
@@ -475,7 +476,7 @@ describe('app (browser)', { skip, timeout: TEST_TIMEOUT }, () => {
     await page.getByRole('button', { name: 'Delete Second' }).click(); await dlg.waitFor();
     await dlg.getByRole('button', { name: 'Delete' }).click();
     await page.getByText('No saved experiments yet').waitFor();
-    assert.equal(await page.getByRole('button', { name: 'Reset app data…' }).isVisible(), false);
+    assert.equal(await page.getByRole('button', { name: /^Reset app data/ }).isVisible(), false);
     assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Saved experiments', 'focus goes to the list heading when the list is empty');
     assert.equal((await dbInfo(page)).count, 0);
     await close();
@@ -485,10 +486,10 @@ describe('app (browser)', { skip, timeout: TEST_TIMEOUT }, () => {
     const { page, close } = await open();
     await reachStep(page, 5, FREE);
     await pickSample(page, 'fruit-table.png');
-    assert.equal(await page.getByRole('button', { name: 'Reset app data…' }).isVisible(), false, 'hidden while the list is empty');
+    assert.equal(await page.getByRole('button', { name: /^Reset app data/ }).isVisible(), false, 'hidden while the list is empty');
     for (const n of ['One', 'Two']) { await page.locator('#s5-name').fill(n); await page.getByRole('button', { name: 'Save experiment' }).click(); await page.waitForFunction((k) => document.querySelectorAll('#step-5 .saved-item').length === k, n === 'One' ? 1 : 2); }
     assert.deepEqual(await dbInfo(page), { exists: true, count: 2 });
-    const reset = page.getByRole('button', { name: 'Reset app data…' }); const dlg = page.getByRole('alertdialog');
+    const reset = page.getByRole('button', { name: /^Reset app data/ }); const dlg = page.getByRole('alertdialog');
     await reset.click(); await dlg.waitFor();
     assert.match(await dlg.innerText(), /All 2 saved experiments and their pictures will be removed/);
     assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Cancel');
@@ -750,6 +751,7 @@ describe('app (browser)', { skip, timeout: TEST_TIMEOUT }, () => {
       };
       await checkPage('step 1 guided'); await shot(page, `t1-${p.name}-1-step1.png`);
       await setMode(page, 'free'); await page.getByRole('button', { name: 'Reset these controls', exact: true }).click();     // V2: guided starts black, the V1 orange is Free's start
+      await page.waitForFunction(() => getComputedStyle(document.querySelector('#step-1 .swatch')).backgroundColor === 'rgb(255, 128, 0)', null, { timeout: 5_000 }).catch(() => {});
       const sw = await page.locator('#step-1 .swatch').evaluate((e) => getComputedStyle(e).backgroundColor);
       if (sw !== 'rgb(255, 128, 0)') bad.push(`${p.name}: step 1 swatch painted ${sw}, expected the exact color rgb(255, 128, 0)`);
       await reachStep(page, 4);
@@ -791,7 +793,7 @@ describe('app (browser)', { skip, timeout: TEST_TIMEOUT }, () => {
     await expectSample(page, S.fruit, total);
     const sweep = () => page.evaluate(async () => {
       const el = document.querySelector('#step-5 input[id^="s5-h-max-"][id$="-range"]');
-      const seen = []; const mo = new MutationObserver(() => seen.push(document.querySelector('#step-5 .panel--meter .readout-m').textContent));
+      const seen = window.__m3seen = []; const mo = window.__m3mo = new MutationObserver(() => seen.push(document.querySelector('#step-5 .panel--meter .readout-m').textContent));
       mo.observe(document.querySelector('#step-5 .panel--meter .readout-m'), { childList: true, characterData: true, subtree: true });
       const tasks = []; new PerformanceObserver((l) => { for (const e of l.getEntries()) tasks.push(Math.round(e.duration)); }).observe({ entryTypes: ['longtask'] });
       const t0 = performance.now();
@@ -800,7 +802,7 @@ describe('app (browser)', { skip, timeout: TEST_TIMEOUT }, () => {
         if (i % 5 === 0) await new Promise((r) => requestAnimationFrame(r)); else if (i % 2) await new Promise((r) => setTimeout(r, 0));
       }
       const elapsed = Math.round(performance.now() - t0);
-      return { seen, elapsed, finalValue: el.value, tasks };
+      return { elapsed, finalValue: el.value, tasks };       // paints are read AFTER the worker settled (window.__m3seen): measured 2026-12-10, the V1 build also paints 0 times inside a 330 ms burst and once right after it
     });
     await sweep();                                                                    // warm-up (heap growth, if any, happens here)
     await quiesce(page);
@@ -809,6 +811,7 @@ describe('app (browser)', { skip, timeout: TEST_TIMEOUT }, () => {
       await slider(page, 'Max hue').fill('36'); await quiesce(page);
       const r = await sweep();
       await quiesce(page);
+      r.seen = await page.evaluate(() => { window.__m3mo.disconnect(); return window.__m3seen; });
       const counts = r.seen.map((s) => num(s.match(/Selected: ([\d,]+)/)[1]));
       for (let i = 1; i < counts.length; i++) assert.ok(counts[i] >= counts[i - 1], `stale result painted: ${counts[i - 1]} then ${counts[i]} (position ${i}) while the max hue only increases`);
       // Legitimate: if the worker answers after the whole burst, only the final result is painted (counts.length === 1). The invariants are monotone order (above) and a final paint equal to the final rule (below).
@@ -874,7 +877,7 @@ describe('app (browser)', { skip, timeout: TEST_TIMEOUT }, () => {
     const other = await context.newPage(); await other.goto(env.server.url + '/__qa/blank.html');
     await other.evaluate(() => new Promise((res, rej) => { const r = indexedDB.open('pixels-to-vision'); r.onsuccess = () => { window.__held = r.result; res(); }; r.onerror = () => rej(r.error); }));
     await page.bringToFront();
-    await page.getByRole('button', { name: 'Reset app data…' }).click(); await page.getByRole('alertdialog').getByRole('button', { name: 'Reset data' }).click();
+    await page.getByRole('button', { name: /^Reset app data/ }).click(); await page.getByRole('alertdialog').getByRole('button', { name: 'Reset data' }).click();
     const banner = page.locator('#step-5 .panel--saved .strip');
     await banner.first().waitFor({ timeout: 10_000 });
     const text = await banner.first().innerText();
@@ -900,7 +903,7 @@ describe('app (browser)', { skip, timeout: TEST_TIMEOUT }, () => {
     const err = page.locator('#step-5 .panel--source .strip--fail');
     await err.waitFor();
     assert.match(await err.innerText(), /larger than 25 MB/);
-    assert.equal(await page.locator('#step-5 .work-area').isVisible(), false, 'nothing loaded');
+    assert.match(await page.locator('#step-5 .panel--picture canvas').first().getAttribute('aria-label'), /fruit-table\.png/, 'nothing new loaded: the Fruit table (loaded when stage 5 opened, deliberate V2 change) is still the picture on screen');
     await upload(page, padded(LIMIT), 'exactly-25mb.png');
     await expectSelected(page, 20000, 20000);
     assert.equal(await err.count(), 0, 'the error clears when a valid picture loads');

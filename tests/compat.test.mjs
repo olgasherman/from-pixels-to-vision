@@ -3,8 +3,8 @@
 //           then use the CURRENT site/js/storage/experiments.js for list / get / restore data / delete / re-save / reset.
 // Recipe B: serve a real V1 build (git archive 785ce62) on port P, save a record through the V1 UI in a PERSISTENT context, stop it,
 //           serve the current site on the same port P with the same profile, and read the record back.
-// No V2 DOM is used. Checks that need the V2 DOM are listed as skipped TODOs (S1-S6, A-checks through the UI).
-import { describe, test, before, after } from 'node:test';
+// Recipes A and B use no V2 DOM. The V2-UI checks (S1-S6, A1-A9, B4) are written against the built UI (describe blocks 'through the V2 UI').
+import { describe, before, after, beforeEach, afterEach } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -12,6 +12,7 @@ import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { setup, openHarness, skipIfMissing, skipIfNoOpenCV, collectConsoleErrors, REPO_ROOT, startServer } from './lib.mjs';
 import { encodePngRGB, countWhere } from './png.mjs';
+import { test, reachStep, finishAllGuided, setMode, slider, openExp, resetExp, dbInfo, WRITE_COUNTER, writes, expectSelected, meter, nextFrame, isDone, TEST_TIMEOUT } from './v2-lib.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const V1_COMMIT = '785ce62';
@@ -211,15 +212,7 @@ describe('V1 -> V2 storage compatibility, recipe A (seed with the V1 module)', {
 
   test('K9 no console or page errors', () => { assert.deepEqual(env.consoleErrors, []); });
 
-  // ---- need the V2 DOM (Leo is still building it). Prepared as named TODOs, not silently dropped. ----
-  const TODO_DOM = 'TODO(V2 DOM): needs the built V2 stage 5 UI; write after Leo\'s handoff';
-  test('S1 no autosave: 3 seeded records, finish every guided experiment in stages 1-5 incl. Reset this experiment and Check questions: still 3 records, no put/add/delete/clear/deleteDatabase', { skip: TODO_DOM }, () => {});
-  test('S2 Reset this experiment and Reset these controls make zero storage writes (addInitScript wraps IDBObjectStore.put/add/delete/clear and IDBFactory.deleteDatabase; only the read-only open and list on entering stage 5 are allowed)', { skip: TODO_DOM }, () => {});
-  test('S3 Reset app data is separate: Cancel changes nothing and returns focus to the opener; confirm calls deleteDatabase once and leaves the picture and rule on screen', { skip: TODO_DOM }, () => {});
-  test('S4 guided stage 5 has no Save button, name field or upload control in the DOM or Tab order; Free exploration shows them', { skip: TODO_DOM }, () => {});
-  test('S5 restore from guided stage 5 switches to Free first, values editable, no experiment marked Done by the restore', { skip: TODO_DOM }, () => {});
-  test('S6 two tabs: Reset app data in tab B closes tab A\'s connection (not blocked) and shows the version banner', { skip: TODO_DOM }, () => {});
-  test('A1-A9 through the V2 UI (banner-free entry to stage 5, list text "H a-b", "(wraps)", Restore into Free, Delete dialog focus on Cancel, Reset dialog count)', { skip: TODO_DOM }, () => {});
+  // S1-S6 and A1-A9 through the built V2 UI are in the next describe block (they need the app, not the harness page).
 });
 
 // ---------------------------------------------------------------------------------------------------------------------------------
@@ -229,6 +222,7 @@ describe('V1 -> V2 storage compatibility, recipe B (real V1 build, then the curr
   let port; let saved;
   const launch = () => chromium.launchPersistentContext(PROFILE, { viewport: { width: 1280, height: 800 } });
   const SL = (page, label) => page.locator('section.step:not([hidden])').getByLabel(label, { exact: true });
+  const SLV = (page, label) => SL(page, label).inputValue();
 
   before(async () => {
     fs.rmSync(ROOT, { recursive: true, force: true }); fs.rmSync(PROFILE, { recursive: true, force: true }); fs.mkdirSync(ROOT, { recursive: true });
@@ -296,5 +290,249 @@ describe('V1 -> V2 storage compatibility, recipe B (real V1 build, then the curr
     assert.deepEqual(saved, [{ name: 'pixels-to-vision', version: 1 }]);   // B2 would have listed nothing otherwise
   });
 
-  test('B4 (TODO, V2 DOM) the built V2 app on the same origin shows "Real V1" in the Saved list and Restore switches to Free exploration', { skip: 'TODO(V2 DOM): needs the built V2 stage 5 UI; write after Leo\'s handoff' }, () => {});
+  test('B4 the built V2 app on the same origin lists "Real V1" in the Saved list (guided stage 5, no banner) and Restore switches to Free exploration with H 45-75 and 107,449 px', async () => {
+    const server = await startServer(port);
+    const ctx = await launch(); const page = await ctx.newPage(); const errors = collectConsoleErrors(page);
+    ctx.setDefaultTimeout(10_000);
+    try {
+      await page.goto(server.url + '/');
+      await page.waitForFunction(() => document.documentElement.dataset.engine === 'ready', null, { timeout: 30_000 });
+      await reachStep(page, 5);
+      await page.locator('#step-5 .saved-item').waitFor();
+      assert.match(await page.locator('#step-5 .saved-item').innerText(), /Real V1/);
+      assert.equal(await page.locator('#step-5 .panel--saved .strip').count(), 0, 'no banner while listing a V1 record (A1)');
+      await page.getByRole('button', { name: 'Restore Real V1' }).click();
+      await page.waitForFunction(() => document.querySelector('#step-5').classList.contains('is-free'));
+      await page.waitForFunction(() => document.querySelector('#step-5 .panel--meter .readout-m')?.textContent === 'Selected: 107,449 of 960,000 pixels', null, { timeout: 15_000 });
+      assert.deepEqual([await SLV(page, 'Min hue'), await SLV(page, 'Max hue')], ['45', '75']);
+      assert.deepEqual(await page.evaluate(async () => (await indexedDB.databases()).filter((d) => d.name === 'pixels-to-vision')), [{ name: 'pixels-to-vision', version: 1 }]);
+      assert.deepEqual(errors, []);
+    } finally { await ctx.close(); await server.close(); }
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// S1-S6 and A1-A9 (docs/reviews/nora-on-v2.md section 5.2 and 5.4) through the BUILT V2 UI. The same three seeded V1 records, then only the UI.
+describe('V1 -> V2 storage compatibility through the V2 UI (S1-S6, A1-A9)', { skip: skip || skipIfNoOpenCV() }, () => {
+  let env; let ctx; let seeded = [];
+  const UI_TIMEOUT = 10_000;
+  const rawRecords = (page) => page.evaluate(async () => {
+    const db = await new Promise((res, rej) => { const r = indexedDB.open('pixels-to-vision'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+    const recs = await new Promise((res) => { const q = db.transaction('experiments').objectStore('experiments').getAll(); q.onsuccess = () => res(q.result); });
+    const version = db.version; db.close();
+    return { version, recs: recs.map((r) => ({ id: r.id, name: r.name, createdAt: r.createdAt, coverage: r.coverage, thresholds: r.thresholds, size: r.image.size, keys: Object.keys(r).sort(), schemaVersion: r.schemaVersion, appVersion: r.appVersion })).sort((a, b) => a.createdAt - b.createdAt) };
+  });
+  /** Fresh database with the three V1-shape records, written by the V1 module (git 785ce62) from the blank harness page. */
+  async function seed() {
+    const h = await ctx.newPage();
+    await h.goto(`${env.server.url}/__qa/blank.html`);
+    await h.evaluate(async () => { const m = await import('/js/storage/experiments.js'); await m.resetAppData(); });
+    await h.evaluate(async (src) => { window.__v1 = await import(URL.createObjectURL(new Blob([src], { type: 'text/javascript' }))); }, v1Source);
+    for (const sd of SEEDS) {
+      await h.evaluate(async ({ b64, s }) => {
+        const image = new File([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], s.imageName || 'x.png', { type: 'image/png' });
+        return window.__v1.saveExperiment({ name: s.name, image, imageName: s.imageName, width: s.width, height: s.height, thresholds: { lower: s.lower, upper: s.upper }, coverage: s.coverage, selected: s.selected, total: s.total });
+      }, { b64: sd.bytes().toString('base64'), s: { ...sd, bytes: undefined } });
+      await new Promise((r) => setTimeout(r, 15));
+    }
+    seeded = (await rawRecords(h)).recs;
+    await h.close();
+  }
+  /** Open the app in the seeded browser context; guided stage 5 unless `to` says otherwise. */
+  async function app({ to = 5, writeCounter = false, viewport } = {}) {
+    const page = await ctx.newPage(); if (viewport) await page.setViewportSize(viewport);
+    page.setDefaultTimeout(UI_TIMEOUT);
+    const errors = collectConsoleErrors(page);
+    if (writeCounter) await page.addInitScript(WRITE_COUNTER);
+    await page.goto(env.server.url + '/');
+    await page.waitForFunction(() => document.documentElement.dataset.engine === 'ready', null, { timeout: 30_000 });
+    if (to) await reachStep(page, to);
+    return { page, errors };
+  }
+  before(async () => { env = await setup(); ctx = env.context; });
+  after(async () => { await env?.teardown(); });
+  beforeEach(async () => { await seed(); });
+  afterEach(async () => { for (const pg of ctx.pages()) await pg.close().catch(() => {}); });                  // a failing test must not leak pages that hold IndexedDB connections open
+
+  test('S1 no autosave: finish every guided experiment in stages 1-5 incl. Reset this experiment and the Check questions: still 3 records, nothing changed, no put/add/delete/clear/deleteDatabase', async () => {
+    const { page, errors } = await app({ to: 1, writeCounter: true });
+    await finishAllGuided(page);
+    for (let i = 0; i < 3; i++) assert.equal(await isDone(page, 5, i), true, `stage 5 experiment ${i + 1} done`);
+    assert.deepEqual(await writes(page), [], 'no storage write call at all');
+    const after = await rawRecords(page);
+    assert.equal(after.version, 1); assert.deepEqual(after.recs, seeded, 'the three records are untouched');
+    assert.deepEqual(errors, []);
+    await page.close();
+  });
+
+  test('S2 Reset this experiment and Reset these controls make zero storage writes in every stage (only the read-only open and list on entering stage 5)', async () => {
+    const { page, errors } = await app({ to: 1, writeCounter: true });
+    const resets = async (n) => { await resetExp(page); await setMode(page, 'free'); await page.locator('#step-' + n).getByRole('button', { name: 'Reset these controls', exact: true }).click(); await setMode(page, 'guided'); };
+    await resets(1); await reachStep(page, 2); await resets(2); await reachStep(page, 3); await resets(3); await reachStep(page, 4); await resets(4); await reachStep(page, 5);
+    await expectSelected(page, 107449, 960000); await resets(5);
+    await expectSelected(page, 107449, 960000);
+    assert.deepEqual(await writes(page), []);
+    assert.equal((await dbInfo(page)).count, 3);
+    assert.deepEqual(errors, []);
+    await page.close();
+  });
+
+  test('S3 Reset app data is separate: Cancel changes nothing and returns focus to the opener; confirm calls deleteDatabase exactly once and leaves the picture and rule on screen', async () => {
+    const { page, errors } = await app({ writeCounter: true });
+    await setMode(page, 'free');
+    await slider(page, 'Min hue').fill('10'); await slider(page, 'Max hue').fill('20'); await expectSelected(page, 485869, 960000);
+    const reset = page.getByRole('button', { name: /^Reset app data/ });
+    await reset.click(); const dlg = page.getByRole('alertdialog'); await dlg.waitFor();
+    assert.match(await dlg.innerText(), /All 3 saved experiments and their pictures will be removed/);
+    await dlg.getByRole('button', { name: 'Cancel' }).click(); await dlg.waitFor({ state: 'detached' });
+    assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), 'Reset app data: delete all saved experiments', 'focus returns to the opener');
+    assert.equal((await dbInfo(page)).count, 3); assert.deepEqual(await writes(page), []);
+    await reset.click(); await dlg.waitFor(); await dlg.getByRole('button', { name: 'Reset data' }).click();
+    await page.getByText('No saved experiments yet').waitFor();
+    assert.deepEqual(await writes(page), ['IDBFactory.deleteDatabase'], 'deleteDatabase exactly once');
+    assert.equal((await dbInfo(page)).exists, false);
+    assert.match((await meter(page)).count, /485,869 of 960,000/, 'the picture and rule on screen are unchanged');
+    assert.equal(await slider(page, 'Max hue').inputValue(), '20');
+    assert.deepEqual(errors, []);
+    await page.close();
+  });
+
+  test('S4 guided stage 5 has no Save button, name field or upload control in the DOM view or Tab order; Free exploration shows them', async () => {
+    const { page } = await app();
+    const shown = () => page.evaluate(() => Object.fromEntries([['upload', '#s5-file'], ['upload button', '#step-5 .panel--source'], ['name', '#s5-name'], ['save', '#step-5 .panel--save']].map(([k, sel]) => { const e = document.querySelector(sel); return [k, !!e && e.getClientRects().length > 0 && !e.closest('[hidden]')]; })));
+    const hidden = await shown(); assert.ok(Object.values(hidden).every((v) => !v), `visible while guided: ${JSON.stringify(hidden)}`);
+    assert.equal(await page.getByRole('button', { name: 'Save experiment' }).isVisible(), false);
+    await page.evaluate(() => document.querySelector('#step-5 h2').focus());
+    const tabbed = new Set();
+    for (let i = 0; i < 60; i++) { await page.keyboard.press('Tab'); tabbed.add(await page.evaluate(() => `${document.activeElement.id}|${document.activeElement.textContent.trim().slice(0, 30)}`)); }
+    assert.ok(![...tabbed].some((x) => /s5-name|s5-file|Save experiment|Upload/.test(x)), `Tab reached ${[...tabbed].filter((x) => /s5-name|s5-file|Save|Upload/.test(x))}`);
+    await setMode(page, 'free');
+    const free = await shown(); assert.ok(free['name'] && free['save'] && free['upload button'], `visible in Free: ${JSON.stringify(free)}`);
+    assert.equal(await page.getByRole('button', { name: 'Save experiment' }).isVisible(), true);
+    await page.close();
+  });
+
+  test('S5 restore from guided stage 5 (via the Saved experiments link) switches to Free first, values are editable, and no experiment is marked Done by the restore', async () => {
+    const { page } = await app();
+    await expectSelected(page, 107449, 960000);
+    await page.getByRole('link', { name: 'Saved experiments' }).click();
+    assert.equal(await page.evaluate(() => document.activeElement.id), 's5-saved', 'the link jumps to the saved list');
+    await page.getByRole('button', { name: 'Restore V1 red wrap' }).click();
+    await page.waitForFunction(() => document.querySelector('#step-5').classList.contains('is-free'));
+    await expectSelected(page, redSelected, RED_W * RED_H);
+    assert.equal(await slider(page, 'Min hue').inputValue(), '170'); assert.equal(await slider(page, 'Max hue').inputValue(), '10');
+    assert.equal((await slider(page, 'Min hue').isEnabled()) && (await slider(page, 'Max saturation').isEnabled()), true, 'values are editable');
+    assert.equal(await page.getByRole('radio', { name: 'Free exploration' }).isChecked(), true);
+    for (let i = 0; i < 3; i++) assert.equal(await isDone(page, 5, i), false, `experiment ${i + 1} is not Done after a restore`);
+    await page.getByRole('button', { name: 'Restore V1 fruit greens' }).click();                         // the restore that equals the guided E1 start values still does not count
+    await expectSelected(page, 107449, 960000);
+    for (let i = 0; i < 3; i++) assert.equal(await isDone(page, 5, i), false);
+    await page.close();
+  });
+
+  test('S6a two tabs: Reset app data in tab B is not blocked; tab A closes its connection (its list refreshes to empty) and a later Save in A recreates an empty v1 database', async () => {
+    const A = await app(); await A.page.locator('#step-5 .saved-item').first().waitFor();
+    const B = await app(); await setMode(B.page, 'free'); await B.page.locator('#step-5 .saved-item').first().waitFor();
+    await B.page.getByRole('button', { name: /^Reset app data/ }).click(); await B.page.getByRole('alertdialog').getByRole('button', { name: 'Reset data' }).click();
+    await B.page.getByText('No saved experiments yet').waitFor({ timeout: 8_000 });
+    assert.equal(await B.page.locator('#step-5 .panel--saved .strip--warn').count(), 0, 'tab B: no resetBlocked banner');
+    { const d = await dbInfo(B.page); assert.ok(!d.exists || d.count === 0, 'the old records are gone (a refreshed list may re-create an empty v1 database)'); }
+    await A.page.bringToFront();
+    await A.page.getByText('No saved experiments yet').waitFor({ timeout: 8_000 });                // tab A re-listed after its connection closed (versionchange)
+    await setMode(A.page, 'free'); await A.page.locator('#step-5 button[data-sample="fruit-table.png"]').click(); await A.page.locator('#step-5 .work-area').waitFor({ state: 'visible' });
+    await A.page.locator('#s5-name').fill('After tab B reset'); await A.page.getByRole('button', { name: 'Save experiment' }).click(); await A.page.locator('#step-5 .saved-item').waitFor();
+    const r = await rawRecords(A.page); assert.equal(r.version, 1); assert.deepEqual(r.recs.map((x) => x.name), ['After tab B reset']);
+    assert.deepEqual([A.errors.filter((e) => !/Failed to load resource/.test(e)), B.errors.filter((e) => !/Failed to load resource/.test(e))], [[], []]);
+  });
+
+  test('S6b two tabs: after Reset app data in tab B, tab A keeps showing the version banner ("This lesson changed in another tab. Reload this page to keep saving.") with its Reload button', async () => {
+    const A = await app(); await A.page.locator('#step-5 .saved-item').first().waitFor();
+    const B = await app(); await setMode(B.page, 'free'); await B.page.locator('#step-5 .saved-item').first().waitFor();
+    await B.page.getByRole('button', { name: /^Reset app data/ }).click(); await B.page.getByRole('alertdialog').getByRole('button', { name: 'Reset data' }).click();
+    await B.page.getByText('No saved experiments yet').waitFor({ timeout: 8_000 });
+    await A.page.bringToFront(); await A.page.getByText('No saved experiments yet').waitFor({ timeout: 8_000 });
+    await A.page.waitForTimeout(1_000);                                                            // observation window: a banner that is shown and removed at once is not a banner
+    const banner = A.page.locator('#step-5 .panel--saved .strip');
+    assert.equal(await banner.count(), 1, 'the version banner is still on screen after the list refreshed');
+    assert.match(await banner.first().innerText(), /This lesson changed in another tab\. Reload this page to keep saving\./);
+    await A.page.getByRole('button', { name: 'Reload' }).click();
+    await A.page.waitForFunction(() => document.documentElement.dataset.engine === 'ready'); await A.page.locator('#intro-start').waitFor();
+  });
+
+  test('A1-A3 the V2 UI lists the three V1 records newest first with date, "% selected", "n of total pixels", "H a-b · S c-d · V e-f" and "(wraps)"; no banner; DB stays v1', async () => {
+    const { page, errors } = await app();
+    await page.locator('#step-5 .saved-item').first().waitFor();
+    assert.equal(await page.locator('#step-5 .panel--saved .strip').count(), 0, 'A1 no banner');
+    assert.deepEqual((await dbInfo(page)), { exists: true, count: 3 });
+    assert.equal((await rawRecords(page)).version, 1);
+    const items = await page.$$eval('#step-5 .saved-item', (is) => is.map((i) => i.innerText.replace(/\s+/g, ' ')));
+    assert.equal(items.length, 3);
+    assert.match(items[0], /V1 upload no name/); assert.match(items[1], /V1 red wrap/); assert.match(items[2], /V1 fruit greens/);
+    assert.match(items[2], /11\.2 % selected/); assert.match(items[2], /107,449 of 960,000 pixels/); assert.match(items[2], /H 45–75 · S 0–255 · V 0–255/);
+    assert.match(items[1], /H 170–10 · S 100–255 · V 100–255 \(wraps\)/); assert.doesNotMatch(items[0] + items[2], /\(wraps\)/);
+    assert.match(items[0], /H 10–25 · S 50–255 · V 50–255/); assert.match(items[0], /247,200 of 960,000 pixels/);
+    for (const i of items) assert.match(i, /\d{4}|\d{1,2}, \d/, 'a date is shown');
+    assert.deepEqual(errors, []);
+    await page.close();
+  });
+
+  test('A3-A5 Restore "V1 fruit greens" (Free, H 45-75, 107,449 of 960,000, restore.done) and "V1 red wrap" (wraps); restoring changes nothing in storage', async () => {
+    const { page, errors } = await app({ writeCounter: true });
+    await page.getByRole('button', { name: 'Restore V1 fruit greens' }).click();
+    await page.waitForFunction(() => document.querySelector('#step-5').classList.contains('is-free'));
+    const m = await expectSelected(page, 107449, 960000); assert.match(m.pct, /^11\.2 %/);
+    assert.deepEqual([await slider(page, 'Min hue').inputValue(), await slider(page, 'Max hue').inputValue(), await slider(page, 'Min saturation').inputValue(), await slider(page, 'Max value').inputValue()], ['45', '75', '0', '255']);
+    assert.match(await page.locator('#toast').innerText(), /Restored "V1 fruit greens"\./);
+    assert.match(await page.locator('#step-5 .panel--picture canvas').first().getAttribute('aria-label'), /1200 by 800/);
+    await page.getByRole('button', { name: 'Restore V1 red wrap' }).click();
+    await expectSelected(page, redSelected, RED_W * RED_H);
+    assert.match(await page.locator('#step-5 .range-group .rule-note:not([hidden])').first().innerText(), /Wrap is on/);
+    const after = await rawRecords(page); assert.deepEqual(after.recs, seeded, 'A5 every record unchanged');
+    assert.deepEqual(await writes(page), []);
+    assert.deepEqual(errors, []);
+    await page.close();
+  });
+
+  test('A6 Delete "V1 red wrap": the dialog opens on Cancel, Cancel keeps it, confirm removes exactly that record, and the list still shows 2 after a reload', async () => {
+    const { page } = await app();
+    await page.getByRole('button', { name: 'Delete V1 red wrap' }).click(); const dlg = page.getByRole('alertdialog'); await dlg.waitFor();
+    assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Cancel', 'initial focus on Cancel');
+    await dlg.getByRole('button', { name: 'Cancel' }).click(); await dlg.waitFor({ state: 'detached' });
+    assert.equal(await page.locator('#step-5 .saved-item').count(), 3);
+    await page.getByRole('button', { name: 'Delete V1 red wrap' }).click(); await dlg.waitFor(); await dlg.getByRole('button', { name: 'Delete' }).click();
+    await page.waitForFunction(() => document.querySelectorAll('#step-5 .saved-item').length === 2);
+    const r = await rawRecords(page); assert.deepEqual(r.recs.map((x) => x.name), ['V1 fruit greens', 'V1 upload no name']);
+    assert.deepEqual(r.recs.map((x) => x.id), seeded.filter((x) => x.name !== 'V1 red wrap').map((x) => x.id));
+    await page.reload(); await page.waitForFunction(() => document.documentElement.dataset.engine === 'ready'); await reachStep(page, 5);
+    await page.waitForFunction(() => document.querySelectorAll('#step-5 .saved-item').length === 2);
+    await page.close();
+  });
+
+  test('A7 Save in V2 after a restore: a new record with the same 14 keys, schemaVersion 1, appVersion 1.0.0; seeded records unchanged; list shows 3 -> 4 newest first', async () => {
+    const { page } = await app();
+    await page.getByRole('button', { name: 'Restore V1 fruit greens' }).click(); await expectSelected(page, 107449, 960000);
+    await page.locator('#s5-name').fill('V2 resave'); await page.getByRole('button', { name: 'Save experiment' }).click();
+    await page.waitForFunction(() => document.querySelectorAll('#step-5 .saved-item').length === 4);
+    const r = await rawRecords(page);
+    const fresh = r.recs.find((x) => x.name === 'V2 resave');
+    assert.ok(fresh && !seeded.some((x) => x.id === fresh.id), 'a new id'); assert.deepEqual(fresh.keys, V1_KEYS); assert.equal(fresh.schemaVersion, 1); assert.equal(fresh.appVersion, '1.0.0');
+    for (const sd of seeded) assert.deepEqual(r.recs.find((x) => x.id === sd.id), sd, `${sd.name} unchanged`);
+    assert.equal((await page.$$eval('#step-5 .saved-name', (e) => e[0].firstChild.textContent)), 'V2 resave', 'newest first');
+    assert.equal(r.version, 1);
+    // A8 backward direction: the V1 module reads the V2-saved record
+    const h = await ctx.newPage(); await h.goto(`${env.server.url}/__qa/blank.html`);
+    const back = await h.evaluate(async (src) => { const v1 = await import(URL.createObjectURL(new Blob([src], { type: 'text/javascript' }))); const list = await v1.listExperiments(); const rec = await v1.getExperiment(list[0].id); const bmp = await createImageBitmap(rec.image); return { name: list[0].name, n: list.length, w: bmp.width, h: bmp.height }; }, v1Source);
+    assert.deepEqual(back, { name: 'V2 resave', n: 4, w: 1200, h: 800 }, 'A8 the V1 module lists and decodes the V2 record');
+    await h.close(); await page.close();
+  });
+
+  test('A9 Reset app data: the dialog says "All 3 saved experiments", after confirm there is no pixels-to-vision database, the list is empty and the Reset button is hidden', async () => {
+    const { page } = await app();
+    await setMode(page, 'free');
+    await page.getByRole('button', { name: /^Reset app data/ }).click(); const dlg = page.getByRole('alertdialog'); await dlg.waitFor();
+    assert.match(await dlg.innerText(), /All 3 saved experiments and their pictures will be removed/);
+    await dlg.getByRole('button', { name: 'Reset data' }).click(); await page.getByText('No saved experiments yet').waitFor();
+    assert.equal((await dbInfo(page)).exists, false); assert.equal(await page.getByRole('button', { name: /^Reset app data/ }).isVisible(), false);
+    await page.close();
+  });
 });
