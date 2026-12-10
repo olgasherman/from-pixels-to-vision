@@ -327,7 +327,7 @@ describe('V2 guided learning (browser)', { skip }, () => {
   });
 
   // ================================================================== 4. unlock conditions
-  const lockedHint = (n) => new RegExp(`To unlock step ${n}: answer the question, or finish one experiment\\.`);
+  const lockedHint = (n) => new RegExp(`To unlock step ${n}: ${n === 4 ? 'finish one experiment' : 'answer the question, or finish one experiment'}\\.`);   // stage 3 has its question only in E5, so it says only 'finish one experiment' (W6, unlock.how.exp)
   test('U1 stage 1: Next is aria-disabled with the condition visible; pressing it announces and moves no focus; ANY answer (also a wrong one) unlocks; focus stays', async () => {
     const { page, close } = await open();
     assert.equal(await nextLocked(page), true);
@@ -528,11 +528,14 @@ describe('V2 guided learning (browser)', { skip }, () => {
       assert.ok(imgs.every((i) => i.ok && i.alt.length > 40), `diagrams load and have long alternatives: ${JSON.stringify(imgs.map((i) => [i.ok, i.alt.length]))}`);
       const o = await page.evaluate(() => ({ sw: document.documentElement.scrollWidth, iw: innerWidth }));
       assert.ok(o.sw <= o.iw, `${vp.w}: horizontal scroll ${o.sw} > ${o.iw}`);
-      const rows = await page.$$eval('.how-row', (rs) => rs.map((r) => { const tx = r.querySelector('.how-text').getBoundingClientRect(); const fg = r.querySelector('figure').getBoundingClientRect(); return { tx: [tx.left, tx.right, tx.top, tx.bottom], fg: [fg.left, fg.right, fg.top, fg.bottom] }; }));
+      const rows = await page.$$eval('.how-row', (rs) => rs.map((r) => { const tx = r.querySelector('.how-text').getBoundingClientRect(); const fg = r.querySelector('figure').getBoundingClientRect(); return { table: !!r.querySelector('.how-fig--table'), tx: [tx.left, tx.right, tx.top, tx.bottom], fg: [fg.left, fg.right, fg.top, fg.bottom] }; }));
       assert.equal(rows.length, 3);
       for (const [i, r] of rows.entries()) {
-        if (vp.w >= 1000) assert.ok(r.fg[0] >= r.tx[1] - 2 && r.fg[2] < r.tx[3], `1366: row ${i} figure ${r.fg.map(Math.round)} should sit beside the text ${r.tx.map(Math.round)}`);
-        else assert.ok(r.fg[2] >= r.tx[3] - 2 && r.fg[1] <= vp.w + 1, `390: row ${i} figure ${r.fg.map(Math.round)} should sit under the text ${r.tx.map(Math.round)}`);
+        if (r.table) {   // S-08: the hue table is not a diagram: it has its own full-width row below the paragraph at every width
+          assert.ok(r.fg[2] >= r.tx[3] - 2, `${vp.w}: the hue table ${r.fg.map(Math.round)} sits below its text ${r.tx.map(Math.round)}`);
+          assert.ok(r.fg[1] - r.fg[0] >= (r.tx[1] - r.tx[0]) - 2, `${vp.w}: the hue table row is as wide as the text column`);
+        } else if (vp.w >= 1000) assert.ok(r.fg[0] >= r.tx[1] - 2 && r.fg[2] < r.tx[3], `1366: row ${i} figure ${r.fg.map(Math.round)} should sit beside the text ${r.tx.map(Math.round)}`);
+        else assert.ok(r.fg[1] <= vp.w + 1 && (r.fg[2] >= r.tx[3] - 2 || r.fg[3] <= r.tx[2] + 2), `390: row ${i} figure ${r.fg.map(Math.round)} should sit under the text ${r.tx.map(Math.round)}`);
       }
       await shot(page, `how-${vp.w}.png`, { fullPage: true });
       await close();
@@ -745,4 +748,130 @@ describe('V2 guided learning (browser)', { skip }, () => {
     assert.equal(page.workers().filter((w) => /cv-worker/.test(w.url())).length, 1, 'still one worker after visiting every stage');
     await close();
   });
+
+  // ================================================================== 13. review follow-ups (Wren W1, W3, W6; Sable S-08, S-10, S-12; Quinn D1, D2)
+  test('W1 predict first: the experiment question sits inside .exp-detail before the numbered steps (stage 3 E5, stage 4 E1 and E4, stage 5 E2 and E3); step5.check.1 comes after its steps', async () => {
+    const { page, close } = await open();
+    const order = (n, i, key) => page.locator(`#step-${n} .exp-list > li`).nth(i).locator('.exp-detail').evaluate((d, k) => {
+      const c = d.querySelector(`[data-check="${k}"]`); const st = d.querySelector('.exp-steps');
+      if (!c || !st) return { found: false };
+      return { found: true, before: !!(c.compareDocumentPosition(st) & Node.DOCUMENT_POSITION_FOLLOWING), after: !!(c.compareDocumentPosition(st) & Node.DOCUMENT_POSITION_PRECEDING) };
+    }, key);
+    await reachStep(page, 3); await openExp(page, 3, 4);
+    assert.deepEqual(await order(3, 4, 'step3.check.1'), { found: true, before: true, after: false }, 'stage 3 E5: question before the steps');
+    await reachStep(page, 4);
+    for (const [i, key] of [[0, 'step4.check.1'], [3, 'step4.check.2']]) { await openExp(page, 4, i); assert.deepEqual(await order(4, i, key), { found: true, before: true, after: false }, `stage 4 ${key}: question before the steps`); }
+    await reachStep(page, 5);
+    for (const [i, key, before] of [[1, 'step5.check.2', true], [2, 'step5.check.3', true], [0, 'step5.check.1', false]]) {
+      await openExp(page, 5, i);
+      assert.deepEqual(await order(5, i, key), { found: true, before, after: !before }, `stage 5 ${key}: question ${before ? 'before' : 'after'} the steps`);
+    }
+    await close();
+  });
+
+  test('W3 stage 4 at 1366x768: the result strip stays in view and shows the live result while the hue slider changes', async () => {
+    const { page, close } = await open({ viewport: { width: 1366, height: 768 } });
+    await reachStep(page, 4); await openExp(page, 4, 1);                                  // E2: min hue is the control that changes
+    assert.equal(await page.evaluate(() => document.documentElement.classList.contains('has-wide-strip')), true, 'the wide strip is on in stage 4');
+    const strip = page.locator('#step-4 .sticky-strip');
+    const inView = async () => { const b = await strip.boundingBox(); return !!b && b.y >= 0 && b.y + b.height <= 768 && b.height > 10; };
+    await slider(page, 'Min hue').scrollIntoViewIfNeeded();
+    for (const [v, want] of [['10', /255/], ['20', /(^|\D)0(\D|$)/]]) {
+      await slider(page, 'Min hue').fill(v); await nextFrame(page);
+      assert.equal(await inView(), true, `strip visible with min hue ${v}`);
+      assert.match(norm(await strip.textContent()), want, `strip shows the result for min hue ${v}: ${norm(await strip.textContent())}`);
+    }
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight)); await nextFrame(page);
+    assert.equal(await inView(), true, 'strip still pinned after scrolling to the bottom');
+    await shot(page, 'w3-stage4-1366x768.png');
+    await close();
+  });
+
+  test('D1 stage 4 "More" (Understand) button is at least 44 px tall at 390 px wide', async () => {
+    const { page, close } = await open({ viewport: { width: 390, height: 844 } });
+    await reachStep(page, 4);
+    const more = VIS(page).locator('.understand-more'); await more.first().waitFor();
+    for (const b of await more.all()) if (await b.isVisible()) { const bb = await b.boundingBox(); assert.ok(bb.height >= 44 - 0.5, `More button is ${bb.height}px tall`); assert.ok(bb.width >= 44 - 0.5, `More button is ${bb.width}px wide`); }
+    await close();
+  });
+
+  test('D2 a real versionchange from a second page (another tab upgrades the database) leaves the "changed in another tab" banner visible with a Reload button', async () => {
+    const { page, close } = await open();
+    await reachStep(page, 5);
+    await page.locator('#step-5 .panel--saved, #step-5 [class*=saved]').first().waitFor({ state: 'attached' });
+    const other = await page.context().newPage();
+    await other.goto(page.url().split('#')[0].replace(/\/[^/]*$/, '/') + 'how-it-works.html');
+    await other.evaluate(() => new Promise((res, rej) => { const r = indexedDB.open('pixels-to-vision', 2); r.onupgradeneeded = () => {}; r.onsuccess = () => { r.result.close(); res(); }; r.onerror = () => rej(r.error); r.onblocked = () => {}; }));
+    const banner = page.locator('#step-5 .panel--saved .strip');
+    await banner.first().waitFor({ state: 'attached', timeout: 8_000 });
+    await page.waitForTimeout(1_000);                                                      // it must still be there after the list refresh
+    assert.equal(await banner.count(), 1, 'exactly one banner remains');
+    assert.equal(await banner.first().isVisible(), true);
+    assert.match(norm(await banner.first().innerText()), new RegExp(t('storage.version').replace(/[.*+?^${}()|[\]\\]/g, '\\$&').slice(0, 30)), 'the banner uses the storage.version copy');
+    assert.equal(await page.getByRole('button', { name: 'Reload' }).count() > 0, true, 'a Reload button is offered');
+    await close();
+  });
+
+  test('FX the "Change them in free exploration" link under the experiment bar switches the stage to Free exploration', async () => {
+    const { page, close } = await open();
+    const link = VIS(page).locator('.fixed-hint__link'); await link.waitFor({ state: 'visible' });
+    assert.equal(norm(await link.innerText()), t('guide.fixed.hint.link'));
+    assert.equal(await page.locator('#step-1').evaluate((e) => e.classList.contains('is-free')), false);
+    await link.click(); await nextFrame(page);
+    assert.equal(await page.locator('#step-1').evaluate((e) => e.classList.contains('is-free')), true, 'now in Free exploration');
+    assert.equal(await sliderState(page, 'Red (R)').then((x) => x.disabled), false, 'the previously fixed slider is editable');
+    assert.equal(await page.locator('#step-1 input[type=radio][value=free], #step-1 label:has-text("Free exploration") input').first().isChecked(), true, 'the mode radio reflects Free');
+    await close();
+  });
+
+  for (const scheme of ['light', 'dark']) {
+    test(`S-12 forced colors (${scheme} system theme): a Done and active experiment marker keeps a readable check against its background`, async () => {
+      const { page, close } = await open({ forcedColors: 'active', colorScheme: scheme });
+      assert.equal(await page.evaluate(() => matchMedia('(forced-colors: active)').matches), true);
+      await slider(page, 'Blue (B)').fill('255');                                          // finish stage 1 E1: it becomes Done and stays the active one
+      await page.waitForFunction(() => document.querySelector('#step-1 .exp-list > li')?.dataset.state === 'done');
+      const sel = '#step-1 .exp-item[data-state="done"].is-active .exp-num';
+      const r = await page.evaluate((q) => {
+        const el = document.querySelector(q); if (!el) return null;
+        const cs = getComputedStyle(el); const svg = el.querySelector('svg'); const sc = svg ? getComputedStyle(svg) : null;
+        return { color: cs.color, bg: cs.backgroundColor, svgColor: sc?.color, svgStroke: sc?.stroke, svgFill: sc?.fill, hasIcon: !!svg };
+      }, sel);
+      assert.ok(r && r.hasIcon, `the Done marker shows a check icon: ${JSON.stringify(r)}`);
+      const lum = (c) => { const m = c.match(/rgba?\(([^)]+)\)/); const [R, G, B] = m[1].split(/[ ,\/]+/).filter(Boolean).slice(0, 3).map(Number).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * R + 0.7152 * G + 0.0722 * B; };
+      const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
+      const ink = [r.color, r.svgStroke, r.svgFill, r.svgColor].filter((c) => c && /^rgb/.test(c));
+      const best = Math.max(...ink.map((c) => ratio(c, r.bg)));
+      console.log(`# S-12 ${scheme}: marker bg ${r.bg}, ink ${ink.join(' | ')}, best contrast ${best.toFixed(2)}:1`);
+      assert.ok(best >= 3, `${scheme}: the check icon against the marker background is ${best.toFixed(2)}:1 (${JSON.stringify(r)})`);
+      await shot(page, `s12-forced-${scheme}.png`);
+      await close();
+    });
+  }
+
+  for (const vp of [{ w: 1366, h: 768 }, { w: 1024, h: 600 }]) {
+    test(`S-10 How It Works diagrams are legible at ${vp.w}x${vp.h}: each fits the viewport height and its smallest text renders at 9 px or more`, async () => {
+      const { page, close } = await open({ viewport: { width: vp.w, height: vp.h } }, { path: '/how-it-works.html', wait: false });
+      await page.waitForLoadState('networkidle');
+      const figs = await page.$$eval('.how-fig:not(.how-fig--table) img', (is) => is.map((i) => ({ src: i.getAttribute('src'), w: i.getBoundingClientRect().width, h: i.getBoundingClientRect().height, nw: i.naturalWidth, nh: i.naturalHeight })));
+      assert.equal(figs.length, 2);
+      for (const f of figs) {
+        const svg = await (await fetch(new URL(f.src, page.url()))).text();
+        const vb = svg.match(/viewBox="([\d.\s-]+)"/)?.[1].trim().split(/\s+/).map(Number);
+        const sizes = [...svg.matchAll(/font-size[:=]\s*"?(\d+(?:\.\d+)?)/g)].map((m) => Number(m[1]));
+        assert.ok(vb && sizes.length, `${f.src}: viewBox and font sizes found`);
+        const scale = f.w / vb[2]; const min = Math.min(...sizes) * scale;
+        console.log(`# S-10 ${vp.w}x${vp.h} ${f.src}: rendered ${Math.round(f.w)}x${Math.round(f.h)}, scale ${scale.toFixed(2)}, smallest svg text ${Math.min(...sizes)} -> ${min.toFixed(1)} px`);
+        assert.ok(min >= 9, `${f.src} at ${vp.w}x${vp.h}: smallest text renders at ${min.toFixed(1)} px`);
+        assert.ok(f.h <= vp.h - 72 + 1, `${f.src}: the diagram is ${Math.round(f.h)} px tall, taller than the room under the header at ${vp.h}`);
+      }
+      // the pinned diagram and its caption are fully visible when its row is in view
+      for (const fig of await page.$$('.how-fig:not(.how-fig--table)')) {
+        await fig.scrollIntoViewIfNeeded(); await nextFrame(page);
+        const b = await fig.boundingBox();
+        assert.ok(b.y >= 0 && b.y + b.height <= vp.h + 1, `figure incl. caption (${Math.round(b.y)}..${Math.round(b.y + b.height)}) is inside the ${vp.h} px viewport`);
+      }
+      await shot(page, `how-${vp.w}x${vp.h}-s10.png`);
+      await close();
+    });
+  }
 });

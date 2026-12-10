@@ -163,7 +163,13 @@ export const stateText = (page, n, i) => page.locator(`#step-${n} .exp-list > li
 /** Open experiment i (1-based n) by its head button, the way a student does. */
 export const openExp = async (page, n, i) => { await page.locator(`#step-${n} .exp-list > li`).nth(i).locator('button.exp-head').click(); };
 /** Press "Load starting values" of experiment i (it must be the expanded one). */
-export const loadStart = (page, n, i) => page.locator(`#step-${n} .exp-list > li`).nth(i).locator('button.exp-load').click();
+export const loadStart = async (page, n, i) => {
+  // A Done experiment's detail folds away (S-03b): open its header again first, then press the button.
+  const li = page.locator(`#step-${n} .exp-list > li`).nth(i);
+  const head = li.locator('button.exp-head');
+  if ((await head.getAttribute('aria-expanded')) !== 'true') await head.click();
+  await li.locator('button.exp-load').click();
+};
 export const resetExp = (page) => VIS(page).getByRole('button', { name: 'Reset this experiment', exact: true }).click();
 export const isDone = async (page, n, i) => (await page.locator(`#step-${n} .exp-list > li`).nth(i).getAttribute('data-state')) === 'done';
 export const sliderState = (page, label) => slider(page, label).evaluate((e) => ({ value: e.value, disabled: e.disabled }));
