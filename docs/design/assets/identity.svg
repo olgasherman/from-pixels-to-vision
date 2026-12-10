@@ -5,40 +5,40 @@
   when the file is inlined, and fall back to the built-in values when it is loaded with an img element.
 
   FOR IRIS TO CHECK. OpenCV 8-bit HSV: H 0-179, S 0-255, V 0-255. cv.inRange is inclusive on both ends.
-  RULE (green): H 35 to 85 inclusive AND S >= 100. V is unrestricted (0 to 255).
+  RULE (orange): H 8 to 22 inclusive AND S >= 100. V is unrestricted (0 to 255).
   Mask value: 255 (white) when the rule passes, 0 (black) otherwise.
   Intended HSV of each cell (row r, column c, 0-based) => hex drawn => mask value
-  r0c0 H15  S255 V255 => #ff8000 => 0 (H too low)
-  r0c1 H28  S230 V230 => #e6d817 => 0 (H too low)
-  r0c2 H45  S230 V200 => #6ec814 => 255
-  r0c3 H60  S255 V220 => #00dc00 => 255   (pixel A)
-  r0c4 H92  S220 V210 => #1dc6d2 => 0 (H too high)
-  r1c0 H0   S230 V215 => #d71515 => 0
-  r1c1 H35  S160 V210 => #bcd24e => 255 (H on the lower boundary)
-  r1c2 H65  S240 V170 => #0aaa8f => 255
-  r1c3 H75  S200 V180 => #27b46d => 255
+  r0c0 H60  S255 V220 => #00dc00 => 0 (pixel C, hue too high: green)
+  r0c1 H28  S230 V230 => #e6d817 => 0 (H too high: yellow)
+  r0c2 H12  S230 V240 => #f06e18 => 255
+  r0c3 H15  S255 V255 => #ff8000 => 255 (pixel A, the orange of the whole lesson)
+  r0c4 H92  S220 V210 => #1dc6d2 => 0
+  r1c0 H0   S230 V215 => #d71515 => 0 (red, H too low)
+  r1c1 H8   S160 V220 => #dc7752 => 255 (H on the lower boundary)
+  r1c2 H20  S240 V200 => #c8890c => 255
+  r1c3 H18  S200 V230 => #e69e32 => 255
   r1c4 H120 S220 V200 => #1c1cc8 => 0
-  r2c0 H12  S180 V120 => #784523 => 0
-  r2c1 H85  S140 V190 => #56bead => 255 (H on the upper boundary)
+  r2c0 H50  S255 V200 => #43c800 => 0
+  r2c1 H22  S140 V235 => #ebc96a => 255 (H on the upper boundary)
   r2c2 H150 S200 V200 => #c81cc8 => 0
-  r2c3 H55  S210 V160 => #32a01c => 255
+  r2c3 H10  S210 V190 => #be5622 => 255
   r2c4 H110 S160 V220 => #5280dc => 0
   r3c0 H0   S0   V140 => #8c8c8c => 0 (gray)
-  r3c1 H25  S200 V240 => #f0d134 => 0 (H too low)
-  r3c2 H50  S255 V200 => #43c800 => 255
-  r3c3 H70  S180 V210 => #3ed2a1 => 255
-  r3c4 H95  S200 V190 => #29a5be => 0 (H too high)
+  r3c1 H25  S200 V240 => #f0d134 => 0 (H just above 22)
+  r3c2 H14  S255 V230 => #e66b00 => 255
+  r3c3 H16  S180 V250 => #faa84a => 255
+  r3c4 H95  S200 V190 => #29a5be => 0
   r4c0 H0   S0   V245 => #f5f5f5 => 0 (white)
   r4c1 H175 S220 V200 => #c81c38 => 0
-  r4c2 H10  S240 V230 => #e6560e => 0
-  r4c3 H60  S60  V230 => #b0e6b0 => 0 (right hue, S 60 is below 100)   (pixel B)
+  r4c2 H55  S210 V160 => #32a01c => 0
+  r4c3 H15  S60  V255 => #ffe1c3 => 0 (pixel B: right hue, S 60 is below 100)
   r4c4 H0   S0   V70  => #464646 => 0
-  Pixel C is r0c0: H15 S255 V255 => 0 (hue fails).
-  Selected cells: 9 of 25 (36 percent). The hex values were computed with the standard HSV to RGB formula (H x 2 degrees).
+  Selected cells: 9 of 25 (36 percent). Hex values were computed with the standard HSV to RGB formula (H x 2 degrees),
+  and each hue was re-derived from the hex (within 1). Wren's alt text (copy.md intro.illustration.alt) describes this same orange story.
 -->
 <svg xmlns="http://www.w3.org/2000/svg" class="fx" viewBox="0 0 800 250" width="800" height="250" role="img" aria-labelledby="id-t id-d">
   <title id="id-t">From pixels to vision</title>
-  <desc id="id-d">A 5 by 5 grid of coloured pixels. Three pixels, A, B and C, are listed with their hue, saturation and value numbers. The rule hue 35 to 85 and saturation at least 100 turns the grid into a 5 by 5 black and white mask where the green pixels are white. The mask feeds an eye with a green iris.</desc>
+  <desc id="id-d">A 5 by 5 grid of coloured pixels. Three pixels, A, B and C, are listed with their hue, saturation and value numbers. The rule hue 8 to 22 and saturation at least 100 turns the grid into a 5 by 5 black and white mask where the orange pixels are white. The mask feeds an eye with a green iris.</desc>
   <style>
     .fx{--fx-ink:#1d1d1f;--fx-mute:#545458;--fx-line:#8e8e93;--fx-surf:#fff}
     @media (prefers-color-scheme:dark){.fx{--fx-ink:#f5f5f7;--fx-mute:#aeaeb2;--fx-surf:#1c1c1e}}
@@ -55,18 +55,18 @@
     <marker id="id-ah" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path class="a" style="stroke-width:2.2" d="M2 2L10 6 2 10"/></marker>
   </defs>
 
-  <text class="k" x="99" y="26">Pixels</text>
+  <text class="k" x="99" y="26">Colored pixels</text>
   <text class="k" x="328" y="26">HSV numbers</text>
-  <text class="k" x="533" y="26">Mask 255 / 0</text>
+  <text class="k" x="533" y="26">Mask</text>
   <text class="k" x="726" y="26">Vision</text>
 
   <!-- pixel grid, cells 30 px, origin 24,60 -->
   <g>
-    <rect x="24" y="60" width="30" height="30" fill="#ff8000"/><rect x="54" y="60" width="30" height="30" fill="#e6d817"/><rect x="84" y="60" width="30" height="30" fill="#6ec814"/><rect x="114" y="60" width="30" height="30" fill="#00dc00"/><rect x="144" y="60" width="30" height="30" fill="#1dc6d2"/>
-    <rect x="24" y="90" width="30" height="30" fill="#d71515"/><rect x="54" y="90" width="30" height="30" fill="#bcd24e"/><rect x="84" y="90" width="30" height="30" fill="#0aaa8f"/><rect x="114" y="90" width="30" height="30" fill="#27b46d"/><rect x="144" y="90" width="30" height="30" fill="#1c1cc8"/>
-    <rect x="24" y="120" width="30" height="30" fill="#784523"/><rect x="54" y="120" width="30" height="30" fill="#56bead"/><rect x="84" y="120" width="30" height="30" fill="#c81cc8"/><rect x="114" y="120" width="30" height="30" fill="#32a01c"/><rect x="144" y="120" width="30" height="30" fill="#5280dc"/>
-    <rect x="24" y="150" width="30" height="30" fill="#8c8c8c"/><rect x="54" y="150" width="30" height="30" fill="#f0d134"/><rect x="84" y="150" width="30" height="30" fill="#43c800"/><rect x="114" y="150" width="30" height="30" fill="#3ed2a1"/><rect x="144" y="150" width="30" height="30" fill="#29a5be"/>
-    <rect x="24" y="180" width="30" height="30" fill="#f5f5f5"/><rect x="54" y="180" width="30" height="30" fill="#c81c38"/><rect x="84" y="180" width="30" height="30" fill="#e6560e"/><rect x="114" y="180" width="30" height="30" fill="#b0e6b0"/><rect x="144" y="180" width="30" height="30" fill="#464646"/>
+    <rect x="24" y="60" width="30" height="30" fill="#00dc00"/><rect x="54" y="60" width="30" height="30" fill="#e6d817"/><rect x="84" y="60" width="30" height="30" fill="#f06e18"/><rect x="114" y="60" width="30" height="30" fill="#ff8000"/><rect x="144" y="60" width="30" height="30" fill="#1dc6d2"/>
+    <rect x="24" y="90" width="30" height="30" fill="#d71515"/><rect x="54" y="90" width="30" height="30" fill="#dc7752"/><rect x="84" y="90" width="30" height="30" fill="#c8890c"/><rect x="114" y="90" width="30" height="30" fill="#e69e32"/><rect x="144" y="90" width="30" height="30" fill="#1c1cc8"/>
+    <rect x="24" y="120" width="30" height="30" fill="#43c800"/><rect x="54" y="120" width="30" height="30" fill="#ebc96a"/><rect x="84" y="120" width="30" height="30" fill="#c81cc8"/><rect x="114" y="120" width="30" height="30" fill="#be5622"/><rect x="144" y="120" width="30" height="30" fill="#5280dc"/>
+    <rect x="24" y="150" width="30" height="30" fill="#8c8c8c"/><rect x="54" y="150" width="30" height="30" fill="#f0d134"/><rect x="84" y="150" width="30" height="30" fill="#e66b00"/><rect x="114" y="150" width="30" height="30" fill="#faa84a"/><rect x="144" y="150" width="30" height="30" fill="#29a5be"/>
+    <rect x="24" y="180" width="30" height="30" fill="#f5f5f5"/><rect x="54" y="180" width="30" height="30" fill="#c81c38"/><rect x="84" y="180" width="30" height="30" fill="#32a01c"/><rect x="114" y="180" width="30" height="30" fill="#ffe1c3"/><rect x="144" y="180" width="30" height="30" fill="#464646"/>
     <path class="g" d="M54 60v150M84 60v150M114 60v150M144 60v150M24 90h150M24 120h150M24 150h150M24 180h150"/>
     <rect class="f" x="24" y="60" width="150" height="150"/>
   </g>
@@ -78,11 +78,11 @@
 
   <!-- numbers -->
   <rect class="p" x="232" y="60" width="192" height="108" rx="10"/>
-  <g><circle class="p" cx="252" cy="84" r="9"/><text class="q" x="252" y="88">A</text><text class="n" x="270" y="89">H 60&#160; S 255&#160; V 220</text></g>
-  <g><circle class="p" cx="252" cy="114" r="9"/><text class="q" x="252" y="118">B</text><text class="n" x="270" y="119">H 60&#160; S 60&#160; V 230</text></g>
-  <g><circle class="p" cx="252" cy="144" r="9"/><text class="q" x="252" y="148">C</text><text class="n" x="270" y="149">H 15&#160; S 255&#160; V 255</text></g>
+  <g><circle class="p" cx="252" cy="84" r="9"/><text class="q" x="252" y="88">A</text><text class="n" x="270" y="89">H 15&#160; S 255&#160; V 255</text></g>
+  <g><circle class="p" cx="252" cy="114" r="9"/><text class="q" x="252" y="118">B</text><text class="n" x="270" y="119">H 15&#160; S 60&#160; V 255</text></g>
+  <g><circle class="p" cx="252" cy="144" r="9"/><text class="q" x="252" y="148">C</text><text class="n" x="270" y="149">H 60&#160; S 255&#160; V 220</text></g>
   <rect class="p" x="232" y="178" width="192" height="32" rx="10"/>
-  <text class="n" x="242" y="198" style="font-weight:600">Rule: H 35–85, S ≥ 100</text>
+  <text class="n" x="242" y="198" style="font-weight:600">Rule: H 8–22, S ≥ 100</text>
 
   <path class="a" marker-end="url(#id-ah)" d="M432 135H452"/>
 

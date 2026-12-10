@@ -1,17 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
   identity-narrow.svg: the same illustration as identity.svg, stacked vertically for widths under 37.5rem.
-  Same 5 by 5 pixel data, same rule, same mask. See the data table in identity.svg (rule: H 35 to 85 inclusive and S >= 100, OpenCV H 0-179).
+  Same 5 by 5 pixel data, same rule, same mask. The full per-cell HSV table is in identity.svg.
+  Rule (orange): H 8 to 22 inclusive AND S >= 100, OpenCV H 0-179, V unrestricted.
   Cell hex values by row (columns 0 to 4):
-  r0 ff8000 e6d817 6ec814 00dc00 1dc6d2   mask 0 0 1 1 0
-  r1 d71515 bcd24e 0aaa8f 27b46d 1c1cc8   mask 0 1 1 1 0
-  r2 784523 56bead c81cc8 32a01c 5280dc   mask 0 1 0 1 0
-  r3 8c8c8c f0d134 43c800 3ed2a1 29a5be   mask 0 0 1 1 0
-  r4 f5f5f5 c81c38 e6560e b0e6b0 464646   mask 0 0 0 0 0
+  r0 00dc00 e6d817 f06e18 ff8000 1dc6d2   mask 0 0 1 1 0
+  r1 d71515 dc7752 c8890c e69e32 1c1cc8   mask 0 1 1 1 0
+  r2 43c800 ebc96a c81cc8 be5622 5280dc   mask 0 1 0 1 0
+  r3 8c8c8c f0d134 e66b00 faa84a 29a5be   mask 0 0 1 1 0
+  r4 f5f5f5 c81c38 32a01c ffe1c3 464646   mask 0 0 0 0 0
 -->
 <svg xmlns="http://www.w3.org/2000/svg" class="fx" viewBox="0 0 320 880" width="320" height="880" role="img" aria-labelledby="idn-t idn-d">
   <title id="idn-t">From pixels to vision</title>
-  <desc id="idn-d">Top to bottom: a 5 by 5 grid of coloured pixels; the hue, saturation and value numbers of pixels A, B and C with the rule hue 35 to 85 and saturation at least 100; a 5 by 5 black and white mask where the green pixels are white; an eye with a green iris.</desc>
+  <desc id="idn-d">Top to bottom: a 5 by 5 grid of coloured pixels; the hue, saturation and value numbers of pixels A, B and C with the rule hue 8 to 22 and saturation at least 100; a 5 by 5 black and white mask where the orange pixels are white; an eye with a green iris.</desc>
   <style>
     .fx{--fx-ink:#1d1d1f;--fx-mute:#545458;--fx-line:#8e8e93;--fx-surf:#fff}
     @media (prefers-color-scheme:dark){.fx{--fx-ink:#f5f5f7;--fx-mute:#aeaeb2;--fx-surf:#1c1c1e}}
@@ -28,13 +29,13 @@
     <marker id="idn-ah" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path class="a" style="stroke-width:2.2" d="M2 2L10 6 2 10"/></marker>
   </defs>
 
-  <text class="k" x="160" y="22">Pixels</text>
+  <text class="k" x="160" y="22">Colored pixels</text>
   <g>
-    <rect x="85" y="56" width="30" height="30" fill="#ff8000"/><rect x="115" y="56" width="30" height="30" fill="#e6d817"/><rect x="145" y="56" width="30" height="30" fill="#6ec814"/><rect x="175" y="56" width="30" height="30" fill="#00dc00"/><rect x="205" y="56" width="30" height="30" fill="#1dc6d2"/>
-    <rect x="85" y="86" width="30" height="30" fill="#d71515"/><rect x="115" y="86" width="30" height="30" fill="#bcd24e"/><rect x="145" y="86" width="30" height="30" fill="#0aaa8f"/><rect x="175" y="86" width="30" height="30" fill="#27b46d"/><rect x="205" y="86" width="30" height="30" fill="#1c1cc8"/>
-    <rect x="85" y="116" width="30" height="30" fill="#784523"/><rect x="115" y="116" width="30" height="30" fill="#56bead"/><rect x="145" y="116" width="30" height="30" fill="#c81cc8"/><rect x="175" y="116" width="30" height="30" fill="#32a01c"/><rect x="205" y="116" width="30" height="30" fill="#5280dc"/>
-    <rect x="85" y="146" width="30" height="30" fill="#8c8c8c"/><rect x="115" y="146" width="30" height="30" fill="#f0d134"/><rect x="145" y="146" width="30" height="30" fill="#43c800"/><rect x="175" y="146" width="30" height="30" fill="#3ed2a1"/><rect x="205" y="146" width="30" height="30" fill="#29a5be"/>
-    <rect x="85" y="176" width="30" height="30" fill="#f5f5f5"/><rect x="115" y="176" width="30" height="30" fill="#c81c38"/><rect x="145" y="176" width="30" height="30" fill="#e6560e"/><rect x="175" y="176" width="30" height="30" fill="#b0e6b0"/><rect x="205" y="176" width="30" height="30" fill="#464646"/>
+    <rect x="85" y="56" width="30" height="30" fill="#00dc00"/><rect x="115" y="56" width="30" height="30" fill="#e6d817"/><rect x="145" y="56" width="30" height="30" fill="#f06e18"/><rect x="175" y="56" width="30" height="30" fill="#ff8000"/><rect x="205" y="56" width="30" height="30" fill="#1dc6d2"/>
+    <rect x="85" y="86" width="30" height="30" fill="#d71515"/><rect x="115" y="86" width="30" height="30" fill="#dc7752"/><rect x="145" y="86" width="30" height="30" fill="#c8890c"/><rect x="175" y="86" width="30" height="30" fill="#e69e32"/><rect x="205" y="86" width="30" height="30" fill="#1c1cc8"/>
+    <rect x="85" y="116" width="30" height="30" fill="#43c800"/><rect x="115" y="116" width="30" height="30" fill="#ebc96a"/><rect x="145" y="116" width="30" height="30" fill="#c81cc8"/><rect x="175" y="116" width="30" height="30" fill="#be5622"/><rect x="205" y="116" width="30" height="30" fill="#5280dc"/>
+    <rect x="85" y="146" width="30" height="30" fill="#8c8c8c"/><rect x="115" y="146" width="30" height="30" fill="#f0d134"/><rect x="145" y="146" width="30" height="30" fill="#e66b00"/><rect x="175" y="146" width="30" height="30" fill="#faa84a"/><rect x="205" y="146" width="30" height="30" fill="#29a5be"/>
+    <rect x="85" y="176" width="30" height="30" fill="#f5f5f5"/><rect x="115" y="176" width="30" height="30" fill="#c81c38"/><rect x="145" y="176" width="30" height="30" fill="#32a01c"/><rect x="175" y="176" width="30" height="30" fill="#ffe1c3"/><rect x="205" y="176" width="30" height="30" fill="#464646"/>
     <path class="g" d="M115 56v150M145 56v150M175 56v150M205 56v150M85 86h150M85 116h150M85 146h150M85 176h150"/>
     <rect class="f" x="85" y="56" width="150" height="150"/>
   </g>
@@ -46,15 +47,15 @@
 
   <text class="k" x="160" y="294">HSV numbers</text>
   <rect class="p" x="64" y="304" width="192" height="108" rx="10"/>
-  <g><circle class="p" cx="84" cy="328" r="9"/><text class="q" x="84" y="332">A</text><text class="n" x="102" y="333">H 60&#160; S 255&#160; V 220</text></g>
-  <g><circle class="p" cx="84" cy="358" r="9"/><text class="q" x="84" y="362">B</text><text class="n" x="102" y="363">H 60&#160; S 60&#160; V 230</text></g>
-  <g><circle class="p" cx="84" cy="388" r="9"/><text class="q" x="84" y="392">C</text><text class="n" x="102" y="393">H 15&#160; S 255&#160; V 255</text></g>
+  <g><circle class="p" cx="84" cy="328" r="9"/><text class="q" x="84" y="332">A</text><text class="n" x="102" y="333">H 15&#160; S 255&#160; V 255</text></g>
+  <g><circle class="p" cx="84" cy="358" r="9"/><text class="q" x="84" y="362">B</text><text class="n" x="102" y="363">H 15&#160; S 60&#160; V 255</text></g>
+  <g><circle class="p" cx="84" cy="388" r="9"/><text class="q" x="84" y="392">C</text><text class="n" x="102" y="393">H 60&#160; S 255&#160; V 220</text></g>
   <rect class="p" x="64" y="422" width="192" height="32" rx="10"/>
-  <text class="n" x="74" y="442" style="font-weight:600">Rule: H 35–85, S ≥ 100</text>
+  <text class="n" x="74" y="442" style="font-weight:600">Rule: H 8–22, S ≥ 100</text>
 
   <path class="a" marker-end="url(#idn-ah)" d="M160 468V498"/>
 
-  <text class="k" x="160" y="520">Mask 255 / 0</text>
+  <text class="k" x="160" y="520">Mask</text>
   <g>
     <rect x="85" y="548" width="150" height="150" fill="#000"/>
     <rect x="145" y="548" width="30" height="30" fill="#fff"/><rect x="175" y="548" width="30" height="30" fill="#fff"/>
@@ -71,7 +72,7 @@
   <path class="a" marker-end="url(#idn-ah)" d="M160 732V762"/>
 
   <text class="k" x="160" y="788">Vision</text>
-  <path class="a" fill="#fff" d="M110 836Q160 786 210 836Q160 886 110 836Z" transform="translate(0,-4)"/>
+  <path class="a" fill="#fff" d="M110 832Q160 782 210 832Q160 882 110 832Z"/>
   <circle cx="160" cy="832" r="22" fill="#00dc00" stroke="var(--text-primary,var(--fx-ink))" stroke-width="2"/>
   <circle cx="160" cy="832" r="9" fill="#000"/>
   <circle cx="167" cy="825" r="3.5" fill="#fff"/>
