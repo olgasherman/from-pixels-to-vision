@@ -133,7 +133,10 @@ Wren and Sable then made a fix pass (real subagent runs).
 | Leo | One consolidated list (W1–W10, S-01–S-12, D1–D3) | `0042f4d`: prediction inside each experiment before its steps, guide scroll cue and scroll-to-experiment, stage 4 grid with the pinned result strip, chip layout, pinned unlock line, purpose-first stage 4, fixed-controls hint with a Free link, 44 px targets, banner kept after refresh, copy synced |
 | Wren | Re-walk and feedback copy | All of W1–W10 resolved. Rewrote 12 feedback strings so a correct prediction is confirmed without giving away the discovery; S-16 decisions; W14 |
 | Leo | S-16 and W14 | `76ef6bb`: "Experiment: {title}", guide region named "Instructions", trimmed Free banner, sentence-length chips as plain text |
-| Quinn | Update tests for deliberate changes, new tests for the fixes, full run | RESULT_PLACEHOLDER |
+| Quinn | Update tests for deliberate changes, new tests for the fixes, full run | R1, U3, H5 and F1 updated for deliberate changes (intent kept); new tests for W1, W3, D1, D2, the Free link, S-10, S-12 and S-16. 297 pass, 1 fail: D4, pipeline diagram text 7 px at 1024×600 |
+| Orchestrator decision | D4 | Diagram text at least 9 px at 1366×768 and 1024×600 (`docs/decisions.md`) |
+| Leo | Fix D4 | Short-viewport figure: compact padding and an image cap sized to the viewport; 1366×768 unchanged. 298 pass, 0 fail |
+| Main session | Independent final run (no edits) | `node tests/run-all.mjs`: **298 pass, 0 fail, 0 skip** (app-v2 38, app 47, compat 27, contrast 138, headers 3, how-it-works 9, serve 4, storage 7, v2-numbers 13, worker 12). Protected paths unchanged against `785ce62`: worker, vision client, storage, vendor, samples, `netlify.toml`. `resources.html` differs only by the shared header icon (identity mark in the nav); its content is unchanged |
 
 ### Work done directly by the main session (not a specialist)
 - Branch and tag setup, dispatching agents, forwarding handoffs, and orchestrator decisions in `docs/decisions.md` (Fruit table presets, S ≈ 30 kept with an S 60 hint, stage 4 E1 completion rule, pixel marker, starting values on open, Back to Guided).
@@ -146,7 +149,7 @@ Wren and Sable then made a fix pass (real subagent runs).
 |---|---|
 | Design | Passed after peer review |
 | Build | Passed (all five stages guided and free) |
-| Test | GATE_PLACEHOLDER |
+| Test | Passed in Chromium: 298 pass, 0 fail. Two one-off failures (U4, P9) did not recur and are noted as possible load flakiness. Firefox, Safari, screen-reader and live branch-deploy checks are manual and still open |
 | Deploy | Not done, by instruction. Production stays on `785ce62`; a branch deploy of `education-v2` is the user's choice |
 
 <!-- Next entries: one per real Agent invocation (agent, task, outcome), one per handoff forwarded, one per peer review (reviewer, artifact, findings, verdict), and a clear note for anything the main session did directly. -->
