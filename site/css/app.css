@@ -672,7 +672,7 @@ dialog.sheet::backdrop { background: var(--scrim); }
   /* S-10: the pinned diagram, caption included, fits the room under the header at 1366 x 768 */
   .how-fig img { width: auto; max-width: 100%; max-height: calc(100vh - var(--guide-top) - 13rem); margin-inline: auto; }
 }
-@media (min-width: 64rem) and (max-height: 40rem) { .how-fig { position: static; } }
+@media (min-width: 64rem) and (max-height: 40rem) { .how-fig { position: static; } .how-fig img { max-height: none; } }   /* D4: not pinned, so the diagram uses its column width (text stays at least 9 px) */
 /* S-08: the hue table is not a diagram. It gets its own full-width row, and a triple like "0, 255, 255" never breaks */
 .how-row:has(> .how-fig--table) { grid-template-columns: minmax(0, 1fr); }
 .how-fig--table { max-width: 38rem; margin-inline: 0; position: static; }
