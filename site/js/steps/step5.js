@@ -1,32 +1,55 @@
-// Step 5: run the rule on every pixel of a picture. Upload or pick a sample, set the rule, see the original,
-// the mask and the isolated colors with the selected count and percent, then Save / Restore / Delete / Reset.
-// All cv.* work happens in the worker (vision client). IndexedDB is used only through storage/experiments.js.
+// Stage 5: run the rule on every pixel of a picture. Guided: the built-in Fruit table, one limit at a time. Free exploration:
+// upload or pick a sample, the full rule, then Save / Restore / Delete / Reset app data. Always: the original, the mask and the
+// isolated colors with the selected count and percent.
+// All cv.* work happens in the worker (vision client). IndexedDB is used only through storage/experiments.js, and only from
+// Save, Restore, Delete, the list and the confirmed Reset app data. Reset this experiment never touches storage.
 import { t, formatInt, formatPct1 } from './copy.js';
 import { h, icon, strip, clear, createLive, rafThrottle, confirmDialog } from './ui.js';
-import { stepShell, stickyStrip } from './common.js';
+import { stickyStrip } from './common.js';
 import { createRule } from './rule.js';
+import { createStage } from './guide.js';
 import { prepareImage, validateFile, paintCanvas, paintMask, paintIsolated, MAX_FILE_MB, PipelineError } from '../image/pipeline.js';
 import { saveExperiment, listExperiments, getExperiment, deleteExperiment, resetAppData, openExperimentsDb, MAX_NAME_LENGTH } from '../storage/experiments.js';
 
 // Starting ranges for the generated samples, measured on the images (tools/generate-samples.mjs --report).
 const FULL_RULE = { lower: [0, 0, 0], upper: [179, 255, 255] };
 const SAMPLES = [
-  { key: 'sample.1', file: 'fruit-table.png', rule: { lower: [45, 100, 40], upper: [75, 255, 255] } },
+  { key: 'sample.1', file: 'fruit-table.png', rule: { lower: [45, 100, 40], upper: [75, 255, 255] }, fruit: true },
   { key: 'sample.2', file: 'autumn-garden.png', rule: { lower: [10, 150, 150], upper: [20, 255, 255] } },
 ];
 const BUSY_DELAY_MS = 150;
 
+// Guided numbers (ux-flow section 10, D12). Iris ran them on the real engine on the unscaled Fruit table (1200 x 800 = 960,000 px):
+// start 107,449 px (11.2 %), H 10-20 485,869 (50.6 %), min S 60 65,671 (6.8 %), min V 150 63,816 (6.6 %).
+// The copy takes its numbers from this table. The page shows what the worker returns, so a retune changes only this table.
+export const PRESETS = {
+  hmin: 45, hmax: 75, h2min: 10, h2max: 20, smin: 60, vmin: 150,
+  pct: [11.2, 50.6, 6.8, 6.6],
+  counts: [107449, 485869, 65671, 63816],
+};
+const START_VALUES = { hmin: PRESETS.hmin, hmax: PRESETS.hmax, smin: 0, smax: 255, vmin: 0, vmax: 255 };
+// E1 changes the hue range, E2 only min saturation, E3 only min value. Everything else is fixed at START_VALUES.
+const EXPERIMENTS = [
+  { values: START_VALUES, change: ['hmin', 'hmax'] },
+  { values: START_VALUES, change: ['smin'] },
+  { values: START_VALUES, change: ['vmin'] },
+];
+const COPY_VARS = { hmin: PRESETS.hmin, hmax: PRESETS.hmax, h2min: PRESETS.h2min, h2max: PRESETS.h2max, smin: PRESETS.smin, vmin: PRESETS.vmin, pct0: formatPct1(PRESETS.pct[0]) };
+const ruleOf = (v) => ({ lower: [v.hmin, v.smin, v.vmin], upper: [v.hmax, v.smax, v.vmax] });
+const sameRule = (a, b) => a.lower.every((x, i) => x === b.lower[i]) && a.upper.every((x, i) => x === b.upper[i]);
+
 export function createStep5(ctx) {
-  const { section, heading, body } = stepShell(5);
   const state = {
     file: null,            // the ORIGINAL File/Blob, kept for Save
     imageName: '',
     image: null,           // { width, height, originalWidth, originalHeight }
+    source: null,          // 'fruit' | 'sample' | 'upload' | 'restore': which picture the worker holds
+    startRule: FULL_RULE,  // what "Reset these controls" returns to (never read from storage)
+    resizedText: '',
     result: null,          // last painted result { coverage, selected, total, rule }
+    baselineSelected: null,// experiment 1: the selected count at its starting values
     loadToken: 0,          // the newest load STARTED
     sentToken: 0,          // the newest load whose setImage was SENT: the worker holds that picture (FIFO), so it is the one to commit
-    rulePrompt: 'upload',
-    changedRule: false,
     items: [],
     listState: 'idle',     // idle | loading | ready | error | unavailable
     justSavedId: null,
@@ -34,8 +57,10 @@ export function createStep5(ctx) {
     storageStarted: false,
     failures: 0,
   };
+  let stage = null;
+  let fruit = null;        // { file, prepared } fetched and prepared once (Felix FLOW-1), so re-entering Guided does not decode again
 
-  // ---------------------------------------------------------------- source panel
+  // ---------------------------------------------------------------- source panel (Free exploration only)
   const fileInput = h('input', { type: 'file', accept: 'image/jpeg,image/png', hidden: true, id: 's5-file', 'aria-hidden': 'true', tabindex: '-1' });
   const uploadBtn = h('button', { type: 'button', class: 'btn btn-secondary' }, icon('upload'), t('step5.upload'));
   const sampleBtns = SAMPLES.map((s) => h('button', { type: 'button', class: 'btn btn-secondary', dataset: { sample: s.file } }, icon('image'), t(`step5.${s.key}`)));
@@ -50,24 +75,26 @@ export function createStep5(ctx) {
     h('p', { class: 'note source-note' }, t('step5.samplesNote')),
     h('p', { class: 'note source-note' }, t('step5.privacy')),
     readingStatus, sourceError);
+  // Guided mode has no source panel, so its loading and error messages live here.
+  const guidedStatus = h('div', { class: 'status-line', role: 'status' });
+  const guidedError = h('div', { class: 'error-slot' });
+  const guidedName = h('p', { class: 'guided-sample' }, icon('image'), t('step5.guided.sample'));
 
   // ---------------------------------------------------------------- rule
   const rule = createRule({
     id: 's5',
     titles: { h: t('step5.rule.hue'), s: t('step5.rule.sat'), v: t('step5.rule.val') },
     initial: FULL_RULE,
-    onInput: () => { state.changedRule = true; requestThreshold(); },
+    onInput: () => { requestThreshold(); },
   });
   const wrapTip = h('p', { class: 'tip' }, t('tip.wrap'));
+  const promptEl = h('p', { class: 'prompt' });
   const rulePanel = h('div', { class: 'content-panel panel panel--rule' },
     h('h3', { class: 'panel-title' }, t('step5.rule.title')),
     h('div', { class: 'rule-groups' }, rule.groups.h.el, rule.groups.s.el, rule.groups.v.el),
-    wrapTip);
-  const promptEl = h('p', { class: 'prompt' });
-  rulePanel.append(promptEl);
+    wrapTip, promptEl);
   const resizedNote = h('p', { class: 'note', hidden: true });
-  const doneNote = strip('success', t('step5.done'));
-  doneNote.hidden = true;
+  const compareNote = h('p', { class: 'note compare-note', hidden: true }, t('step5.compare'));
 
   // ---------------------------------------------------------------- picture panels
   function picturePanel(titleKey, captionKey, { checker = false } = {}) {
@@ -98,12 +125,13 @@ export function createStep5(ctx) {
     h('div', { class: 'meter-row' },
       h('div', { class: 'meter-pct' }, pctEl, h('span', { class: 'tag tag--updating chip-updating' }, icon('info'), t('status.processing'))),
       h('div', { class: 'meter-bar', 'aria-hidden': 'true' }, barFill), countEl),
+    h('p', { class: 'note meter-explain' }, t('step5.coverage.explain')),
     meterMsg, liveEl);
   const stripPct = h('span', { class: 'num strip-pct' });
   const stripBar = h('span', { class: 'meter-bar meter-bar--mini' }, h('span', { class: 'meter-fill' }));
   const processError = h('div', { class: 'error-slot' });
 
-  // ---------------------------------------------------------------- save group
+  // ---------------------------------------------------------------- save group (Free exploration only)
   const nameInput = h('input', { type: 'text', id: 's5-name', class: 'text-field', maxlength: MAX_NAME_LENGTH, placeholder: t('save.name.placeholder'), autocomplete: 'off' });
   const saveBtn = h('button', { type: 'submit', class: 'btn btn-primary' }, t('save.button'));
   const saveStatus = h('div', { class: 'status-line', role: 'status' });
@@ -115,18 +143,18 @@ export function createStep5(ctx) {
     h('h3', { class: 'panel-title' }, t('save.title')), saveForm,
     h('p', { class: 'note' }, t('save.where')), saveStatus, saveError, unavailableNote);
 
-  // ---------------------------------------------------------------- saved list
-  const listTitle = h('h3', { class: 'panel-title', tabindex: '-1' }, t('list.title'));
+  // ---------------------------------------------------------------- saved list (always available, both modes)
+  const listTitle = h('h3', { class: 'panel-title', tabindex: '-1', id: 's5-saved' }, t('list.title'));
   const listBanner = h('div', { class: 'error-slot' });
   const listBody = h('div', { class: 'list-body' });
-  const resetBtn = h('button', { type: 'button', class: 'btn btn-danger-quiet', hidden: true }, icon('trash'), t('list.reset'));
-  const listPanel = h('div', { class: 'content-panel panel panel--saved' }, listTitle, listBanner, listBody, h('div', { class: 'list-foot' }, resetBtn));
+  const resetBtn = h('button', { type: 'button', class: 'btn btn-danger-quiet', hidden: true, 'aria-label': t('list.reset.aria'), 'aria-describedby': 's5-reset-hint' }, icon('trash'), t('list.reset'));
+  const resetHint = h('p', { class: 'note reset-hint', id: 's5-reset-hint', hidden: true }, t('list.reset.hint'));
+  const listPanel = h('div', { class: 'content-panel panel panel--saved' }, listTitle, listBanner, listBody, h('div', { class: 'list-foot' }, resetBtn, resetHint));
 
   // Order (Wren, signed off): rule card, compact meter, three picture panels, Save, Saved experiments.
-  const work = h('div', { class: 'work-area', hidden: true }, rulePanel, meter, processError, pictureRow, resizedNote, doneNote, saveGroup);
+  const work = h('div', { class: 'work-area', hidden: true }, rulePanel, meter, processError, pictureRow, compareNote, resizedNote, saveGroup);
   const sticky = stickyStrip(stripPct, stripBar);
   sticky.hidden = true;                                              // no empty strip or bar before a picture exists (V-B9)
-  body.append(sticky, sourcePanel, emptyMsg, work, listPanel);
 
   // ================================================================ busy chip ("Updating…" after 150 ms, never dims)
   let pending = 0;
@@ -161,7 +189,20 @@ export function createStep5(ctx) {
     meterMsg.hidden = !(selected === 0 || selected === total);
     if (!meterMsg.hidden) meterMsg.textContent = t(selected === 0 ? 'step5.zero' : 'step5.all');
     state.result = { coverage, selected, total, rule: snapshot };
-    doneNote.hidden = !state.changedRule;
+    progress(res, snapshot);
+  }
+
+  // Guided targets, checked on the result the student sees. A restore, an upload or a stale frame never counts.
+  function progress(res, snapshot) {
+    if (!stage || stage.mode !== 'guided' || state.source !== 'fruit') return;
+    if (!sameRule(snapshot, rule.get())) return;
+    const i = stage.active;
+    const atStart = sameRule(snapshot, ruleOf(START_VALUES));
+    if (i === 0) {
+      if (atStart) state.baselineSelected = res.selected;
+      else if (state.baselineSelected !== null && res.selected !== state.baselineSelected) stage.complete(0);
+    } else if (i === 1 && snapshot.lower[1] >= PRESETS.smin) stage.complete(1);
+    else if (i === 2 && snapshot.lower[2] >= PRESETS.vmin) stage.complete(2);
   }
 
   function showProcessError(retry) {
@@ -194,32 +235,48 @@ export function createStep5(ctx) {
   }
   const requestThreshold = rafThrottle(runThreshold);
 
-  // ================================================================ load a picture (upload, sample or restore)
+  // ================================================================ layout per mode
+  function renderLayout() {
+    const guided = !stage || stage.mode === 'guided';
+    sourcePanel.hidden = guided;
+    saveGroup.hidden = guided;
+    wrapTip.hidden = guided;
+    guidedName.hidden = !guided;
+    guidedStatus.hidden = !guided;
+    guidedError.hidden = !guided;
+    resizedNote.hidden = guided || !state.resizedText;
+    promptEl.hidden = guided || !promptEl.textContent;
+    emptyMsg.hidden = guided || !!state.image;
+    compareNote.hidden = !(guided && stage && (stage.active === 1 || stage.active === 2) && !!state.image);
+  }
   function showWork(on) {
     work.hidden = !on;
     sticky.hidden = !on;
-    emptyMsg.hidden = on;
     sourceTitle.textContent = t(on ? 'step5.source.another' : 'step5.source.title');
     sourcePanel.classList.toggle('is-compact', on);
     pictureName.hidden = !on || !state.imageName;
     pictureName.textContent = state.imageName;
     pictureName.title = state.imageName;
+    renderLayout();
   }
+  function setReading(text) { readingStatus.textContent = text; guidedStatus.textContent = text; }
   function uploadError(code) {
-    clear(sourceError);
+    clear(sourceError); clear(guidedError);
     const text = code === 'type' ? t('upload.error.type') : code === 'size' ? t('upload.error.size', { mb: MAX_FILE_MB }) : t('upload.error.read');
     sourceError.append(strip('fail', text));
+    guidedError.append(strip('fail', text));
   }
 
+  // ================================================================ load a picture (Fruit table, upload, sample or restore)
   /** Returns true (loaded), false (failed, error shown) or null (a newer choice replaced this one: say nothing). */
-  async function loadPicture(file, { name, imageName, rule: startRule, prompt, silent = false }) {
+  async function loadPicture(file, { name, imageName, rule: startRule, resetRule, prompt, silent = false, source = 'upload', prepare }) {
     const token = ++state.loadToken;
-    clear(sourceError); clear(processError);
-    readingStatus.textContent = t('step5.reading');
+    clear(sourceError); clear(guidedError); clear(processError);
+    setReading(t('step5.reading'));
     const fail = (code) => { if (!silent) uploadError(code); };
     try {
       validateFile(file);
-      const prepared = await prepareImage(file);
+      const prepared = prepare ? await prepare() : await prepareImage(file);
       if (token !== state.loadToken) return null;                    // a newer choice started: do not send this one
       state.sentToken = token;                                       // from here the worker's picture is this one
       await ctx.vision.setImage(prepared.imageData);                 // transfers the buffer; prepared.canvas keeps the pixels
@@ -230,43 +287,72 @@ export function createStep5(ctx) {
       state.file = file;
       state.imageName = imageName || '';
       state.image = { width: prepared.width, height: prepared.height, originalWidth: prepared.originalWidth, originalHeight: prepared.originalHeight };
-      state.result = null; state.changedRule = false; state.failures = 0;
-      doneNote.hidden = true;
-      resizedNote.hidden = !prepared.resized;
-      if (prepared.resized) resizedNote.textContent = t('step5.resized', { w: prepared.width, h: prepared.height });
+      state.source = source;
+      state.startRule = resetRule || FULL_RULE;
+      state.result = null; state.failures = 0; state.baselineSelected = null;
+      state.resizedText = prepared.resized ? t('step5.resized', { w: prepared.width, h: prepared.height }) : '';
+      resizedNote.textContent = state.resizedText;
       rule.set(startRule.lower, startRule.upper);
-      promptEl.hidden = !prompt;
-      if (prompt) promptEl.textContent = t(prompt);
+      promptEl.textContent = prompt ? t(prompt) : '';
       nameInput.value = name || '';
       clear(saveError); clear(saveStatus);
       showWork(true);
-      readingStatus.textContent = '';
+      setReading('');
       await runThreshold();
       return true;
     } catch (err) {
       if (token !== state.loadToken && state.sentToken !== token) return null;
-      readingStatus.textContent = '';
+      setReading('');
       if (err instanceof PipelineError) { fail(err.code); return false; }
       console.error('[step5] could not load the picture', err);
       if (err && ['unavailable', 'init-error', 'terminated', 'bad-request', 'internal', 'opencv', 'crashed', 'fatal', 'restarted'].includes(err.code)) {
-        if (!silent) sourceError.append(strip('fail', t('process.error')));
+        if (!silent) { sourceError.append(strip('fail', t('process.error'))); guidedError.append(strip('fail', t('process.error'))); }
       } else fail('read');
       return false;
     }
   }
 
+  /** The Fruit table is fetched and prepared once. Later loads send a fresh copy of the same pixels (the transfer empties the old one). */
+  async function loadFruit({ rule: startRule, resetRule, prompt, silent = false }) {
+    const sample = SAMPLES[0];
+    try {
+      if (!fruit) {
+        const response = await fetch(new URL(`../../samples/${sample.file}`, import.meta.url));
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const blob = await response.blob();
+        fruit = { file: new File([blob], sample.file, { type: 'image/png' }), prepared: null };
+      }
+    } catch (err) {
+      console.error('[step5] sample failed', err);
+      setReading('');
+      uploadError('read');
+      return false;
+    }
+    const prepare = async () => {
+      if (!fruit.prepared) {
+        const p = await prepareImage(fruit.file);
+        fruit.prepared = { canvas: p.canvas, width: p.width, height: p.height, originalWidth: p.originalWidth, originalHeight: p.originalHeight, resized: p.resized };
+        return p;
+      }
+      const c = fruit.prepared.canvas;
+      return { ...fruit.prepared, imageData: c.getContext('2d').getImageData(0, 0, c.width, c.height) };
+    };
+    return loadPicture(fruit.file, { name: '', imageName: sample.file, rule: startRule, resetRule, prompt, silent, source: 'fruit', prepare });
+  }
+
   async function useSample(sample) {
     clear(sourceError);
-    readingStatus.textContent = t('step5.reading');
+    setReading(t('step5.reading'));
+    if (sample.fruit) return loadFruit({ rule: sample.rule, resetRule: sample.rule, prompt: 'step5.prompt.sample' });
     try {
       const response = await fetch(new URL(`../../samples/${sample.file}`, import.meta.url));
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const blob = await response.blob();
       const file = new File([blob], sample.file, { type: 'image/png' });
-      return await loadPicture(file, { name: '', imageName: sample.file, rule: sample.rule, prompt: 'step5.prompt.sample' });
+      return await loadPicture(file, { name: '', imageName: sample.file, rule: sample.rule, resetRule: sample.rule, prompt: 'step5.prompt.sample', source: 'sample' });
     } catch (err) {
       console.error('[step5] sample failed', err);
-      readingStatus.textContent = '';
+      setReading('');
       uploadError('read');
       return false;
     }
@@ -277,9 +363,72 @@ export function createStep5(ctx) {
     const file = fileInput.files && fileInput.files[0];
     fileInput.value = '';                                             // choosing the same file again still fires change
     if (!file) return;
-    await loadPicture(file, { name: '', imageName: file.name, rule: FULL_RULE, prompt: 'step5.prompt.upload' });
+    await loadPicture(file, { name: '', imageName: file.name, rule: FULL_RULE, resetRule: FULL_RULE, prompt: 'step5.prompt.upload', source: 'upload' });
   });
   sampleBtns.forEach((btn, i) => btn.addEventListener('click', () => useSample(SAMPLES[i])));
+
+  // ================================================================ guided: experiments on the Fruit table
+  /** Put the rule at an experiment's starting values (the picture is already the Fruit table). */
+  function setGuidedRule(i) {
+    rule.setValues(EXPERIMENTS[i].values);
+    state.baselineSelected = null;
+    if (state.image) requestThreshold();
+  }
+  function lockFor(i) { rule.lock(EXPERIMENTS[i].values, EXPERIMENTS[i].change); }
+
+  function showExperiment(i, why) {
+    if (why !== 'lock') {
+      if (state.source !== 'fruit') {
+        // The worker holds another picture (or none yet): load the Fruit table with this experiment's starting rule.
+        loadFruit({ rule: ruleOf(EXPERIMENTS[i].values), resetRule: SAMPLES[0].rule, prompt: null });
+      } else setGuidedRule(i);
+    }
+    lockFor(i);
+    renderLayout();
+  }
+
+  /** Back to Guided: the numbers are valid only on the Fruit table, so reload it (Nora F2). Say so when something changed. */
+  function enterGuided() {
+    const i = stage.active;
+    const differs = state.source !== 'fruit' || !sameRule(rule.get(), ruleOf(EXPERIMENTS[i].values));
+    showExperiment(i, 'mode');
+    stage.showReturnNote(differs ? t('step5.guided.return') : '');
+    return true;                                                      // handled: no generic reload
+  }
+
+  stage = createStage(ctx, {
+    n: 5,
+    total: 3,
+    vars: COPY_VARS,
+    noUnlock: true,
+    understand: ['step5.out.original', 'step5.out.mask', 'step5.out.isolated', 'step5.coverage.explain'],
+    checks: [
+      { key: 'step5.check.1', correct: 'a', exp: 0 },
+      { key: 'step5.check.2', correct: 'a', exp: 1 },
+      { key: 'step5.check.3', correct: 'a', exp: 2 },
+    ],
+    freeChecks: [],
+    announceChange: [true, true, true],
+    applyExperiment(i, why) { showExperiment(i, why); },
+    applyFree() { rule.unlock(); renderLayout(); },
+    freeReset() { rule.set(state.startRule.lower, state.startRule.upper); if (state.image) requestThreshold(); },
+    onMode(mode) { if (mode === 'guided') return enterGuided(); renderLayout(); return false; },
+    valuesHold(i) {
+      const cur = rule.values();
+      return Object.keys(cur).every((key) => EXPERIMENTS[i].change.includes(key) || cur[key] === EXPERIMENTS[i].values[key]);
+    },
+    after: (g) => (g.doneCount() === EXPERIMENTS.length
+      ? [{ text: t('step5.conclusion'), button: { label: t('step5.explore'), onClick: () => stage.setMode('free') } }] : []),
+  });
+
+  // The Saved experiments link (stage header): the list is always available, even in guided mode.
+  const savedLink = h('a', { href: '#s5-saved', class: 'saved-link' }, t('step5.saved.link'));
+  savedLink.addEventListener('click', (e) => { e.preventDefault(); listTitle.focus(); listTitle.scrollIntoView({ block: 'start' }); });
+  stage.headExtras.append(savedLink);
+
+  stage.labCol.prepend(sticky);
+  stage.labSlot.append(guidedName, guidedStatus, guidedError, sourcePanel, emptyMsg, work, listPanel);
+  renderLayout();
 
   // ================================================================ saved experiments
   const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
@@ -309,7 +458,9 @@ export function createStep5(ctx) {
 
   function renderList() {
     clear(listBody);
-    resetBtn.hidden = !(state.listState === 'ready' && state.items.length > 0);
+    const showReset = state.listState === 'ready' && state.items.length > 0;
+    resetBtn.hidden = !showReset;
+    resetHint.hidden = !showReset;
     saveGroup.classList.toggle('is-unavailable', state.listState === 'unavailable');
     saveForm.hidden = state.listState === 'unavailable';
     unavailableNote.hidden = state.listState !== 'unavailable';
@@ -361,7 +512,7 @@ export function createStep5(ctx) {
     refreshList();
   }
 
-  // ---- Save (only on an explicit click)
+  // ---- Save (only on an explicit click, only in Free exploration)
   saveForm.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (state.saving || !state.file || !state.result) return;
@@ -389,13 +540,15 @@ export function createStep5(ctx) {
     } finally { state.saving = false; }
   });
 
-  // ---- Restore: recompute from the saved image + thresholds
+  // ---- Restore: switch to Free exploration first (no separate announcement), then recompute from the saved image + thresholds.
+  // A restore never counts toward an experiment or an unlock: progress() only counts the Fruit table in guided mode.
   async function doRestore(item) {
     clear(saveError); clear(listBanner);
     try {
       const record = await getExperiment(item.id);
       if (!record) throw new Error('missing record');
-      const ok = await loadPicture(record.image, { name: record.name, imageName: record.imageName, rule: record.thresholds, prompt: null, silent: true });
+      stage.setMode('free', { announce: false });
+      const ok = await loadPicture(record.image, { name: record.name, imageName: record.imageName, rule: record.thresholds, resetRule: FULL_RULE, prompt: null, silent: true, source: 'restore' });
       if (ok === null) return;                                       // a newer choice replaced this restore: nothing failed
       if (!ok) throw new Error('could not load the saved picture');
       const message = t('restore.done', { name: record.name });
@@ -433,7 +586,7 @@ export function createStep5(ctx) {
     }
   }
 
-  // ---- Reset app data (never touches the picture on screen)
+  // ---- Reset app data (the only caller of resetAppData; never touches the picture on screen)
   resetBtn.addEventListener('click', async () => {
     const n = state.items.length;
     const confirmed = await confirmDialog({
@@ -458,9 +611,9 @@ export function createStep5(ctx) {
   renderList();
 
   return {
-    n: 5, section, heading,
-    onEnter() { startStorage(); },
+    n: 5, section: stage.section, heading: stage.heading, stage,
+    onEnter() { startStorage(); stage.start(); },
     refresh() { if (state.image) { clear(processError); requestThreshold(); } },   // also redraws after an automatic recovery
-    isDone: () => false,
+    setUnlock: stage.setUnlock,
   };
 }

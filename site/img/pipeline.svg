@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  pipeline.svg (vertical, works at every width). How It Works, Story A.
+  One scene is used three times and stays consistent: a gray background, an orange circle, a green ellipse and a blue rectangle.
+  Rule shown: H 8-22, S >= 100 (OpenCV H 0-179), the same orange rule as identity.svg. Only the orange circle (H 15, S 255) passes, so:
+  the mask is white on the circle and black elsewhere, and the isolated image keeps only the circle over a checkerboard.
+  Green ellipse (about H 69) and blue rectangle (about H 111) fail on hue. The gray background has S 0 and fails on saturation.
+  The coverage bar fill is the true area ratio of the circle (pi x 18 x 18) to the picture (96 x 64), about 17 percent.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" class="fx" viewBox="0 0 320 552" width="320" height="552" role="img" aria-labelledby="pl-t pl-d">
+  <title id="pl-t">How a computer finds a color</title>
+  <desc id="pl-d">Five steps from top to bottom. 1, an original photo. 2, each pixel becomes hue, saturation and value numbers. 3, apply the rule hue 8 to 22 and saturation at least 100 to each pixel. 4, the result is a black and white mask where the orange circle is white. 5, isolate the selected colors on a checkerboard and count the selected pixels to get the coverage.</desc>
+  <style>
+    .fx{--fx-ink:#1d1d1f;--fx-mute:#545458;--fx-line:#8e8e93;--fx-surf:#fff}
+    @media (prefers-color-scheme:dark){.fx{--fx-ink:#f5f5f7;--fx-mute:#aeaeb2;--fx-surf:#1c1c1e}}
+    @media (forced-colors:active){.fx{--fx-ink:CanvasText;--fx-mute:CanvasText;--fx-line:CanvasText;--fx-surf:Canvas}.fx *{forced-color-adjust:none}}
+    .k{fill:var(--text-primary,var(--fx-ink));font:700 15px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+    .m{fill:var(--text-secondary,var(--fx-mute));font:400 13px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+    .n{fill:var(--text-primary,var(--fx-ink));font:600 13px ui-monospace,Menlo,Consolas,monospace}
+    .q{fill:var(--text-primary,var(--fx-ink));font:700 12px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;text-anchor:middle}
+    .p{fill:var(--surface-content,var(--fx-surf));stroke:var(--swatch-border,var(--fx-line));stroke-width:1.5}
+    .sw{stroke:var(--swatch-border,var(--fx-line));stroke-width:2}
+    .h{fill:var(--text-primary,var(--fx-ink))}
+    .a{fill:none;stroke:var(--text-primary,var(--fx-ink));stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+  </style>
+  <defs>
+    <marker id="pl-ah" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path class="a" style="stroke-width:2.2" d="M2 2L10 6 2 10"/></marker>
+    <pattern id="pl-ck" width="16" height="16" patternUnits="userSpaceOnUse"><rect width="16" height="16" fill="#d0d0d0"/><rect width="8" height="8" fill="#9a9a9a"/><rect x="8" y="8" width="8" height="8" fill="#9a9a9a"/></pattern>
+  </defs>
+
+  <!-- 1 original -->
+  <circle class="p" cx="18" cy="48" r="11"/><text class="q" x="18" y="52">1</text>
+  <rect x="40" y="16" width="96" height="64" rx="6" fill="#cfcfcf"/>
+  <circle cx="72" cy="52" r="18" fill="#ff8000"/><ellipse cx="112" cy="36" rx="14" ry="10" fill="#1fa84a"/><rect x="100" y="54" width="28" height="16" rx="3" fill="#2a5bd7"/>
+  <rect class="sw" x="40" y="16" width="96" height="64" rx="6" fill="none"/>
+  <text class="k" x="152" y="42">Original photo</text><text class="m" x="152" y="62">RGBA pixels</text>
+  <path class="a" marker-end="url(#pl-ah)" d="M88 84V124"/>
+
+  <!-- 2 convert -->
+  <circle class="p" cx="18" cy="160" r="11"/><text class="q" x="18" y="164">2</text>
+  <rect class="p" x="40" y="128" width="96" height="64" rx="6"/>
+  <text class="n" x="52" y="148">H 15</text><text class="n" x="52" y="166">S 255</text><text class="n" x="52" y="184">V 255</text>
+  <text class="k" x="152" y="154">Convert to HSV</text><text class="m" x="152" y="174">RGBA → RGB → HSV</text>
+  <path class="a" marker-end="url(#pl-ah)" d="M88 196V236"/>
+
+  <!-- 3 rule -->
+  <circle class="p" cx="18" cy="272" r="11"/><text class="q" x="18" y="276">3</text>
+  <rect class="p" x="40" y="240" width="96" height="64" rx="6"/>
+  <text class="n" x="52" y="260">H 8–22</text><text class="n" x="52" y="278">S ≥ 100</text><text class="n" x="52" y="296">→ 255 or 0</text>
+  <text class="k" x="152" y="266">Apply your rule</text><text class="m" x="152" y="286">in range: yes or no</text>
+  <path class="a" marker-end="url(#pl-ah)" d="M88 308V348"/>
+
+  <!-- 4 mask -->
+  <circle class="p" cx="18" cy="384" r="11"/><text class="q" x="18" y="388">4</text>
+  <rect x="40" y="352" width="96" height="64" rx="6" fill="#000"/>
+  <circle cx="72" cy="388" r="18" fill="#fff"/>
+  <rect class="sw" x="40" y="352" width="96" height="64" rx="6" fill="none"/>
+  <text class="k" x="152" y="378">Binary mask</text><text class="m" x="152" y="398">white 255, black 0</text>
+  <path class="a" marker-end="url(#pl-ah)" d="M88 420V460"/>
+
+  <!-- 5 isolate and count -->
+  <circle class="p" cx="18" cy="496" r="11"/><text class="q" x="18" y="500">5</text>
+  <rect x="40" y="464" width="96" height="64" rx="6" fill="url(#pl-ck)"/>
+  <circle cx="72" cy="500" r="18" fill="#ff8000"/>
+  <rect class="sw" x="40" y="464" width="96" height="64" rx="6" fill="none"/>
+  <text class="k" x="152" y="490">Isolate and count</text><text class="m" x="152" y="510">coverage, % selected</text>
+  <rect class="p" x="152" y="518" width="120" height="8" rx="4"/><rect class="h" x="152" y="518" width="20" height="8" rx="4"/>
+</svg>

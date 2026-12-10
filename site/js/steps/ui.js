@@ -50,6 +50,15 @@ export function icon(name) {
   return span;
 }
 
+/** Lesson icon from the local sprite (img/lesson-icons.svg). Decorative: the word beside it names the block. */
+export function lessonIcon(name) {
+  const span = document.createElement('span');
+  span.className = 'icon icon--lesson';
+  span.setAttribute('aria-hidden', 'true');
+  span.innerHTML = `<svg viewBox="0 0 24 24" width="20" height="20" focusable="false"><use href="img/lesson-icons.svg#${name}"></use></svg>`;
+  return span;
+}
+
 // ---------- reduced motion ----------
 export const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -176,6 +185,29 @@ export function sliderPair({ id, label, min, max, value, valuetext, unit, track 
     set(v) { const c = clampInt(v); if (c !== current || slider.value !== String(c)) { number.value = String(c); render(c); } },
     setTrack(from, to) { if (from) slider.style.setProperty('--track-from', from); if (to) slider.style.setProperty('--track-to', to); },
     setDisabled(on) { slider.disabled = on; number.disabled = on; },
+    /**
+     * Guided decoration for one control row (visual-system 16.5, ux-flow 5.2).
+     * state: 'fixed' (disabled, dashed "Fixed: value" chip, describedby text), 'locked' (the same without the chip), 'change' (inverse "Change this" chip) or null.
+     */
+    guide(state, { channel = label, value = '' } = {}) {
+      root.classList.toggle('is-fixed', state === 'fixed');
+      root.classList.toggle('is-change', state === 'change');
+      root.querySelectorAll('.guide-tag').forEach((n) => n.remove());
+      root.querySelectorAll('.guide-desc').forEach((n) => n.remove());
+      slider.removeAttribute('aria-describedby');
+      const lock = state === 'fixed' || state === 'locked';
+      slider.disabled = lock; number.disabled = lock;
+      if (!state) return;
+      if (lock) {
+        const tag = state === 'fixed' ? h('span', { class: 'guide-tag vchip vchip--fixed' }, icon('lock'), t('guide.fixed.tag', { value })) : null;
+        const desc = h('span', { class: 'guide-desc sr-only', id: `${key}-fixed` }, t('guide.fixed.aria', { channel, value }));
+        labelEl.after(...[tag, desc].filter(Boolean));
+        slider.setAttribute('aria-describedby', desc.id);
+      } else {
+        const tag = h('span', { class: 'guide-tag vchip vchip--change' }, lessonIcon('lb-change'), t('guide.change.tag'));
+        labelEl.after(tag);
+      }
+    },
   };
 }
 

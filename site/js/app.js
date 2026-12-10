@@ -1,8 +1,10 @@
-// App shell: creates the vision client once, owns step navigation, the stepper, the engine status and the footer.
-// The main thread never calls cv.*; everything OpenCV goes through vision/client.js.
+// App shell: creates the vision client once, owns the introduction, step navigation, the stepper, the unlock hint, the engine status
+// and the footer. The main thread never calls cv.*; everything OpenCV goes through vision/client.js.
+// Nothing about progress is stored: unlocks, answers and the mode live in memory, a reload starts at the introduction.
 import { createVisionClient } from './vision/client.js';
 import { t } from './steps/copy.js';
-import { h, icon, clear, createStore, createToast, strip } from './steps/ui.js';
+import { h, icon, lessonIcon, clear, createToast, strip } from './steps/ui.js';
+import { createIntro } from './steps/intro.js';
 import { createStep1 } from './steps/step1.js';
 import { createStep2 } from './steps/step2.js';
 import { createStep3 } from './steps/step3.js';
@@ -13,7 +15,7 @@ const root = document.documentElement;
 const $ = (id) => document.getElementById(id);
 const TOTAL = 5;
 
-// ---------------------------------------------------------------- engine (OpenCV starts loading now, during step 1)
+// ---------------------------------------------------------------- engine (OpenCV starts loading now, during the introduction)
 const vision = createVisionClient();
 vision.ready.catch(() => {});
 
@@ -26,39 +28,54 @@ const engine = {
 };
 root.dataset.engine = 'loading';
 
-// ---------------------------------------------------------------- announcements, toast, shared state
+// ---------------------------------------------------------------- announcements, toast
+// One polite live region. Messages are spoken one after another (at least 1 s apart), so a discovery and an unlock are both heard.
 const liveEl = $('live');
-function announce(message) {
+const queue = [];
+let speaking = false;
+function pump() {
+  if (speaking || !queue.length) return;
+  speaking = true;
+  const message = queue.shift();
   liveEl.textContent = '';
-  setTimeout(() => { liveEl.textContent = message; }, 30);   // clear first so a repeated message is read again
+  setTimeout(() => { liveEl.textContent = message; }, 30);               // clear first so a repeated message is read again
+  setTimeout(() => { speaking = false; pump(); }, 1000);
+}
+function announce(message) {
+  if (queue[queue.length - 1] === message) return;
+  queue.push(message);
+  if (queue.length > 4) queue.shift();
+  pump();
 }
 const toast = createToast($('toast'));
-const color = createStore([255, 128, 0]);                    // one shared color for steps 1 and 2 (RGB)
 
-const ctx = { vision, engine, announce, toast, color, markDone };
+const ctx = { vision, engine, announce, toast, markDone };
 
-// ---------------------------------------------------------------- steps (built lazily, one visible at a time)
+// ---------------------------------------------------------------- state
 const factories = [createStep1, createStep2, createStep3, createStep4, createStep5];
 const steps = new Array(TOTAL + 1).fill(null);
 const unlocked = new Set([1]);
-const visited = new Set();
 const done = new Set();
-let current = 0;
+let current = 0;                          // 0 = the introduction
 
 function ensure(n) {
   if (!steps[n]) {
     steps[n] = factories[n - 1](ctx);
+    steps[n].setUnlock(done.has(n), n + 1);
     $('steps').append(steps[n].section);
   }
   return steps[n];
 }
 
+/** A stage's unlock condition was met (answer any question or finish one experiment). Nothing moves; the hint and Next change. */
 function markDone(n) {
-  if (done.has(n)) return;
+  if (done.has(n) || n >= TOTAL) return;
   done.add(n);
-  if (n < TOTAL) unlocked.add(n + 1);
+  unlocked.add(n + 1);
+  steps[n]?.setUnlock(true, n + 1);
   renderStepper();
-  if (n === current) { renderFooter(); announce(t('a11y.nextReady')); }
+  if (n === current) renderFooter();
+  announce(t('a11y.stepUnlocked', { n: n + 1, title: t(`step.title.${n + 1}`) }));
 }
 
 // ---------------------------------------------------------------- stepper (done, current, available, locked)
@@ -68,6 +85,7 @@ function stepState(n) {
   if (done.has(n)) return 'done';
   return 'available';
 }
+const firstLocked = () => { for (let n = 2; n <= TOTAL; n++) if (!unlocked.has(n)) return n; return null; };
 
 function renderStepper() {
   const list = $('stepper');
@@ -86,44 +104,77 @@ function renderStepper() {
       dataset: { step: n, state },
     }, h('span', { class: 'step-marker', 'aria-hidden': 'true' }, markerContent), label);
     btn.addEventListener('click', () => {
-      if (state === 'locked') { announce(t('stepper.locked.aria', { n, title, prev: n - 1 })); return; }
+      if (state === 'locked') { announce(t('unlock.how', { n: firstLocked() || n })); return; }
       goTo(n);
     });
     list.append(h('li', { class: 'step-item' }, btn));
   }
-  $('stepper-narrow').textContent = current ? t('stepper.narrow', { n: current, title: t(`step.title.${current}`) }) : '';
+  clear($('stepper-narrow'));
+  if (current) $('stepper-narrow').append(h('span', { class: 'stepper-narrow-text' }, t('stepper.narrow', { n: current, title: t(`stepper.${current}`) })));
 }
 
-// ---------------------------------------------------------------- footer: step-done strip, Back, Next
+// ---------------------------------------------------------------- footer: unlock hint, Back, Next (Next is always visible)
 function renderFooter() {
-  const strip$ = $('step-done');
   const footer = $('step-footer');
-  clear(strip$); clear(footer);
+  clear(footer);
+  if (!current) return;
   const isDone = done.has(current);
-  if (isDone && current < TOTAL) {
-    strip$.append(h('div', { class: 'step-done-strip' }, icon('check'),
-      h('div', {}, h('p', { class: 'step-done-label' }, t('step.done.label')), h('p', { class: 'step-done-text' }, t(`step${current}.done`)))));
-  }
+  const last = current === TOTAL;
+  const hint = h('div', { class: 'unlock-hint', id: 'unlock-hint', 'data-state': isDone ? 'unlocked' : 'locked' },
+    last ? icon('info') : isDone ? lessonIcon('lb-unlock') : icon('lock'),
+    h('span', {}, last ? t('unlock.last') : t(isDone ? 'unlock.met' : 'unlock.how', { n: current + 1 })));
+  const row = h('div', { class: 'footer-row' });
   if (current > 1) {
     const back = h('button', { type: 'button', class: 'btn btn-secondary', id: 'back-btn' }, t('step.back'));
     back.addEventListener('click', () => goTo(current - 1));
-    footer.append(back);
+    row.append(back);
   }
-  if (isDone && current < TOTAL) {
-    const next = h('button', { type: 'button', class: 'btn btn-primary', id: 'next-btn' }, t('step.next', { title: t(`step.title.${current + 1}`) }));
-    next.addEventListener('click', () => goTo(current + 1));
-    footer.append(next);
+  if (!last) {
+    const nextTitle = t(`step.title.${current + 1}`);
+    const next = h('button', {
+      type: 'button', class: 'btn btn-primary', id: 'next-btn',
+      'aria-disabled': isDone ? false : 'true',
+      'aria-label': isDone ? false : t('step.next.locked.aria', { title: nextTitle }),
+    }, isDone ? null : icon('lock'), t('step.next', { title: nextTitle }));
+    next.addEventListener('click', () => {
+      if (!done.has(current)) { announce(t('unlock.how', { n: current + 1 })); return; }   // locked: say why, move nothing
+      goTo(current + 1);
+    });
+    row.append(next);
   }
+  footer.append(hint, row);
 }
 
 // ---------------------------------------------------------------- navigation
+let introView = null;
+function showIntro({ focus = false } = {}) {
+  if (!introView) {
+    introView = createIntro({ onStart: () => goTo(1) });
+    $('intro-slot').append(introView.el);
+  }
+  const previous = steps[current];
+  if (previous && previous.onLeave) previous.onLeave();
+  current = 0;
+  introView.el.hidden = false;
+  $('lab-view').hidden = true;
+  $('stepbar').hidden = true;
+  root.classList.add('no-stepbar');
+  root.classList.remove('has-result-strip', 'has-wide-strip');
+  renderEngine();
+  document.title = t('app.title');
+  if (focus) { introView.title.focus(); introView.title.scrollIntoView({ block: 'start' }); announce(t('intro.link')); }
+}
+
 function goTo(n, { focus = true } = {}) {
   if (!unlocked.has(n)) return;
   const previous = steps[current];
   if (previous && previous.onLeave) previous.onLeave();
   current = n;
-  visited.add(n);
   const step = ensure(n);
+  if (introView) introView.el.hidden = true;
+  $('lab-view').hidden = false;
+  $('stepbar').hidden = false;
+  root.classList.remove('no-stepbar');
   for (let i = 1; i <= TOTAL; i++) if (steps[i]) steps[i].section.hidden = i !== n;
   root.classList.toggle('has-result-strip', n >= 3);
   root.classList.toggle('has-wide-strip', n === 5);          // step 5 also shows the live result strip on wide screens (decisions.md: meter fold)
@@ -133,6 +184,7 @@ function goTo(n, { focus = true } = {}) {
   if (step.onEnter) step.onEnter();
   if (focus) {
     step.heading.focus();
+    window.scrollTo({ top: 0 });
     announce(t('a11y.stepOpened', { n, title: t(`step.title.${n}`) }));
   }
 }
@@ -141,6 +193,7 @@ function goTo(n, { focus = true } = {}) {
 let readyTimer = null;
 function renderEngine() {
   const slot = $('engine-slot');
+  if (!current) { clear(slot); return; }
   if (engine.status === 'error' || engine.retrying) {
     const retryHadFocus = document.activeElement && document.activeElement.id === 'engine-retry';
     clear(slot);
@@ -202,5 +255,12 @@ vision.onStatus((status) => {
 // A crashed worker recovers by itself. Log the details; the status listener handles the UI.
 vision.onError((err) => console.warn('[vision]', err.code, err.message));
 
-// ---------------------------------------------------------------- start at step 1 (no focus steal on page load)
-goTo(1, { focus: false });
+// ---------------------------------------------------------------- start on the introduction (no focus steal on page load)
+$('intro-link').textContent = t('intro.link');
+$('intro-link').addEventListener('click', () => showIntro({ focus: true }));
+$('brand').addEventListener('click', (event) => {                 // the header mark and title lead back to the introduction
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+  event.preventDefault();
+  showIntro({ focus: true });
+});
+showIntro();

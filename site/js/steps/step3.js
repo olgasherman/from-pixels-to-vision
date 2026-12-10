@@ -1,16 +1,28 @@
-// Step 3: H, S and V one at a time. The swatch AND the BGR readout both come from the same hsv-to-color result
-// (no JS HSV->RGB, no CSS hsl(): HSL is not HSV). Sliders are never disabled while the engine loads.
+// Stage 3: H, S and V one at a time. All three sliders are visible from the start. Guided: one (experiment 5: two) is enabled.
+// The swatch AND the BGR readout both come from the same hsv-to-color result (no JS HSV->RGB, no CSS hsl(): HSL is not HSV).
 import { t, degrees, percent255 } from './copy.js';
 import { h, createLive, rafThrottle, sliderPair } from './ui.js';
-import { stepShell, panel, createSwatch, enginePlaceholder, stickyStrip } from './common.js';
+import { panel, createSwatch, enginePlaceholder, stickyStrip } from './common.js';
+import { createStage } from './guide.js';
+
+// The five experiments (ux-flow section 8). `change` names the enabled controls; everything else is fixed at `values`.
+const EXPERIMENTS = [
+  { values: { h: 60, s: 255, v: 255 }, change: ['h'] },
+  { values: { h: 60, s: 255, v: 255 }, change: ['s'] },
+  { values: { h: 60, s: 255, v: 255 }, change: ['v'] },
+  { values: { h: 60, s: 255, v: 128 }, change: ['s'] },
+  { values: { h: 60, s: 0, v: 128 }, change: ['h', 's'] },
+];
+const FREE_START = { h: 60, s: 255, v: 255 };
+const LOW = 10;                 // "toward 0": S or V reaching 10 or less completes the experiment
+const E5 = 4;
 
 export function createStep3(ctx) {
-  const { section, heading, body } = stepShell(3);
-  const hsv = { h: 15, s: 255, v: 255 };           // always starts orange, so the aha is predictable
-  const moved = { h: false, s: false, v: false };
+  const hsv = { ...FREE_START };
   let active = false;
-  let done = false;
   let result = null;                                // { rgb, bgr } from the engine
+  let stage = null;
+  let track = null;                                 // per-experiment progress, reset whenever starting values load
 
   const swatch = createSwatch();
   swatch.setPending();
@@ -27,50 +39,38 @@ export function createStep3(ctx) {
     v: { max: 255, key: 'val', unit: (v) => `= ${percent255(v)} %`, vt: (v) => t('a11y.valuetext.v', { v, pct: percent255(v) }) },
   };
   const pairs = {};
-  const newTags = {};
-  const rows = {};
   for (const ch of ['h', 's', 'v']) {
     const d = defs[ch];
     pairs[ch] = sliderPair({
       id: `s3-${ch}`, label: t(`step3.${d.key}.label`), min: 0, max: d.max, value: hsv[ch],
       valuetext: d.vt, unit: d.unit, track: ch === 'h' ? 'hue' : 'legend',
-      onInput: (v) => { hsv[ch] = v; onMoved(ch); },
+      onInput: (v) => { hsv[ch] = v; request(); renderValues(); onStudentInput(ch); },
     });
-    if (ch !== 'h') {
-      newTags[ch] = h('span', { class: 'tag-new' }, t('step3.new'));
-      pairs[ch].labelEl.after(newTags[ch]);
-    }
-    rows[ch] = h('div', { class: 'reveal-row', hidden: ch !== 'h' }, pairs[ch].el);
   }
-  const hints = {
-    h: h('p', { class: 'hint' }, t('step3.hint.s')),
-    s: h('p', { class: 'hint', hidden: true }, t('step3.hint.v')),
-  };
-  const tips = {
-    h: h('p', { class: 'tip' }, t('step3.hue.tip')),
-    s: h('p', { class: 'tip', hidden: true }, t('step3.sat.tip')),
-    v: h('p', { class: 'tip', hidden: true }, t('step3.val.tip')),
-  };
-  const gray = h('p', { class: 'insight', hidden: true }, t('step3.gray'));
 
-  function onMoved(ch) {
-    request();
-    renderValues();
-    if (moved[ch]) return;
-    moved[ch] = true;
-    if (newTags[ch]) newTags[ch].hidden = true;
-    if (ch === 'h') {
-      hints.h.hidden = true;
-      rows.s.hidden = false; hints.s.hidden = false; tips.s.hidden = false;
-      ctx.announce(t('step3.reveal.s'));
-    } else if (ch === 's') {
-      hints.s.hidden = true;
-      rows.v.hidden = false; tips.v.hidden = false;
-      ctx.announce(t('step3.reveal.v'));
-    } else {
-      gray.hidden = false;
+  function resetTrack(i) {
+    track = { hLo: hsv.h, hHi: hsv.h, anchor: null, aLo: 0, aHi: 0, part1: false };
+    if (i === E5) track.anchor = null;
+  }
+
+  // The student moved a control. Check the target of the active experiment (guided only).
+  function onStudentInput(ch) {
+    if (!stage || stage.mode !== 'guided') return;
+    const i = stage.active;
+    if (ch === 'h') { track.hLo = Math.min(track.hLo, hsv.h); track.hHi = Math.max(track.hHi, hsv.h); }
+    if (i === 0 && ch === 'h' && track.hHi - track.hLo >= 120) stage.complete(0);
+    else if (i === 1 && ch === 's' && hsv.s <= LOW) stage.complete(1);
+    else if (i === 2 && ch === 'v' && hsv.v <= LOW) stage.complete(2);
+    else if (i === 3 && ch === 's' && hsv.s <= LOW) stage.complete(3);
+    else if (i === E5) {
+      // Part 1: H moved by 30 or more while S is 0. Part 2: S raised to 20 or more, then H moved by 30 or more.
+      if (hsv.s === 0 && ch === 'h' && !track.part1 && track.hHi - track.hLo >= 30) { track.part1 = true; stage.revealPart(E5, 1); }
+      if (ch === 's' && hsv.s >= 20 && track.anchor === null) { track.anchor = hsv.h; track.aLo = hsv.h; track.aHi = hsv.h; }
+      if (ch === 'h' && track.anchor !== null) {
+        track.aLo = Math.min(track.aLo, hsv.h); track.aHi = Math.max(track.aHi, hsv.h);
+        if (track.aHi - track.aLo >= 30) stage.complete(E5);
+      }
     }
-    if (!done && moved.h && moved.s && moved.v) { done = true; ctx.markDone(3); }
   }
 
   // Legend gradients for the S and V tracks (a legend, not a judged color): HSV to HSL, plain arithmetic.
@@ -86,19 +86,16 @@ export function createStep3(ctx) {
     pairs.v.setTrack(legendColor(hDeg, hsv.s / 255, 0), legendColor(hDeg, hsv.s / 255, 1));
     stripText.textContent = `H ${hsv.h} · S ${hsv.s} · V ${hsv.v}`;
   }
-
   function renderResult() {
     bgrLine.setAttribute('aria-busy', result ? 'false' : 'true');
-    if (!result) {
-      bgrLine.textContent = enginePlaceholder(ctx);
-      return;
-    }
+    if (!result) { bgrLine.textContent = enginePlaceholder(ctx); return; }
     const [b, g, r] = result.bgr;
     swatch.set(result.rgb); miniSwatch.set(result.rgb);
     bgrLine.textContent = t('step3.bgr', { b, g, r });
     live.set(bgrLine.textContent);
   }
 
+  // One throttled request, however many sliders were set (Load starting values sets three at once: Felix FLOW-3).
   const request = rafThrottle(async () => {
     const wanted = [hsv.h, hsv.s, hsv.v];
     try {
@@ -112,27 +109,51 @@ export function createStep3(ctx) {
     }
   });
 
-  body.append(stickyStrip(miniSwatch.el, stripText), h('div', { class: 'step-grid' },
-    h('div', { class: 'col-controls' },
-      panel(null,
-        rows.h, hints.h, tips.h,
-        rows.s, hints.s, tips.s,
-        rows.v, tips.v,
-      ),
-      gray,
-    ),
-    h('div', { class: 'col-result' },
-      panel(t('step1.swatch.label'), swatch.el, bgrLine, liveEl),
-    ),
-  ));
-  renderValues();
-  renderResult();
+  function setValues(v) {
+    Object.assign(hsv, v);
+    for (const ch of ['h', 's', 'v']) pairs[ch].set(hsv[ch]);
+    renderValues();
+    request();
+  }
+  function lockFor(i) {
+    const e = EXPERIMENTS[i];
+    for (const ch of ['h', 's', 'v']) {
+      if (e.change.includes(ch)) pairs[ch].guide('change');
+      else pairs[ch].guide('fixed', { value: e.values[ch] });
+    }
+  }
+
+  stage = createStage(ctx, {
+    n: 3,
+    total: 5,
+    understand: ['step3.understand.h', 'step3.understand.s', 'step3.understand.v', 'step3.understand.s0', 'step3.understand.units'],
+    checks: [{ key: 'step3.check.1', correct: 'b', exp: E5 }],
+    freeChecks: ['step3.check.1'],
+    announceChange: [true, true, true, true, false],
+    applyExperiment(i, why) {
+      if (why !== 'lock') { setValues(EXPERIMENTS[i].values); resetTrack(i); }
+      lockFor(i);
+    },
+    applyFree() { for (const ch of ['h', 's', 'v']) pairs[ch].guide(null); },
+    freeReset() { setValues(FREE_START); },
+    valuesHold(i) {
+      const e = EXPERIMENTS[i];
+      return ['h', 's', 'v'].every((ch) => e.change.includes(ch) || hsv[ch] === e.values[ch]);
+    },
+    after: (g) => (g.isDone(3) || g.isDone(E5) ? [{ text: t('step3.gray') }] : []),
+  });
+
+  stage.labCol.prepend(stickyStrip(miniSwatch.el, stripText));
+  stage.labSlot.append(h('div', { class: 'lab-split lab-split--sliders' },
+    h('div', { class: 'lab-main' }, panel(null, pairs.h.el, pairs.s.el, pairs.v.el)),
+    h('div', { class: 'lab-side' }, panel(t('step1.swatch.label'), swatch.el, bgrLine, liveEl))));
+  renderValues(); renderResult();
 
   return {
-    n: 3, section, heading,
-    onEnter() { active = true; request(); },
+    n: 3, section: stage.section, heading: stage.heading, stage,
+    onEnter() { active = true; stage.start(); request(); },
     onLeave() { active = false; },
     refresh() { if (active) request(); },
-    isDone: () => done,
+    setUnlock: stage.setUnlock,
   };
 }

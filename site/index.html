@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-engine="loading">
+<html lang="en" data-engine="loading" class="no-stepbar wide">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -16,7 +16,7 @@
   <div class="site-top glass">
   <header class="site-header">
     <div class="bar">
-      <a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true"></span>From Pixels to Vision</a>
+      <a class="brand" href="index.html" id="brand"><img class="brand-mark" src="img/identity-mark.svg" alt="" width="24" height="24">From Pixels to Vision</a>
       <nav aria-label="Main" class="site-nav">
         <a href="index.html" aria-current="page">Lab</a>
         <a href="how-it-works.html">How It Works</a>
@@ -25,8 +25,9 @@
     </div>
   </header>
 
-  <div class="stepbar">
+  <div class="stepbar" id="stepbar" hidden>
     <div class="stepbar-inner">
+      <button type="button" class="intro-link" id="intro-link">Introduction</button>
       <nav aria-label="Lesson steps"><ol id="stepper" class="stepper"></ol></nav>
       <p id="stepper-narrow" class="stepper-narrow" aria-hidden="true"></p>
     </div>
@@ -34,14 +35,13 @@
   </div>
 
   <main id="lesson" tabindex="-1">
-    <div class="intro">
-      <h1 class="page-title">From Pixels to Vision</h1>
-      <p class="subtitle">Seeing color in numbers</p>
+    <div id="intro-slot"></div>
+    <div id="lab-view" hidden>
+      <h1 class="sr-only">From Pixels to Vision</h1>
+      <div id="engine-slot"></div>
+      <div id="steps"></div>
+      <div id="step-footer" class="step-footer"></div>
     </div>
-    <div id="engine-slot"></div>
-    <div id="steps"></div>
-    <div id="step-done"></div>
-    <div id="step-footer" class="step-footer"></div>
   </main>
 
   <footer class="site-footer"><p>Everything runs in your browser. Your pictures are never uploaded.</p></footer>

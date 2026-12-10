@@ -56,7 +56,7 @@ export function bgrSliders(prefix, color, { onInput, onCommit }) {
   }
   const el = h('div', { class: 'channel-rows' }, rows.b.el, rows.g.el, rows.r.el);
   return {
-    el,
+    el, rows,
     sync() { const [r, g, b] = color.get(); rows.b.set(b); rows.g.set(g); rows.r.set(r); },
   };
 }

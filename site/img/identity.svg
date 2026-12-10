@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  identity.svg (wide). Pixels => HSV numbers => binary mask => vision. Original artwork, system fonts only.
+  Colors of the pixel cells and the iris are literal (experimental colors). Text and strokes follow the page tokens
+  when the file is inlined, and fall back to the built-in values when it is loaded with an img element.
+
+  FOR IRIS TO CHECK. OpenCV 8-bit HSV: H 0-179, S 0-255, V 0-255. cv.inRange is inclusive on both ends.
+  RULE (orange): H 8 to 22 inclusive AND S >= 100. V is unrestricted (0 to 255).
+  Mask value: 255 (white) when the rule passes, 0 (black) otherwise.
+  Intended HSV of each cell (row r, column c, 0-based) => hex drawn => mask value
+  r0c0 H60  S255 V220 => #00dc00 => 0 (pixel C, hue too high: green)
+  r0c1 H28  S229 V230 => #e6d817 => 0 (H too high: yellow)
+  r0c2 H12  S230 V240 => #f06e18 => 255
+  r0c3 H15  S255 V255 => #ff8000 => 255 (pixel A, the orange of the whole lesson)
+  r0c4 H92  S220 V210 => #1dc6d2 => 0
+  r1c0 H0   S230 V215 => #d71515 => 0 (red, H too low)
+  r1c1 H8   S160 V220 => #dc7752 => 255 (H on the lower boundary)
+  r1c2 H20  S240 V200 => #c8890c => 255
+  r1c3 H18  S200 V230 => #e69e32 => 255
+  r1c4 H120 S219 V200 => #1c1cc8 => 0
+  r2c0 H50  S255 V200 => #43c800 => 0
+  r2c1 H22  S140 V235 => #ebc96a => 255 (H on the upper boundary)
+  r2c2 H150 S219 V200 => #c81cc8 => 0
+  r2c3 H10  S209 V190 => #be5622 => 255
+  r2c4 H110 S160 V220 => #5280dc => 0
+  r3c0 H0   S0   V140 => #8c8c8c => 0 (gray)
+  r3c1 H25  S200 V240 => #f0d134 => 0 (H just above 22)
+  r3c2 H14  S255 V230 => #e66b00 => 255
+  r3c3 H16  S180 V250 => #faa84a => 255
+  r3c4 H95  S200 V190 => #29a5be => 0
+  r4c0 H0   S0   V245 => #f5f5f5 => 0 (white)
+  r4c1 H175 S219 V200 => #c81c38 => 0
+  r4c2 H55  S210 V160 => #32a01c => 0
+  r4c3 H15  S60  V255 => #ffe1c3 => 0 (pixel B: right hue, S 60 is below 100)
+  r4c4 H0   S0   V70  => #464646 => 0
+  Selected cells: 9 of 25 (36 percent). Hex values were computed with the standard HSV to RGB formula (H x 2 degrees),
+  and each hue was re-derived from the hex (within 1). Wren's alt text (copy.md intro.illustration.alt) describes this same orange story.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" class="fx" viewBox="0 0 800 250" width="800" height="250" role="img" aria-labelledby="id-t id-d">
+  <title id="id-t">From pixels to vision</title>
+  <desc id="id-d">A 5 by 5 grid of colored pixels. Three pixels, A, B and C, are listed with their hue, saturation and value numbers. The rule hue 8 to 22 and saturation at least 100 turns the grid into a 5 by 5 black and white mask where the orange pixels are white. The mask feeds an eye with a green iris.</desc>
+  <style>
+    .fx{--fx-ink:#1d1d1f;--fx-mute:#545458;--fx-line:#8e8e93;--fx-surf:#fff}
+    @media (prefers-color-scheme:dark){.fx{--fx-ink:#f5f5f7;--fx-mute:#aeaeb2;--fx-surf:#1c1c1e}}
+    @media (forced-colors:active){.fx{--fx-ink:CanvasText;--fx-mute:CanvasText;--fx-line:CanvasText;--fx-surf:Canvas}.fx *{forced-color-adjust:none}}
+    .k{fill:var(--text-primary,var(--fx-ink));font:600 15px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;text-anchor:middle}
+    .q{fill:var(--text-primary,var(--fx-ink));font:700 12px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;text-anchor:middle}
+    .n{fill:var(--text-primary,var(--fx-ink));font:500 13px ui-monospace,Menlo,Consolas,monospace}
+    .p{fill:var(--surface-content,var(--fx-surf));stroke:var(--swatch-border,var(--fx-line));stroke-width:1.5}
+    .g{fill:none;stroke:var(--swatch-border,var(--fx-line));stroke-width:1}
+    .f{fill:none;stroke:var(--swatch-border,var(--fx-line));stroke-width:2}
+    .a{fill:none;stroke:var(--text-primary,var(--fx-ink));stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+  </style>
+  <defs>
+    <marker id="id-ah" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path class="a" style="stroke-width:2.2" d="M2 2L10 6 2 10"/></marker>
+  </defs>
+
+  <text class="k" x="99" y="26">Colored pixels</text>
+  <text class="k" x="328" y="26">HSV numbers</text>
+  <text class="k" x="533" y="26">Mask</text>
+  <text class="k" x="726" y="26">Vision</text>
+
+  <!-- pixel grid, cells 30 px, origin 24,60 -->
+  <g>
+    <rect x="24" y="60" width="30" height="30" fill="#00dc00"/><rect x="54" y="60" width="30" height="30" fill="#e6d817"/><rect x="84" y="60" width="30" height="30" fill="#f06e18"/><rect x="114" y="60" width="30" height="30" fill="#ff8000"/><rect x="144" y="60" width="30" height="30" fill="#1dc6d2"/>
+    <rect x="24" y="90" width="30" height="30" fill="#d71515"/><rect x="54" y="90" width="30" height="30" fill="#dc7752"/><rect x="84" y="90" width="30" height="30" fill="#c8890c"/><rect x="114" y="90" width="30" height="30" fill="#e69e32"/><rect x="144" y="90" width="30" height="30" fill="#1c1cc8"/>
+    <rect x="24" y="120" width="30" height="30" fill="#43c800"/><rect x="54" y="120" width="30" height="30" fill="#ebc96a"/><rect x="84" y="120" width="30" height="30" fill="#c81cc8"/><rect x="114" y="120" width="30" height="30" fill="#be5622"/><rect x="144" y="120" width="30" height="30" fill="#5280dc"/>
+    <rect x="24" y="150" width="30" height="30" fill="#8c8c8c"/><rect x="54" y="150" width="30" height="30" fill="#f0d134"/><rect x="84" y="150" width="30" height="30" fill="#e66b00"/><rect x="114" y="150" width="30" height="30" fill="#faa84a"/><rect x="144" y="150" width="30" height="30" fill="#29a5be"/>
+    <rect x="24" y="180" width="30" height="30" fill="#f5f5f5"/><rect x="54" y="180" width="30" height="30" fill="#c81c38"/><rect x="84" y="180" width="30" height="30" fill="#32a01c"/><rect x="114" y="180" width="30" height="30" fill="#ffe1c3"/><rect x="144" y="180" width="30" height="30" fill="#464646"/>
+    <path class="g" d="M54 60v150M84 60v150M114 60v150M144 60v150M24 90h150M24 120h150M24 150h150M24 180h150"/>
+    <rect class="f" x="24" y="60" width="150" height="150"/>
+  </g>
+  <g><circle class="p" cx="129" cy="45" r="9"/><text class="q" x="129" y="49">A</text>
+     <circle class="p" cx="39" cy="45" r="9"/><text class="q" x="39" y="49">C</text>
+     <circle class="p" cx="129" cy="226" r="9"/><text class="q" x="129" y="230">B</text></g>
+
+  <path class="a" marker-end="url(#id-ah)" d="M184 135H222"/>
+
+  <!-- numbers -->
+  <rect class="p" x="232" y="60" width="192" height="108" rx="10"/>
+  <g><circle class="p" cx="252" cy="84" r="9"/><text class="q" x="252" y="88">A</text><text class="n" x="270" y="89">H 15&#160; S 255&#160; V 255</text></g>
+  <g><circle class="p" cx="252" cy="114" r="9"/><text class="q" x="252" y="118">B</text><text class="n" x="270" y="119">H 15&#160; S 60&#160; V 255</text></g>
+  <g><circle class="p" cx="252" cy="144" r="9"/><text class="q" x="252" y="148">C</text><text class="n" x="270" y="149">H 60&#160; S 255&#160; V 220</text></g>
+  <rect class="p" x="232" y="178" width="192" height="32" rx="10"/>
+  <text class="n" x="242" y="198" style="font-weight:600">Rule: H 8–22, S ≥ 100</text>
+
+  <path class="a" marker-end="url(#id-ah)" d="M432 135H452"/>
+
+  <!-- mask grid, origin 458,60 -->
+  <g>
+    <rect x="458" y="60" width="150" height="150" fill="#000"/>
+    <rect x="518" y="60" width="30" height="30" fill="#fff"/><rect x="548" y="60" width="30" height="30" fill="#fff"/>
+    <rect x="488" y="90" width="30" height="30" fill="#fff"/><rect x="518" y="90" width="30" height="30" fill="#fff"/><rect x="548" y="90" width="30" height="30" fill="#fff"/>
+    <rect x="488" y="120" width="30" height="30" fill="#fff"/><rect x="548" y="120" width="30" height="30" fill="#fff"/>
+    <rect x="518" y="150" width="30" height="30" fill="#fff"/><rect x="548" y="150" width="30" height="30" fill="#fff"/>
+    <path class="g" d="M488 60v150M518 60v150M548 60v150M578 60v150M458 90h150M458 120h150M458 150h150M458 180h150"/>
+    <rect class="f" x="458" y="60" width="150" height="150"/>
+  </g>
+  <g><circle class="p" cx="563" cy="45" r="9"/><text class="q" x="563" y="49">A</text>
+     <circle class="p" cx="473" cy="45" r="9"/><text class="q" x="473" y="49">C</text>
+     <circle class="p" cx="563" cy="226" r="9"/><text class="q" x="563" y="230">B</text></g>
+
+  <path class="a" marker-end="url(#id-ah)" d="M614 135H664"/>
+
+  <!-- eye -->
+  <path class="a" fill="#fff" d="M676 135Q726 85 776 135Q726 185 676 135Z"/>
+  <circle cx="726" cy="135" r="22" fill="#00dc00" stroke="var(--text-primary,var(--fx-ink))" stroke-width="2"/>
+  <circle cx="726" cy="135" r="9" fill="#000"/>
+  <circle cx="733" cy="128" r="3.5" fill="#fff"/>
+</svg>
