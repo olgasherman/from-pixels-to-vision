@@ -677,7 +677,16 @@ Helper classes added to the end of `tokens.css`: `.lb` (+ `--objective`, `--try`
 | 37.5rem to 64rem (tablet) | One column. Blocks are at most `--prose-max` wide, left aligned. Experiment is full width |
 | ≤ 37.5rem (narrow) | One column, full width |
 
-**Guidance column (desktop).** `position: sticky; top: var(--guide-top)`. `max-height: calc(100vh - var(--guide-top) - var(--space-4))`, `overflow-y: auto`, `overscroll-behavior: contain`, `scrollbar-gutter: stable`. Because it can scroll, it is `role="region"`, labelled, `tabindex="0"`, with the standard focus ring. Under **40rem viewport height** it is not sticky and not clipped (`position: static`, no max-height). Budget: Objective + Understand + Try about 520 px, which fits the 620 px visible at 1366 × 768 (🧮, ⚠️ Quinn checks).
+**Guidance column (desktop).** `position: sticky; top: var(--guide-top)`. `max-height: calc(100vh - var(--guide-top) - var(--space-4))`, `overflow-y: auto`, `overscroll-behavior: contain`, `scrollbar-gutter: stable`. Because it can scroll, it is `role="region"`, labelled, `tabindex="0"`, with the standard focus ring. Under **40rem viewport height** it is not sticky and not clipped (`position: static`, no max-height).
+
+*Budget (amended after the V2 build review, S-02, S-03).* The earlier claim that Objective + Understand + Try fit in about 520 px was wrong for stages with five experiments (🔎 stage 3: the row list is about 260 px and one open detail about 500 px). New rule: **Goal and Understand are always visible without scrolling at 1366 × 768; the Try block may scroll.** To keep it short: (1) "Why it matters" lines use `--text-instruction`, not `--text-objective`; (2) when the active experiment becomes **Done**, its detail collapses by default; (3) the experiment list may be a single row of numbered markers with the detail below (the original 16.5 form), but the titled accordion is accepted.
+
+*Scroll cue (required).* A clipped column must say so, even with overlay scrollbars (macOS, touch).
+- `.guide-col { scrollbar-width: thin; scrollbar-color: var(--text-secondary) transparent; }`
+- `.guide-col[data-more="true"]::after { content: ""; position: sticky; bottom: 0; display: block; height: 2.5rem; margin-top: -2.5rem; background: linear-gradient(to bottom, transparent, var(--surface-page)); pointer-events: none; }` A bottom fade into the page ground, over clipped text only, never over a judged colour.
+- Forced colors: `.guide-col[data-more="true"]::after { background: linear-gradient(to bottom, transparent, Canvas); }`.
+- Script (Leo, next to the `role="region"` code): `guideCol.dataset.more = String(guideCol.scrollTop + guideCol.clientHeight < guideCol.scrollHeight - 4)` on `scroll`, on `resize` and after every render. The fade is absent when the column is not clipped or is scrolled to its end.
+- No animation. ⚠️ `scrollbar-color` forcing a visible scrollbar on macOS is a browser check (Quinn).
 
 **Order and reading rule (all widths).** Instructions come **before or beside** the controls, never below a large experiment. DOM order is Wren's pedagogic order and is also the focus order:
 
@@ -692,8 +701,28 @@ Where a stage asks for a prediction before the experiment (Stage 1, Stage 3 expe
 | 1 | Swatch and three slider pairs side by side (as V1 step 1) | Swatch above sliders | Same |
 | 2 | Swatch, then BGR and HSV panels side by side | Panels stacked | Same |
 | 3 | Swatch and sliders side by side, **preset chips above the sliders** | Swatch above | Same |
-| 4 | Three panels `1fr 1.3fr 1fr` with connectors | Stacked with down connectors | Same, plus live result strip (7.10) |
+| 4 | **Two columns** (amended, S-04): Pixel data and Result on the left, Rule on the right. Grid below | Stacked with down connectors | Same, plus live result strip (7.10) |
 | 5 | Rule groups in three columns, three image panels in a row | Rule groups stacked, images `auto-fit minmax(14rem, 1fr)` | Stacked, live result strip |
+
+🧮 **Why stage 4 changed.** The lab column is capped at 842 px at every screen width (82rem frame, minus 2 × 2rem gutters, minus the 382 px guide, minus 1.5rem gap). So the old three-column row (`1fr 1.3fr 1fr`, container ≥ 64rem) could never apply, and at 52 rem it would crush the chips. A plain stack leaves the Result about 1,000 px below the Rule, so the student cannot see cause and effect together.
+
+**Stage 4 grid (container ≥ 48rem, i.e. always on desktop).** Children keep the DOM order Pixel data, Rule, Result; the numbered badges 1, 2, 3 keep the reading order.
+```
+@container lab (min-width: 48rem) {
+  .rule-flow { grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr);
+               grid-template-areas: "data rule" "result rule"; align-items: start; }
+  .rule-flow > .panel--data   { grid-area: data; }
+  .rule-flow > .panel--rule   { grid-area: rule; }
+  .rule-flow > .panel--result { grid-area: result; }
+  .rule-flow > .connector     { display: none; }
+}
+```
+🧮 At 842 px the Rule gets about 515 px (one column of min/max pairs, no collision), and Pixel data plus Result stack on the left at about 740 px, close to the Rule's height. Below 48 rem the stack with down connectors stays. The connector words ("compared with", "gives") are not shown in the two-column layout; Wren may move them into the panel sub-headings. The old `@container lab (min-width: 64rem)` three-column rule is removed. ⚠️ Quinn: confirm the Result is visible while the hue pair is edited at 1366 × 768.
+
+**Chip and tag layout inside slider rows (S-01).** A tag never wraps its own text and never shares a line with the unit readout.
+- `.guide-tag, .field-title .vchip { white-space: nowrap; }` (the guide-column chips keep `.vchip--wrap { white-space: normal; }`).
+- Where rows sit in three columns (stage 5 rule groups, container ≥ 48rem): `.rule-groups .field-row { grid-template-areas: "title title" "input input" "slider slider" "ends ends" "msg msg"; } .rule-groups .field-input { justify-self: start; }`. The title row is already `flex-wrap: wrap`, so the tag drops below the label when it does not fit.
+- Everywhere else the existing `"title input" "slider slider" ...` areas stay.
 
 The experiment panel header row holds the stage name (left) and **Reset this experiment** (right, Quiet button, section 16.8).
 
@@ -735,12 +764,14 @@ States: Check appears when the student reaches it, with a polite announcement; n
 | **Change only** chip | **Inverse fill** (`--text-primary` fill, `--surface-content` text), `lb-change` arrows icon. One chip only: it names the single variable the student moves. 16.83:1 / 15.63:1 (existing inverse pair) |
 | Preset button | **Load starting values** (`guide.exp.load`): Secondary button (accent outline), `--target-min` tall, below the chips. It applies this experiment's start values. Not primary |
 | Step list | `<ol>`, counter badge `--step-badge` (1.75rem circle, `--text-label` 700), step text `--text-instruction`, `--lh-instruction`, row gap `--space-3`. One action per step. Inline values use `.num` |
-| Step states | **Upcoming**: outline badge with number, text `--text-primary`. **Current**: inverse badge (number on `--text-primary` fill), text weight 600. **Done**: badge with a check icon (shape, not color), text `--text-secondary`, weight 400. Same shape logic as the step bar (section 6). `aria-current="step"` on the current item |
+| Step states | **Removed (V2 review, D3).** The app cannot detect that a single step was done, so a current or done badge would be invented state. Every step keeps the plain outline number badge. Do not add manual check marks. State exists only at experiment level (Active / Done, check icon plus word) |
 | Observe line | After the steps, one plain line in `--text-instruction` that starts with a bold lead word (Wren's word, for example "Notice:"). It says what to look at, so Observe is visibly part of the pattern. No italics |
 
 Chips sit **in the guidance column, above the numbered steps**, so the starting values are read before any control is touched. The experiment panel repeats the **current values** next to each control (existing slider pair) so the student can compare with the chips. The "Watch for" line (`guide.exp.watch`) is the Observe line.
 
 **Fixed and changeable controls (in the experiment area, mirrors the chips).** A slider pair that must stay fixed shows the existing disabled style (fill `--disabled-bg`, dashed field border, text `--text-secondary` 6.00:1) plus a dashed `.vchip--fixed` tag with a padlock and `guide.fixed.tag` ("Fixed: 255"). This is a deliberate lock, so it supersedes the V1 rule that disabled is only for engine failure. The one changeable pair shows an inverse `.vchip--change` tag (`guide.change.tag`, "Change this") and a 5 px `--text-primary` leading edge on its row. Shape, word and edge carry the meaning, never color.
+
+**Display-only controls (Stage 2, S-05).** In Stage 2 the BGR sliders are not fixed by the experiment: they move when an example button is pressed, and the student cannot drag them. They keep the disabled look (fill `--disabled-bg`, dashed thumb and field border, text `--text-secondary`), **and** each row carries the dashed padlock tag so the lock is never shape alone: `<span class="vchip vchip--fixed guide-tag">` + lock icon + `step2.locked.tag` ("Set by the examples"). The word "Fixed" is not used here. Each disabled slider has `aria-describedby` or `aria-label` text from `step2.locked.aria` ("{channel} is set by the example you pressed. Switch to free exploration to change it."). No new CSS: same `.vchip--fixed` and `.guide-tag` rules as the Fixed tag, with `white-space: nowrap` (16.3).
 
 **Mode switch and experiment list (top of the guidance column).**
 - *Mode switch* (`guide.mode.label`, `guide.mode.guided`, `guide.mode.free`): a two-segment radiogroup, each segment `--target-min` tall, 1.5 px `--swatch-border` outline, pill ends. Selected = inverse fill (`--text-primary`) plus a check icon plus weight 700, unselected = `--surface-content`. The help line (`guide.mode.*.help`, `--text-callout`, `--text-secondary`) sits below. It is secondary in the column hierarchy: small and quiet, above the Objective.
@@ -790,15 +821,15 @@ Secondary (accent outline) is kept for **Load starting values** and Back, so the
 
 ### 16.9 Unlock hint
 
-`.unlock-hint`, at the bottom of the guidance column (and, on narrow, directly above the step footer). It answers "what do I do to open the next stage?" before the student is stuck.
+*Amended after the V2 build review (D2, S-02).* The hint appears in **two places with identical words and the same lock icon**: (1) a one-line `.unlock-line` at the **top** of the guidance column, under the mode switch, read before the student starts; (2) the `.unlock-hint` box in the **step footer**, directly above Back and Next, where the student acts. The bottom of the guide is clipped at 1366 × 768 (16.3), so the original bottom-of-guide position is dropped. It answers "what do I do to open the next stage?" before the student is stuck.
 
 | Part | Spec |
 |---|---|
-| Surface | `--surface-content`, 2 px **dashed** `--text-secondary` border (the same dashed language as the locked step), radius `--radius-field`, padding `--space-3` `--space-4` |
+| Surface (footer box) | `--surface-content`, 2 px **dashed** `--text-secondary` border (the same dashed language as the locked step), radius `--radius-field`, padding `--space-3` `--space-4`. The top line is the same text and icon with no box |
 | Header | Lock icon and `unlock.how` ("To unlock step {n}: answer the question, or finish one experiment.", `--text-callout` 600, `--text-primary`) |
-| Checklist | Two alternatives joined by a visible word "or" (Wren's flow: either one unlocks). Each line is an icon plus words: "Answer the question" and "Finish one experiment". **Not yet**: empty circle outline. **Done**: check in circle, words in `--text-secondary`. Each item has `.sr-only` "done" or "not yet" |
+| Checklist | **Dropped.** The single sentence names both alternatives joined by "or", and either one flips both copies, so a per-alternative "done / not yet" adds nothing. The sentence is the whole requirement |
 | **Unlocked** | `data-state="unlocked"`: border becomes **2 px solid `--success`**, the lock turns into the `lb-unlock` padlock, and the header becomes `unlock.met` ("Step {n} is unlocked."). On stage 5 the hint shows `unlock.last` with an info icon and no lock. The step bar marker changes as in section 6 and the footer shows Next (section 7.11). The step-done strip (7.11) remains the success cue |
-| Announcement | Polite, once, when the state flips (`a11y.nextReady`). The hint is otherwise not live |
+| Announcement | Polite, once, when the state flips (`a11y.nextReady`), from the footer only. Neither copy has `role="status"` or `aria-live`; the top line is plain text |
 | Free exploration | The hint never disables a control. Unrestricted exploration stays available |
 
 ### 16.10 Stage opener and purpose
@@ -811,14 +842,14 @@ Two parts, both on neutral surfaces.
 
 | Part | Desktop (≥ 64rem) | Tablet and narrow |
 |---|---|---|
-| **Hero** | Kicker `intro.kicker` (`--text-label` 600, `--text-secondary`), then `h1` = `intro.title` (`--text-display`, 700; the three sentences each on their own line), then the lead `intro.lead` (`--text-headline`, 400, `--text-secondary`, max `--prose-max`) on the left (6 columns of the 12-column grid). On the right (6 columns) a `<figure class="content-panel">` (padding `--space-5`) with `identity.svg`, `alt` = `intro.illustration.alt`, `figcaption` = `intro.ill.caption` (`--text-callout`, `--text-secondary`). Under the lead: three plain lines `intro.how`, `intro.unlock`, `intro.noformulas` (`--text-instruction`, each with a 20 px icon: `lb-try`, lock, `lb-understand`), then **one primary button** `intro.cta` | Stacked: kicker, heading, lead, figure with `identity-narrow.svg` (via `picture`, `max-width: 20rem`, centered), the three lines, button (full width) |
-| **Four descriptions** | `h2` `intro.why.title` and `intro.why.body` first. Then `color-models.svg` in a `<figure class="content-panel">` on the left (5 columns, `max-width: var(--diagram-w)`, `figcaption` = `intro.example`); a `<dl>` on the right (7 columns): term `intro.*.title` in `--text-headline` 600, definition `intro.*.body` in `--text-instruction`. Four entries only. **No formulas** | Art first, then the `<dl>` |
+| **Hero** | *Amended (D1): the art is full width under the hero text, not beside it.* 🧮 `identity.svg` is 800 px wide with 13 px text. In a 6-column slot (about 570 px) it scales to 0.71, so the smallest text would be about 9 px; at up to 56rem (896 px) it scales to 1.12 and stays legible. Kicker `intro.kicker` (`--text-label` 600, `--text-secondary`), then `h1` = `intro.title` (`--text-display`, 700; the three sentences each on their own line), then the lead `intro.lead` (`--text-headline`, 400, `--text-secondary`, max `--prose-max`), left aligned, `max-width: var(--prose-max)`. Below it a full-width `<figure class="content-panel">` (padding `--space-5`) with `identity.svg` (`max-width: 56rem`, centred), `alt` = `intro.illustration.alt`, `figcaption` = `intro.ill.caption` and the rule sentence, both `--text-callout`, `--text-secondary`, **in the text font, not monospace** (S-07: only numbers inside a sentence may use `.num`). Then the three plain lines `intro.how`, `intro.unlock`, `intro.noformulas` (`--text-instruction`, each with a 20 px icon: `lb-try`, lock, `lb-understand`), then **one primary button** `intro.cta` | Stacked: kicker, heading, lead, figure with `identity-narrow.svg` (via `picture`, `max-width: 20rem`, centered), the three lines, button (full width) |
+| **Four descriptions** | `h2` `intro.why.title` and `intro.why.body` first. Then (amended, D1: text first, art second, which is also the better focus order) a `<dl>` on the left (7 columns): term `intro.*.title` in `--text-headline` 600, definition `intro.*.body` in `--text-instruction`; and `color-models.svg` in a `<figure class="content-panel">` on the right (5 columns, `max-width: var(--diagram-w)`, `figcaption` = `intro.example`, text font). Four entries only. **No formulas**. **List spacing (S-06):** a term sits close to its own definition and apart from the next term: `dt { margin-top: var(--space-5); }`, `dt:first-child { margin-top: 0; }`, `dd { margin: var(--space-1) 0 0; }`. Do not use a flex or grid `gap` on the `dl` | Art first, then the `<dl>` (narrow: `max-width: var(--diagram-w-narrow)`, centred) |
 
 The art panels are opaque neutral and carry the colors, so the identity colors sit on a neutral surface. There is exactly one primary button on the screen (the hero button). The intro is not glass.
 
 ### 16.12 How It Works layout (supersedes the V1 diagram rows in section 10)
 
-Frame: `--lab-max` (82rem), `--gutter`. From **80rem** the "On this page" list is sticky at the left (12rem). Between 64rem and 80rem and below, it sits inline at the top (so text and diagram have room).
+Frame: `--lab-max` (82rem), `--gutter`. *Amended (V2 review): the "On this page" list is dropped. Two stories need no table of contents.*
 
 | Story | Wide (≥ 64rem) | Narrow |
 |---|---|---|
@@ -826,6 +857,12 @@ Frame: `--lab-max` (82rem), `--gutter`. From **80rem** the "On this page" list i
 | **B, how the technologies work together** | Same two columns with `architecture.svg`. Text is a list of five items in the arrow order: Netlify, browser UI, worker, OpenCV.js with WebAssembly, IndexedDB, each with "why it is needed" | Same stacking |
 
 Diagram panel: `.content-panel`, padding `--space-4`, SVG `width: 100%; height: auto`, wrapped in `<figure>` with a `<figcaption>` that states the flow in words (this is the accessible description). The SVGs are vertical by design, so they fit beside text and stacked without a second variant.
+
+**Amendments from the V2 build review (S-08, S-09, S-10).**
+- **Narrow order (S-09).** Below 64rem each diagram figure comes **before** its text: `@media (max-width: 63.999rem) { .how-row > .how-fig:not(.how-fig--table) { order: -1; } }`, `max-width: var(--diagram-w-narrow)`, centred. 🔎 Story B's diagram was about 2,600 px down the page.
+- **Sticky height (S-10).** 🧮 At 1366 × 768 the pinned diagram panel is about 761 px against about 680 px of room, so its caption is cut off. From 64rem: `.how-fig img { width: auto; max-width: 100%; max-height: calc(100vh - var(--guide-top) - 13rem); margin-inline: auto; }`. Under 40rem viewport height the figure is `position: static`. ⚠️ Quinn: SVG text legibility at 1366 × 768 and 1024 × 600 (about 0.9 scale, so near 12 px).
+- **Hue table (S-08).** It is not a diagram, so it does not sit in the narrow diagram column. It gets its own full-width row under its paragraph: `.how-row:has(> .how-fig--table) { grid-template-columns: minmax(0, 1fr); } .how-fig--table { max-width: 38rem; margin-inline: 0; position: static; }`, with `white-space: nowrap` on the number cells and the row headers so a triple such as "0, 255, 255" never breaks. The wrapper still scrolls horizontally if it must.
+- Optional (S-18): text and diagram may sit closer with `column-gap: var(--space-12)`.
 
 **Comparison table (HSV vs BGR).** A real `<table>` with caption. Columns: Swatch, BGR, HSV. Rows (numbers to be confirmed by Iris): pure red (0,0,255 → 0,255,255), pink (128,128,255 → about 0,127,255), dark red (0,0,128 → 0,255,128), muted dark red (64,64,128 → about 0,128,128). Opaque `--surface-content`, 1 px `--separator` row lines. Swatch cell: 3rem × 2rem exact color, 2 px `--swatch-border`. Numbers `--font-numeric`, tabular. The **H cell has weight 700 and a 2 px solid underline**, and the table caption says "the hue stays the same". A text note under the table (`--text-callout`, `--text-secondary`) says real lighting can shift hue. The BGR cells change from row to row, which is the lesson.
 
@@ -894,7 +931,7 @@ Block accents on glass: none. Learning blocks never sit on glass.
 
 ### 16.17 Build checklist (Version 2)
 
-1. At 1366 × 768 the Objective, Understand and Try blocks are fully visible beside the experiment without scrolling. At 1024 px the guide is 320 px wide and the experiment stacks.
+1. At 1366 × 768 the Objective and Understand blocks are fully visible beside the experiment without scrolling; the Try block may scroll inside the guide, and a bottom fade (`data-more`) shows when it does (16.3). At 1024 px the guide is 320 px wide and the experiment stacks.
 2. The Try block is above its controls at every width. Check and Discovery are rendered only when reached.
 3. Block names are readable with CSS colors removed (icon plus word). Chips differ by outline style and fill.
 4. Correct and Try again differ without color. No red appears in feedback.
