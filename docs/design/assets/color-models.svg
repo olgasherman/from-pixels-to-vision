@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
-  color-models.svg: ONE orange shown four ways. PLACEHOLDER NUMBERS, Iris to confirm.
+  color-models.svg: ONE orange shown four ways. Numbers verified by Iris on the project's OpenCV.js.
   RGB  (255,128,0)   display order, hex #ff8000
   BGR  (0,128,255)   the same three numbers reversed (OpenCV order)
   RGBA (255,128,0,255) plus alpha. The lower half of the swatch is drawn at alpha 128 over a checkerboard.
@@ -40,7 +40,7 @@
   <text class="k" x="14" y="204">RGBA</text><text class="m" x="14" y="222">RGB + opacity (alpha)</text>
   <rect x="14" y="238" width="56" height="56" rx="6" fill="url(#cm-ck)"/>
   <rect x="14" y="238" width="56" height="28" fill="#ff8000"/>
-  <rect x="14" y="266" width="56" height="28" fill="#ff8000" fill-opacity="0.5"/>
+  <rect x="14" y="266" width="56" height="28" fill="#ff8000" fill-opacity="0.502"/>
   <rect class="sw" x="14" y="238" width="56" height="56" rx="6" fill="none"/>
   <text class="n" x="86" y="254">R 255</text><text class="n" x="86" y="272">G 128</text><text class="n" x="86" y="290">B 0</text><text class="n" x="86" y="308">A 255</text>
   <text class="m" x="14" y="324">A 255 top · A 128 bottom</text>

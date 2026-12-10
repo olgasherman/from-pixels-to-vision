@@ -9,7 +9,7 @@
   Mask value: 255 (white) when the rule passes, 0 (black) otherwise.
   Intended HSV of each cell (row r, column c, 0-based) => hex drawn => mask value
   r0c0 H60  S255 V220 => #00dc00 => 0 (pixel C, hue too high: green)
-  r0c1 H28  S230 V230 => #e6d817 => 0 (H too high: yellow)
+  r0c1 H28  S229 V230 => #e6d817 => 0 (H too high: yellow)
   r0c2 H12  S230 V240 => #f06e18 => 255
   r0c3 H15  S255 V255 => #ff8000 => 255 (pixel A, the orange of the whole lesson)
   r0c4 H92  S220 V210 => #1dc6d2 => 0
@@ -17,11 +17,11 @@
   r1c1 H8   S160 V220 => #dc7752 => 255 (H on the lower boundary)
   r1c2 H20  S240 V200 => #c8890c => 255
   r1c3 H18  S200 V230 => #e69e32 => 255
-  r1c4 H120 S220 V200 => #1c1cc8 => 0
+  r1c4 H120 S219 V200 => #1c1cc8 => 0
   r2c0 H50  S255 V200 => #43c800 => 0
   r2c1 H22  S140 V235 => #ebc96a => 255 (H on the upper boundary)
-  r2c2 H150 S200 V200 => #c81cc8 => 0
-  r2c3 H10  S210 V190 => #be5622 => 255
+  r2c2 H150 S219 V200 => #c81cc8 => 0
+  r2c3 H10  S209 V190 => #be5622 => 255
   r2c4 H110 S160 V220 => #5280dc => 0
   r3c0 H0   S0   V140 => #8c8c8c => 0 (gray)
   r3c1 H25  S200 V240 => #f0d134 => 0 (H just above 22)
@@ -29,7 +29,7 @@
   r3c3 H16  S180 V250 => #faa84a => 255
   r3c4 H95  S200 V190 => #29a5be => 0
   r4c0 H0   S0   V245 => #f5f5f5 => 0 (white)
-  r4c1 H175 S220 V200 => #c81c38 => 0
+  r4c1 H175 S219 V200 => #c81c38 => 0
   r4c2 H55  S210 V160 => #32a01c => 0
   r4c3 H15  S60  V255 => #ffe1c3 => 0 (pixel B: right hue, S 60 is below 100)
   r4c4 H0   S0   V70  => #464646 => 0

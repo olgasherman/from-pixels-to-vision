@@ -67,6 +67,19 @@ No quiz engine, scoring, grading, accounts, stored progress, animations or new f
 | R3 | ⚠️ The "answer or finish one experiment" unlock may still be unclear to some students. | Walkthrough: ask "what do you need to do to go on?" before they try |
 | R4 | ⚠️ A guide column plus a lab column may crowd 1366 x 768 laptops. | Quinn at 1366 x 768 and 200 % zoom |
 | R5 | ⚠️ A 3-choice question can be solved by elimination. That is acceptable: there is no grade, and the point is the explanation. | None needed |
+| R6 | ⚠️ In stage 5, Back to Guided reloads the Fruit table, so a student who switches by accident loses the on-screen upload and rule (not saved data). Mitigation: the one-line note `step5.guided.return`, no dialog. | Walkthrough: watch whether a student switches by accident |
+
+### 2.5 Changes after peer review
+
+Three peer reviews (Iris on copy and flow, Felix on How It Works, Nora on storage) came back "approve with changes". The orchestrator decided, and `ux-flow.md` and `copy.md` now say:
+
+- **Stage 4 range strip.** The bright span between the ticks is the range, the faded part is outside it, and the strip has a pixel marker. S and V limits always apply, even when the disclosure is closed, and a summary names them.
+- **Stage 4 E1** completes when its prediction is answered, not on arrival. This answers the weakened gate noted in the first draft of this review (R3).
+- **Experiments start clean.** Opening an experiment loads its starting values, and an experiment completes only while its fixed controls hold them. This protects the discoveries (for example stage 3 E4 "gray, not white") from a leftover value.
+- **Stage 5 numbers** are shown with one decimal (11.2, 50.6, 6.8, 6.6 %), as the page displays them.
+- **Restore and Back to Guided.** Restore switches to Free exploration first and never counts as completing an experiment. Back to Guided reloads the Fruit table and the experiment's starting values, with a one-line note.
+- **Identity illustration.** The intro states the rule that makes the mask (`intro.ill.rule`). Sable's current 5 x 5 version uses H 8–22 and S 100–255, selecting 9 of 25 cells (⚠️ Iris verifies the final SVG).
+- **How It Works** now says that large pictures are shrunk to 1,600 pixels, that the picture goes to the worker once and then only the rule, and that the slider sequence describes stage 5.
 
 ---
 

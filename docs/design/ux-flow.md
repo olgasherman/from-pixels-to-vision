@@ -38,6 +38,7 @@ The Lab page opens on an **Introduction view** (not a sixth step). The stepper i
 |  +----------------------------------------------------------------+  |
 |  | IDENTITY ILLUSTRATION (section 2.3), full width, compact height |  |
 |  +----------------------------------------------------------------+  |
+|  intro.ill.caption, then intro.ill.rule (the rule, in numbers)       |
 |  Why are there different ways to describe a color?   intro.why       |
 |  [ RGB ] [ BGR ] [ RGBA ] [ HSV ]    four cards, one per encoding    |
 |  intro.how (how the lab works: predict, try, see; guided or free)    |
@@ -64,7 +65,9 @@ Story it tells, left to right: **colored pixels → HSV numbers → binary mask 
    ```
    Suggested fills: O = orange (255,128,0), R = red, G = green, B = blue, N = pale beige (low saturation). One orange cell (row 3, column 2) is outlined.
 2. **Numbers.** A leader line from the outlined cell to three short stacked values: `H 15`, `S 255`, `V 255` (orange; 🔎 run). Each number has a one-letter caption. No formulas.
-3. **Mask grid.** The same 6 x 4 grid, identical cell size, black and white. **White = selected** exactly where the pixel grid has O (7 cells: row 2 columns 2 and 3; row 3 columns 1 to 3; row 4 columns 1 and 2). Everything else black. This shows a plausible rule: "orange hue, strong color". Cells are outlined so the correspondence to the pixel grid is visible. Do not use a grayscale gradient.
+3. **Mask grid.** The same grid, identical cell size, black and white. **White = selected** exactly where the rule passes. Everything else black. Cells are outlined so the correspondence to the pixel grid is visible. Do not use a grayscale gradient.
+   - **Update (orchestrator, Sable):** the illustration is now a **5 x 5 grid with an orange story**, designed by Sable (`visual-system.md`). The 6 x 4 layout drawn in item 1 above is superseded. Sable's grid is the source of truth for cell positions.
+   - **The rule is stated in the intro copy** (`intro.ill.rule`): **H 8–22, S 100–255, V unrestricted (0–255), selecting 9 of the 25 cells**, the orange ones. The mask must be exactly what this rule gives on the grid's cell colors. A pale low-saturation cell that shares the orange hue family is a good lesson (hue passes, saturation fails, so it is black), as in stage 5. ⚠️ Iris verifies the final SVG's cell colors against this rule (the earlier H 10–20 / 7-cell rule was checked on an older draft and is not used).
 4. **Eye.** A stylized eye with a **green iris** (the project's identity accent). It sits at the trailing end, with a short arrow from the mask. Decorative shape, no face.
 
 Rules for Sable and Leo:
@@ -72,7 +75,7 @@ Rules for Sable and Leo:
 - Neutral background. The only strong colors are the experimental colors of the pixel grid and the green iris.
 - Works in light and dark themes. Respects `prefers-reduced-motion` (it is static; no animation is required or specified).
 - **Navigation mark:** a smaller version of the same idea, 3 x 3 grid plus a small eye, in the header beside the title. `aria-hidden="true"` (the title text names the site). The mark links to the introduction.
-- The mask must never contradict the pixel grid. Add a test or a comment in the SVG source that lists the 7 white cells.
+- The mask must never contradict the pixel grid. Add a test or a comment in the SVG source that lists the 9 white cells and the rule (H 8–22, S 100–255), so Quinn can recompute the mask from the cell colors.
 
 ---
 
@@ -170,12 +173,13 @@ Block types (Sable styles each distinctly: a label plus icon plus accent, never 
 - On arrival, **experiment 1 is already loaded and active**: the student sees the steps and a working lab at once (no "empty" starting state).
 - The experiment list shows every experiment (their order is a suggestion, not a gate: any experiment can be opened at any time).
 - **Load starting values** (per experiment, `guide.exp.load`) sets the controls to that experiment's starting values, marks it active and announces `guide.exp.loaded`. It never deletes saved data.
+- **Opening an experiment always loads its starting values** (announced with `guide.exp.loaded`), so a fixed control can never carry a value over from the previous experiment (Iris I2-04). **Load starting values** stays available to return to them. An experiment counts as complete only while every fixed control still holds its starting value when the target is reached (section 5.5).
 - **Fixed controls.** Every control that is not the variable under test is shown in place but locked: native `disabled`, a "Fixed" tag with its value (`guide.fixed.tag`) and `aria-describedby` text (`guide.fixed.aria`) that tells the student to use Free exploration to change it. The enabled control gets the "Change this" tag (`guide.change.tag`) so the eye goes to it. (Why locked and visible, not hidden: the student sees every variable and sees that only one moves. F1 and F4. ⚠️ If walkthroughs show students feel trapped, switch to showing a hint link instead.)
 - Disabled controls leave the Tab order. That is acceptable because the fixed value is in the visible text of the row and the live readouts.
 
 **Free exploration:**
 - All of the stage's controls are enabled, as in V1. The guide column collapses to `guide.free.banner` ("Free exploration. All controls are on. Switch back to guided experiments any time.") plus the stage's **Check your understanding** question, so a student who already understands can still unlock the next stage (section 5.5). Free mode also shows **Reset these controls** (`guide.free.reset`).
-- Switching modes keeps the current values and the student's answers. It never resets anything. Switching back to Guided keeps the active experiment as it was.
+- Switching modes keeps the current values and the student's answers. It never resets the student's answers or any saved data. Switching back to Guided keeps the active experiment as it was, with **one exception, stage 5**: guided numbers are valid only on the Fruit table, so **Back to Guided in stage 5 reloads the Fruit table and the active experiment's starting values**, and shows the one-line note `step5.guided.return` (a polite status, no dialog; nothing in storage is lost, only the on-screen picture and rule). Section 10 has the details.
 - Stage 5 Free exploration holds upload, both samples and Save (section 10).
 
 State kept in memory per stage: mode, active experiment, completed experiments, answered checks. None of it is saved.
@@ -199,11 +203,15 @@ State kept in memory per stage: mode, active experiment, completed experiments, 
 | Where | In the lab column, in the active-experiment bar, next to the experiment name | Same bar, Free mode | Bottom of the Saved experiments list in stage 5 only |
 | Look | Quiet secondary button, circular-arrow icon, neutral | Same | Red destructive style, trash icon, confirmation dialog |
 | Words | "Reset this experiment" | "Reset these controls" | "Reset app data…" (with the ellipsis, as it asks first) |
+| Hint at the point of use | `guide.exp.reset.hint`: "…Saved experiments are not affected." | (none needed) | `list.reset.hint` visible under the button, and `list.reset.aria` as its accessible name |
 | Confirmation | None. It is instantly reversible by loading again, and loses nothing | None | Dialog, initial focus on Cancel (V1 decision unchanged) |
 | Announcement | `guide.exp.reset.done` (polite) | `guide.free.reset.done` | `reset.done` |
 | Effect on answers | None. Predictions answered stay answered. | None | None |
 
-Rules: never place the two resets near each other (different panels). Never use the word "Reset" alone. In stage 5 guided steps that say to go back, use "Reset this experiment", never "Restore" (Restore belongs to saved experiments).
+Rules:
+- Never place the two resets near each other (different panels). Never use the word "Reset" alone. In stage 5 guided steps that say to go back, use "Reset this experiment", never "Restore" (Restore belongs to saved experiments).
+- **No storage calls (Nora).** The handlers for Reset this experiment and Reset these controls must not import or call anything from `storage/experiments.js`. They only set the rule controls and call the worker. In stage 5 they reset the rule only. They never delete, reload or re-save the picture or any record. `resetAppData` is called only from the confirmed dialog.
+- **What "Reset these controls" returns to.** Stages 1 to 4: the stage's starting values. Stage 5 Free: the **starting rule of the current picture**: the sample's start rule, or the full range (H 0–179, S 0–255, V 0–255) for an upload or a restored picture. It never reads from storage, and it never returns to a restored record's saved values.
 
 ### 5.5 Unlock conditions
 
@@ -220,7 +228,7 @@ Rules: never place the two resets near each other (different panels). Never use 
 4. In the stepper's locked items (accessible name and the announcement on press).
 5. Met: `unlock.met`, and a polite announcement. Nothing moves.
 
-Completion table (target states are checked on the student's own changes, not on a programmatic load):
+Completion table (target states are checked on the student's own changes, not on a programmatic load). **All conditions assume the fixed controls are at the experiment's starting values** (section 5.2: opening an experiment loads them, and an experiment completes only while they still hold). A **Restore** of a saved experiment never counts toward an experiment or an unlock.
 
 | Stage | Experiment | Complete when |
 |---|---|---|
@@ -233,7 +241,7 @@ Completion table (target states are checked on the student's own changes, not on
 | 3 | E3 value | V reaches 10 or less |
 | 3 | E4 saturation again | S reaches 10 or less |
 | 3 | E5 hue at S 0 | S raised to 20 or more, then H changed by at least 30 |
-| 4 | E1 | The student answered its prediction, or looked at the result (loading starting values counts as seeing it) |
+| 4 | E1 | The student **answered its prediction**. Arriving on the stage and loading starting values do **not** complete it |
 | 4 | E2 | min hue reaches 20 (result 0) |
 | 4 | E3 | min hue back at 0 (result 255) after E2 |
 | 4 | E4 | max value reaches 200 or less (result 0 with hue passing) |
@@ -281,7 +289,7 @@ Stage 5 has no Next. Its last line (`unlock.last`) says what to do next.
 | Example | BGR | HSV (OpenCV) | Status |
 |---|---|---|---|
 | Pure red | 0, 0, 255 | 0, 255, 255 | 🔎 run |
-| Pink | 128, 128, 255 | 0, 127, 255 (about) | 🔎 run (127) |
+| Pink | 128, 128, 255 | 0, 127, 255 | 🔎 run (exact) |
 | Dark red | 0, 0, 128 | 0, 255, 128 | 🔎 run |
 | Muted dark red | 64, 64, 128 | 0, 128, 128 | 🔎 run (Iris §2.1). S 128, while pink is S 127: rounding. Never say they share a saturation; "about half" is accurate |
 
@@ -354,25 +362,26 @@ The explanation must come after the student has tried. Feedback to the predictio
 
 **Purpose before controls** (`step4.purpose`, shown first, above the three panels): "Can you teach a computer to recognize an orange pixel? The computer does not know the word orange. It knows numerical values. You decide the rule."
 
-**Structure (kept):** Pixel data → Your rule → Result, three panels with number badges. Fixed orange pixel, BGR (0, 128, 255), HSV about (15, 255, 255) (🔎 run: 15, 255, 255). Pass/fail chips appear only in Result.
+**Structure (kept):** Pixel data → Your rule → Result, three panels with number badges. Fixed orange pixel, BGR (0, 128, 255), HSV (15, 255, 255) (🔎 run, exact). Pass/fail chips appear only in Result.
 
 **Understand** (`step4.understand.*`): four short lines, shown in the guide column:
-1. The pixel never changes. 2. You create the rule. 3. The mask is the rule's result: white 255 is selected, black 0 is excluded. 4. A pixel is selected only if every condition you turned on passes.
+1. The pixel never changes. 2. You create the rule. 3. The mask is the rule's result: white 255 is selected, black 0 is excluded. 4. Every check must pass. A range of 0–255 always passes.
 
-**Range visualization and per-channel indicators (explained, `step4.range.explain` and `step4.checks.explain`):** each rule row has a range strip: the shaded span is the rule's range, the labelled marker is the pixel's own value. Marker inside the span means pass. Each of the three channels also has a Pass or Fail line in the Result panel. ⚠️ Leo/Sable: V1 `rule.js` has a range strip with ticks; confirm it can show a labelled marker for the pixel's value (step 4 only). If it cannot, drop the marker and rely on the check lines, and `step4.range.explain` then says only "The shaded part is your range".
+**Range visualization and per-channel indicators (explained, `step4.range.explain` and `step4.checks.explain`):** each rule row has a range strip. **The bright span between the two ticks is the rule's range. The faded part is outside it** (the strip covers the outside with `--range-dim`). In wrap mode (min hue above max hue) the range is the two bright ends and the faded part is in the middle (`rule.wrapOn` says so). A value on a tick counts as inside. **Decision (orchestrator, logged in `docs/decisions.md`): the strip WILL have a pixel marker**, a dot with the pixel's own value, in step 4 only. Dot in the bright part means that check passes. Each of the three channels also has a Pass or Fail line in the Result panel. Sable and Leo build the marker (`rule.js` already draws the ticks and the dim cover). Never describe the faded part as "shaded = your range".
 
 **Saturation and value disclosure: how and why (F4).**
 - The hue row is always expanded. Under it is a visible row `step4.more.row` with a button **Add saturation and value limits** (`step4.rule.more`, `aria-expanded`) and a one-line reason next to it: `step4.more.why` ("Hue says which color. Saturation and value say how strong and how bright.").
-- While it is closed, the row's second line states what it means: `step4.rule.summary` (for example "Not limiting saturation 0 to 255 or value 0 to 255"), so a student knows the limits exist and are off.
+- **S and V limits are always applied, even when the disclosure is closed.** Nothing is ever "off": a range of 0–255 simply passes every pixel (🔎 Iris I2-02, `thresholdPixel` tests all three channels).
+- While it is closed, the row's second line states what is in force. If both the S and V ranges are exactly 0–255, show `step4.rule.summary` ("Saturation 0–255 and value 0–255: every pixel passes these."). Otherwise show `step4.rule.summary.set` ("Saturation {smin}–{smax}, value {vmin}–{vmax}. These limits still apply while hidden."), so a hidden limit never decides the result without being named.
 - During experiment 4 the disclosure is **opened for the student**, the value row is highlighted "Change this" and `step4.more.opened` is announced. In E1 to E3 the closed button carries a text tag `step4.more.tag` ("Used in experiment 4") so the student sees where this is going.
 - In Free exploration the disclosure is closed at first (as V1), with the same visible row and reason.
-- Disclosure is a native `button`. The student can close it again. Closing never changes the values.
+- Disclosure is a native `button`. The student can close it again. Closing never changes the values, and the values keep applying (see above).
 
 | | E1 | E2 | E3 | E4 |
 |---|---|---|---|---|
 | Starting values | H 0 to 30, S 0 to 255, V 0 to 255 | H 0 to 30 | H 20 to 30 | H 0 to 30, S 0 to 255, V 0 to 255 |
-| Fixed | max H 30, S, V | max H 30, S, V | max H 30, S, V | H (0 to 30), S |
-| Change only | (nothing needs to change; hue min/max enabled for play) | min hue, up to 20 | min hue, back to 0 | max value, down to 200 |
+| Fixed | S, V (0 to 255) | max H 30, S, V | max H 30, S, V | H (0 to 30), S |
+| Change only | (nothing needs to change; min and max hue are on if the student wants to try) | min hue, up to 20 | min hue, back to 0 | max value, down to 200 |
 | Predict | "Does the orange pixel pass the rule H 0 to 30?" Yes (255, selected) / No (0, not selected). Correct: **Yes** | (none: observe) | "Before you move it, what do you expect?" see below | "Hue is still right. If you lower max value to 200, what happens?" Still selected / Not selected. Correct: **Not selected** |
 | Watch for | Hue check Pass, result 255 | Hue check Fail, result 0 | Hue check Pass again | Hue check Pass, value check Fail, result 0 |
 | Discovery | `step4.e1.discovery` | `step4.e2.discovery` | `step4.e3.discovery` | `step4.e4.discovery` |
@@ -385,9 +394,7 @@ E3's Check: skip it. E3 is a short confirmation with Observe and Discovery only.
 
 **Hue wrap and "min above max":** unchanged from V1: `rule.wrapOn`, `rule.minAboveMax`, `step4.check.*` strings stay. The guided experiments never ask for min above max. `tip.wrap` is shown in Free exploration once both 255 and 0 have been seen, and in stage 5 as before.
 
-**Unlock:** answer E1's or E4's prediction (A) or complete any experiment (B). (E1 completes on arrival: loading starting values shows 255, and that is intentional, so an experienced student can read the rule and move on. The prediction is still offered.)
-
-⚠️ Note: because E1 completes on arrival, condition (B) is met immediately in stage 4. This is deliberate for the "I already know this" path, but it weakens the gate. The review marks it for the walkthrough (R3). If a stricter stage 4 is wanted, change E1's rule to "answered".
+**Unlock:** answer E1's or E4's prediction (A) or complete any experiment (B). **E1 completes when its prediction is answered, not on arrival** (decision, logged in `docs/decisions.md`): arriving and loading starting values show 255 but complete nothing, so the gate is not met by just opening the stage. E2 to E4 complete as in section 5.5.
 
 **Free exploration:** pixel fixed, all six rule fields enabled (S and V behind the disclosure as above), defaults H 0 to 30.
 
@@ -395,7 +402,7 @@ E3's Check: skip it. E3 is a short confirmation with Observe and Discovery only.
 
 ## 10. Stage 5: A picture
 
-**Goal** `step5.goal`: apply your rule to every pixel of a real photo. **Aha:** changing one limit at a time shows what each one does.
+**Goal** `step5.goal`: apply your rule to every pixel of a picture. **Aha:** changing one limit at a time shows what each one does.
 
 **Understand:** the three outputs (`step5.out.original`, `step5.out.mask`, `step5.out.isolated`) and what coverage means (`step5.coverage.explain`). Each is a one-line caption beside its panel and also appears in the guide column.
 - **Original:** the unchanged photo.
@@ -405,26 +412,30 @@ E3's Check: skip it. E3 is a short confirmation with Observe and Discovery only.
 
 **Guided mode runs on one built-in sample, loaded automatically: Fruit table** (🔎 run by Iris on the real engine, `docs/reviews/iris-v2-numbers.md` §5; image 1200 x 800 = 960,000 pixels, not downscaled, so the counts are exact). The rule, the three panels and the coverage are visible. Hue min/max or min S or min V is enabled, one experiment at a time. Upload, the second sample and Save are **not shown** in guided mode. A link **Saved experiments** (`step5.saved.link`) in the stage header jumps to the saved list, which is always available. Restoring a saved experiment switches the stage to Free exploration, because the restored picture is the student's own.
 
+- **Restore (Nora F1).** Restore first switches stage 5 to Free exploration (without announcing the switch separately), then loads the picture and the six saved values. A restore never counts toward an experiment or an unlock. Only `restore.done` is announced.
+- **Back to Guided (Nora F2, decided).** The guided numbers and Check questions are valid only on the Fruit table. So returning to Guided from Free (after an upload, a sample change, a restore or a rule edit) **reloads the Fruit table and the active experiment's starting values**. If a different picture is on screen, or the six values differ from that experiment's starting values, show `step5.guided.return` as a polite inline status in the guide column (no dialog: nothing in storage is lost, only the on-screen state). It stays until the student loads another experiment or switches mode. If nothing would change, show no note.
+- **Reset these controls (Nora F4).** Returns the six values to the starting rule of the current picture: the sample's start rule, or the full range for an upload or a restored picture. It never reads from storage (section 5.4).
+
 | | E1 Hue range | E2 Min saturation | E3 Min value |
 |---|---|---|---|
-| Starting values | H 45 to 75, S 0 to 255, V 0 to 255 → **107,449 px, 11.19 %** (greens, plus a speckle on the gray wall and the white plate) | H 45 to 75, S 0 to 255, V 0 to 255 (the E1 start) | The E1 start |
+| Starting values | H 45 to 75, S 0 to 255, V 0 to 255 → **107,449 px, 11.2 %** (greens, plus a speckle on the gray wall and the white plate) | H 45 to 75, S 0 to 255, V 0 to 255 (the E1 start) | The E1 start |
 | Fixed | S, V (and the photo) | H range, max S, V | H range, S, max V |
 | Change only | The hue range (both ends) → H 10 to 20 | min S, upward → **60** | min V, upward → **150** |
-| Result after the change | H 10 to 20 → **485,869 px, 50.61 %** (all three oranges and almost the whole wooden table; the green fruit is gone) | S min 60 → **65,671 px, 6.84 %** (speckle gone; green fruit and leaves stay whole) | V min 150 → **63,816 px, 6.65 %** (the shaded halves of the fruit disappear; the wall speckle stays because the wall is bright) |
+| Result after the change | H 10 to 20 → **485,869 px, 50.6 %** (all three oranges and almost the whole wooden table; the green fruit is gone) | S min 60 → **65,671 px, 6.8 %** (speckle gone; green fruit and leaves stay whole) | V min 150 → **63,816 px, 6.6 %** (the shaded halves of the fruit disappear; the wall speckle stays because the wall is bright) |
 | Steps | 1 Load starting values. 2 Look at the mask: the greens, and a faint speckle on the wall and plate. 3 Move only the hue range to 10 to 20. 4 Compare the mask. Press Reset this experiment. | 1 Load starting values. 2 Raise only min S to 60. 3 Compare the mask. Press Reset this experiment. | 1 Load starting values. 2 Raise only min V to 150. 3 Compare the mask. |
-| Predict | After step 2: "The page says 'Selected: 11.19 %'. What does that mean?" (coverage Check below) | "Some speckle is selected on the wall and plate. Which limit do you think removes it: min saturation or min value?" Correct: **min saturation** | "Which areas will disappear when you raise min value: darker or brighter ones?" Correct: **darker** |
+| Predict | After step 2: "The page says '11.2 % of the picture'. What does that mean?" (coverage Check below) | "Some speckle is selected on the wall and plate. Which limit do you think removes it: min saturation or min value?" Correct: **min saturation** | "Which areas will disappear when you raise min value: darker or brighter ones?" Correct: **darker** |
 | Watch for | The mask and the isolated colors; the coverage number | The speckle vanishing; the fruit staying | The shaded side of each fruit turning black; the speckle staying |
 | Discovery | `step5.e1.discovery` | `step5.e2.discovery` | `step5.e3.discovery` |
 
-**Compare the masks, not only the percentages** (Iris): E2 and E3 give nearly the same coverage (6.84 % and 6.65 %) but remove completely different pixels. `step5.compare` says so, shown beside the mask in E2 and E3. Coverage counts pixels. It does not say which ones.
+**Compare the masks, not only the percentages** (Iris): E2 and E3 give nearly the same coverage (6.8 % and 6.6 %) but remove completely different pixels. `step5.compare` says so, shown beside the mask in E2 and E3. Coverage counts pixels. It does not say which ones.
 
 **Link back to stage 3 (Iris):** the speckle is real data, not a bug. The wall and plate are almost perfectly gray (S near 0), tiny noise decides which channel is largest, so their hue is effectively random and some pixels land in the green range. This is stage 3 experiment 5 ("at S 0, hue means nothing") appearing in a real photo. E2's Discovery names this link (`step5.e2.discovery`).
 
-**Number sources:** 🔎 run, `docs/reviews/iris-v2-numbers.md` §5.2. S min 30 removes the speckle as well (65,756 px, 6.85 %); 60 is used because stage 3 treats S 60 as "clearly visible". Optional, not guided: H 10 to 20 with S min 100 isolates the oranges only (62,912 px, 6.55 %).
+**Number sources:** 🔎 run, `docs/reviews/iris-v2-numbers.md` §5.2. S min 30 removes the speckle as well (65,756 px, 6.8 %); 60 is used because stage 3 treats S 60 as "clearly visible". Even S min 10 removes every wall pixel (🔎 Iris I2-15), which is why `step5.e2.watch` says the speckle goes almost at once. Optional, not guided: H 10 to 20 with S min 100 isolates the oranges only (62,912 px, 6.6 %). **Displayed percentages are one decimal**, as the page shows them (`formatPct1`); exact counts stay for tests.
 
 The brief's seven steps map to this table: steps 1 to 3 are E1, step 4 (restore the start settings) ends E1, steps 5 and 6 are E2, step 7 is E3. "Restore" is called **Reset this experiment** here (Restore belongs to saved experiments).
 
-**Coverage Check (E1, after observing):** "The page says 'Selected: 11.19 %'. What does that mean?" Choices: 11.19 % of the pixels follow my rule (**correct**) / The computer is 11.19 % sure it found a green fruit / 11.19 % of the picture is green fruit (not quite: the speckle is selected too). Feedback explains that coverage counts pixels that satisfy the rule and is not a recognition score, and that a rule can select things that are not the object you had in mind.
+**Coverage Check (E1, after observing):** "The page says '11.2 % of the picture'. What does that mean?" (`step5.stats.pct` is the string on the page.) Choices: 11.2 % of the pixels follow my rule (**correct**) / The computer is 11.2 % sure it found a green fruit / 11.2 % of the picture is green fruit (not quite: the speckle is selected too). Feedback explains that coverage counts pixels that satisfy the rule and is not a recognition score, and that a rule can select things that are not the object you had in mind.
 
 **Preset data and numbers.** All preset numbers are `{placeholders}` filled from a small data table in `site/js/steps/step5.js`, so a later retune changes one table and not the copy. Values are Iris's tested ones (🔎 run):
 
@@ -434,9 +445,9 @@ The brief's seven steps map to this table: steps 1 to 3 are E1, step 4 (restore 
 | `{h2min}`, `{h2max}` | E1 second hue range | 10, 20 |
 | `{smin}` | E2 target min S | 60 |
 | `{vmin}` | E3 target min V | 150 |
-| `{pct0}`, `{pct1}`, `{pct2}`, `{pct3}` | Expected coverage: start, E1 after, E2 after, E3 after | 11.19, 50.61, 6.84, 6.65 (percent) |
+| `{pct0}`, `{pct1}`, `{pct2}`, `{pct3}` | Expected coverage: start, E1 after, E2 after, E3 after | 11.2, 50.6, 6.8, 6.6 (percent, one decimal as displayed; 63,816 / 960,000 = 6.6475, so 6.6 and not 6.7). Exact counts for tests: 107,449; 485,869; 65,671; 63,816 |
 
-Acceptance (Quinn): assert those four counts exactly (107,449; 485,869; 65,671; 63,816) on the unscaled Fruit table, and that E2 and E3 reduce coverage from the start.
+Acceptance (Quinn): assert those four counts exactly (107,449; 485,869; 65,671; 63,816) on the unscaled Fruit table, that the displayed percentages read 11.2, 50.6, 6.8 and 6.6, and that E2 and E3 reduce coverage from the start. Add one test per stage that opens E2 directly after E1 (without Reset or Load) and checks that the fixed values were reloaded (section 5.2), and one that Back to Guided reloads the Fruit table and shows `step5.guided.return` (Nora F2).
 
 **After the guided part (F9):** a closing block `step5.conclusion` and a button **Explore freely** (`step5.explore`) that switches to Free exploration. The conclusion: the student has built a classical computer-vision color-selection pipeline from numerical rules, with no object recognition or AI inference.
 
@@ -470,13 +481,22 @@ V2 additions:
 | Discovery revealed | `guide.discovery.revealed` announced politely. Focus stays. |
 | Stage unlocked | `a11y.stepUnlocked` announced politely. Focus stays. |
 
+### 11.1 Build notes from peer review (for Leo)
+
+- **Engine start (Iris I2-17, Felix FLOW-5).** Create the client at the Lab page's module start, so the engine loads during the Introduction, not on "Start with step 1". Do not add it to `how-it-works.html`. `engine.error.body` ("Step 1 still works") is true only while stage 1 makes no engine call. If that changes, Wren changes the string.
+- **Fruit table once (FLOW-1).** Fetch and prepare it once, keep the canvas, and call `setImage` with fresh data on re-entry. Do not auto-load on every render. Keep the commit guard so the last load sent wins.
+- **Exact counts (FLOW-2).** Keep `MAX_EDGE` at 1200 or more. Fill counts from the result or the D12 table.
+- **Several values at once (FLOW-3).** Load starting values and the resets set several controls, then call the throttled sender once.
+- **Stage 4 pixel (FLOW-4).** Keep it on its own worker channel, not the stage 2 one.
+
 ---
 
 ## 12. Save, Saved experiments, Restore, Delete, Reset app data
 
 Unchanged from V1 in behaviour and copy keys (storage contract: `site/js/storage/experiments.js`; V1 records must still list, restore and delete, so the record fields are untouched). The flows live in stage 5, in Free exploration: Save group, Saved list, dialogs. Changes only:
 - The Saved experiments list is also reachable from guided mode via `step5.saved.link`.
-- Restore switches stage 5 to Free exploration and fills the picture and the six values, as V1.
+- Restore **first switches stage 5 to Free exploration** (without announcing the switch separately), then fills the picture and the six values, as V1. A restore never counts toward an experiment or an unlock. Only `restore.done` is announced (Nora F1).
+- Returning to Guided after a restore or upload reloads the Fruit table and shows `step5.guided.return` (section 10).
 - **Reset app data…** keeps its place at the bottom of the Saved list and its dialog. It is clearly different from **Reset this experiment** (section 5.4).
 - Dialogs: unchanged. `role="alertdialog"`, initial focus on Cancel, Enter never triggers the destructive action, Escape cancels, focus returns to the opener.
 
@@ -568,11 +588,13 @@ The **H** value in every HSV row is outlined (all 0). The BGR numbers are not. C
 
 | # | Box title | Box caption | Thumbnail |
 |---|---|---|---|
-| 1 | Original photo | Pixels as red, green, blue and opacity. | A small color photo (the Fruit table sample thumbnail) |
-| 2 | Convert to HSV | Each pixel becomes hue, saturation and value. | The same photo with three small H, S, V bars |
-| 3 | Apply your rule | Is each pixel inside your ranges? | Three range strips with shaded spans |
-| 4 | Binary mask | White is selected. Black is not. | The photo's mask (white and black) |
-| 5 | Isolate and count | Keep the original colors where the mask is white. Count the white pixels. | The isolated colors plus a "23 % selected" label |
+| 1 | Original photo | Each pixel is red, green, blue and opacity. | A small color picture (Sable's illustration scene) |
+| 2 | Convert to HSV | Each pixel becomes hue, saturation and value. | The same picture with three small H, S, V values |
+| 3 | Apply your rule | Is each pixel inside your ranges? | Three range strips with bright spans |
+| 4 | Binary mask | White is selected. Black is not. | The picture's mask (white and black) |
+| 5 | Isolate and count | Keep the original colors where the mask is white. Count the white pixels. | The isolated colors plus a coverage bar drawn to scale (about 17 %), **with no number label** |
+
+The captions are exactly the `how.a2.box.N.text` strings (the earlier "Pixels as red, green, blue and opacity" wording is dropped, Felix HOW-7). **No "23 % selected" label** (it matched no rule). The coverage bar is the true area of the selected shape in Sable's `pipeline.svg` scene, about 17 %, so no number is printed and no `how.*` string quotes one (🔎 checked: `how.a2.*` contains no percentage). If a number is ever added, it must be computed from the thumbnail's own rule and mask, and the strips, mask and number must come from the same rule (Iris I2-12). The Fruit table values (11.2 % for H 45–75) belong to stage 5, not to this diagram. Sable corrects the pipeline.svg box 2 numbers (Felix SVG-2).
 
 Arrow labels, in order: "drop opacity, convert" (1 to 2), "your min and max" (2 to 3), "yes (255) or no (0) for every pixel" (3 to 4), "keep colors where white, count" (4 to 5). The thumbnails can be static pictures derived from the sample; they must be local files or inline SVG shapes (⚠️ Leo and Sable decide which; no external images). Text `how.a2.*` explains the red wrap-around in one note box: red sits at both ends of the hue range, so a red rule uses two ranges combined with "or".
 
@@ -595,22 +617,24 @@ Arrow labels, in order: "drop opacity, convert" (1 to 2), "your min and max" (2 
 
 | Box | Label | One-line role |
 |---|---|---|
-| Netlify | Netlify | Delivers the static files once. It never sees your photo. |
-| Browser UI | Your browser: page and JavaScript | Shows the lab, reads the photo, sends work to the worker, draws the results. |
-| Web Worker | Web Worker | A background thread, so sliders stay smooth while the picture is processed. |
-| OpenCV.js | OpenCV.js | The computer-vision library: color conversion, range checks, the mask. |
-| WebAssembly | WebAssembly | Runs OpenCV's compiled code fast and safely inside the browser. Shown as a sub-box inside OpenCV.js. |
+| Netlify | Netlify | Delivers the static files: the pages, the code and OpenCV.js. It runs no code for you and never sees your photo. (`how.b.netlify.text`) |
+| Browser UI | Your browser: page and JavaScript | Shows the lab, reads your photo on this device, shrinks a large one to at most 1,600 pixels on its longest side, sends the pixels and your rule to the worker, and draws the results. (`how.b.browser.text`) |
+| Web Worker | Web Worker | A background thread. It loads OpenCV.js once and does all the color work there, so the sliders stay smooth while a picture is processed. (`how.b.worker.text`) |
+| OpenCV.js | OpenCV.js | The computer-vision library. It converts colors, checks ranges, makes the mask, keeps the selected colors and counts them. (`how.b.opencv.text`) |
+| WebAssembly | WebAssembly | Runs OpenCV's compiled code fast and safely inside the browser. Shown as a sub-box inside OpenCV.js, because the WebAssembly is embedded in the OpenCV.js file. |
 | IndexedDB | IndexedDB | A database in this browser. Holds saved experiments only when you press Save. |
+
+The Web Worker and IndexedDB are drawn inside the browser outline: the worker is a background thread of the page, and IndexedDB is storage in this browser. (The ASCII sketch above shows them as peers only for space.)
 
 | Arrow | Label |
 |---|---|
-| Netlify to browser | "static files, delivered once" |
-| Browser to worker | "image data and your rule" |
+| Netlify to browser | "static files only" (`how.b.arrow.files`) |
+| Browser to worker | "the picture once, then your rule" (`how.b.arrow.toWorker`; the SVG may keep the shorter "image + rules") |
 | Worker to browser | "mask, isolated colors, % selected" |
 | Browser to IndexedDB | "photo and settings, only on Save" |
 | Browser to nowhere (crossed) | "no photo is uploaded" |
 
-Text `how.b.*`: for each technology, why it is needed and how it cooperates. Add a short numbered "What happens when you move a slider" (five lines: the UI sends the rule, the worker runs OpenCV.js with WebAssembly, the worker returns the mask, the page draws it, nothing leaves the device). Then the storage and privacy paragraphs from V1 (kept, `how.storage`, `how.privacy`). ⚠️ Iris to confirm the technical statements; Felix and Nora to confirm the diagram matches the implementation (Quinn: "How It Works diagrams match the implementation").
+Text `how.b.*`: for each technology, why it is needed and how it cooperates. Add a short numbered "What happens when you move a slider on a photo" (`how.b.seq.*`, five lines: the page sends only the new rule because the picture is already in the worker, the worker uses OpenCV.js on the HSV copy made when the picture loaded with WebAssembly running the range check, mask and count, the worker returns the mask, the page draws it, nothing leaves the device). It describes stage 5 only. In stages 1 to 3 the worker returns a color, and in stage 4 the pass/fail check is plain JavaScript (Felix HOW-1). Then the storage and privacy paragraphs from V1 (kept, `how.storage`, `how.privacy`). ⚠️ Iris to confirm the technical statements; Felix and Nora to confirm the diagram matches the implementation (Quinn: "How It Works diagrams match the implementation").
 
 Links: **Back to the lab**, **More to read** (Resources), unchanged.
 
@@ -629,7 +653,7 @@ Links: **Back to the lab**, **More to read** (Resources), unchanged.
 | D7 | Unlock = answer any Check in the stage **or** complete one experiment (table in 5.5) | Leo |
 | D8 | Stage 3: all three sliders visible; V1 reveal chain removed | Leo |
 | D9 | Stage 2: new control is four example buttons; baseline for "changed" stays pure red | Leo |
-| D10 | Stage 4: labelled disclosure row with a reason; experiment 4 opens it; pixel marker on range strip if buildable | Sable, Leo |
+| D10 | Stage 4: labelled disclosure row with a reason; experiment 4 opens it; **pixel marker on the range strip (decided: yes)**; summary line `step4.rule.summary` or `.set` while closed | Sable, Leo |
 | D11 | Stage 5: guided runs on a built-in sample; upload and Save only in Free exploration; Saved link always in header | Leo |
 | D12 | Presets in a data table with placeholders; Iris's tested numbers fill it | Leo, Iris |
 | D13 | Intro view before step 1; identity SVG with the 6 x 4 maps in section 2.3; small header mark | Sable, Leo |

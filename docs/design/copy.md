@@ -12,6 +12,12 @@ Owner: Wren (`ux-designer-apple-hig`). Accuracy reviewer: Iris (`opencv-js-exper
 - Do not say pink and muted dark red "share" a saturation: pink is S 127 and muted dark red is S 128 (rounding).
 - No emoji. No Apple trademarks or logos in the UI.
 
+### Changed after peer review (Iris I2, Felix HOW, Nora F)
+- **Changed text:** `intro.rgba.body`, `intro.illustration.alt`, `step1.e3.watch`, `step2.check.1.fb.a`, `step2.e1.discovery`, `step4.lead`, `step4.understand.4`, `step4.rule.summary`, `step4.range.explain`, `step4.e1.fixed`, `step4.e1.change`, `step4.e4.discovery`, `rule.wrapOn`, `tip.wrap`, `step5.goal`, `step5.check.1.q`, `step5.e2.watch`, `step5.e2.discovery`, `guide.exp.reset.hint`, `storage.version`, `how.b.netlify.text`, `how.b.browser.text`, `how.b.worker.text`, `how.b.opencv.text`, `how.b.arrow.files`, `how.b.arrow.toWorker`, `how.b.seq.title`, `how.b.seq.1`, `how.b.seq.2`, `how.b.engine`, `how.storage`.
+- **New keys:** `intro.ill.rule`, `step4.rule.summary.set`, `step5.guided.return`, `list.reset.hint`, `list.reset.aria`.
+- **Display rules.** `step4.rule.summary` shows only when both the S and V ranges are exactly 0–255; otherwise show `step4.rule.summary.set`. `step5.guided.return` is shown when Back to Guided reloads the Fruit table (ux-flow §10). `list.reset.hint` is visible text under the Reset app data button, and `list.reset.aria` is its accessible name.
+- Displayed coverage values are one decimal: 11.2, 50.6, 6.8, 6.6.
+
 ### Changed or retired keys in V2 (for Leo)
 - **Retired (removed from this file):** `step1.prompt`, `step1.tip`, `step1.done`, `step2.prompt`, `step2.answer`, `step2.done`, `step3.hue.tip`, `step3.sat.tip`, `step3.val.tip`, `step3.hint.s`, `step3.hint.v`, `step3.new`, `step3.reveal.s`, `step3.reveal.v`, `step3.done`, `step4.prompt.start`, `step4.tip.first`, `step4.prompt.back`, `step4.done`, `step5.done` (replaced by `step5.conclusion`). `step5.prompt.upload` and `step5.prompt.sample` are **kept** for Free exploration.
 - **Rewritten text, same key:** `stepper.locked.aria`, `step1.lead`, `step1.bgrNote`, `step2.lead`, `step2.why`, `step3.lead`, `step3.gray`, `step4.lead`, `step5.lead`.
@@ -86,13 +92,13 @@ Note for Leo (label in name): in every `stepper.*.aria` string and in `stepper.n
 | `intro.title` | Same color. Different numerical descriptions. Different purposes. |
 | `intro.kicker` | From pixels to vision |
 | `intro.lead` | A computer doesn't see color the way you do. It sees numbers. In this lab you change those numbers, predict what happens, and then teach the computer to pick out a color in a photo. |
-| `intro.illustration.alt` | Illustration. A grid of colored pixels. Next to it, the numbers hue 15, saturation 255 and value 255 for one orange pixel. Then a black-and-white mask grid of the same size, where white marks the seven orange pixels. The rule is hue 10 to 20, saturation 100 to 255, value 100 to 255. Last, an eye with a green iris. |
+| `intro.illustration.alt` | Illustration. A grid of colored pixels. Next to it, the numbers hue 15, saturation 255 and value 255 for one orange pixel. Then a black-and-white mask grid of the same size, where white marks the nine orange pixels. The rule is hue 8 to 22, saturation 100 to 255, any value. Last, an eye with a green iris. |
 | `intro.ill.pixels` | Colored pixels |
 | `intro.ill.numbers` | HSV numbers |
 | `intro.ill.mask` | Mask |
 | `intro.ill.vision` | Vision |
 | `intro.ill.caption` | Pixels become numbers. A rule turns the numbers into a mask. The mask lets a computer pick out one color. |
-| `intro.ill.rule` | The rule in this picture: hue 10–20, saturation 100–255, value 100–255. It selects exactly the 7 orange pixels. The pale beige pixels have the right hue but too little saturation, so they stay black. |
+| `intro.ill.rule` | The rule in this picture: hue 8–22, saturation 100–255, and any value. It selects 9 of the 25 pixels, the orange ones. |
 | `intro.why.title` | Why are there different ways to describe a color? |
 | `intro.why.body` | Different jobs need different descriptions. A screen mixes light. A person choosing a color wants to say which color, how strong and how bright. A computer can use any of them, so you will meet four. |
 | `intro.rgb.title` | RGB |
@@ -141,7 +147,7 @@ Note for Leo (label in name): in every `stepper.*.aria` string and in `stepper.n
 | `guide.exp.loaded` | Experiment {n} loaded. {values}. {change} |
 | `guide.exp.changeOnly` | Only {name} can change. |
 | `guide.exp.reset` | Reset this experiment |
-| `guide.exp.reset.hint` | Puts this experiment's controls back at their starting values. Nothing is deleted. |
+| `guide.exp.reset.hint` | Puts this experiment's controls back at their starting values. Saved experiments are not affected. |
 | `guide.exp.reset.done` | This experiment is back at its starting values. |
 | `guide.free.reset` | Reset these controls |
 | `guide.free.reset.done` | The controls are back at the step's starting values. |
@@ -329,18 +335,19 @@ Slider ends: hue `0` and `179`; saturation and value `0` and `255`.
 | `step4.heading` | Is this pixel in the range? |
 | `step4.goal` | Tell apart the pixel, your rule and the result. |
 | `step4.purpose` | Can you teach a computer to recognize an orange pixel? The computer does not know the word orange. It knows numerical values. You decide the rule. |
-| `step4.lead` | A rule gives a minimum and a maximum for hue, and, if you add them, for saturation and value. A pixel is selected only if every limit you turn on is passed. The min and max count as inside. |
+| `step4.lead` | A rule gives a minimum and a maximum for hue, saturation and value. Saturation and value start at 0–255, which every pixel passes. A pixel is selected only if all three checks pass. The min and max count as inside. |
 | `step4.understand.1` | The pixel never changes. |
 | `step4.understand.2` | You create the rule. |
 | `step4.understand.3` | The mask is the rule's result: white (255) is selected, black (0) is excluded. |
-| `step4.understand.4` | Every condition you turn on must pass. |
+| `step4.understand.4` | Every check must pass. A range of 0–255 always passes. |
 | `step4.panel.pixel` | Pixel data |
 | `step4.panel.rule` | Rule |
 | `step4.panel.result` | Result |
 | `step4.panel.rule.note` | You change this |
 | `step4.connector.1` | compared with |
 | `step4.connector.2` | gives |
-| `step4.rule.summary` | Not limiting saturation ({smin}–{smax}) or value ({vmin}–{vmax}) |
+| `step4.rule.summary` | Saturation 0–255 and value 0–255: every pixel passes these. |
+| `step4.rule.summary.set` | Saturation {smin}–{smax}, value {vmin}–{vmax}. These limits still apply while hidden. |
 | `step4.result.sentence.selected` | This pixel gives 255 (selected). |
 | `step4.result.sentence.not` | This pixel gives 0 (not selected). |
 | `step4.pixel.note` | This pixel never changes. Only the rule does. |
@@ -355,7 +362,7 @@ Slider ends: hue `0` and `179`; saturation and value `0` and `255`.
 | `step4.more.opened` | Saturation and value limits are now showing. |
 | `step4.rule.sat` | Saturation |
 | `step4.rule.val` | Value |
-| `step4.range.explain` | The shaded part of each bar is your range. The marker is the pixel's own value. If the marker is inside the shaded part, that check passes. |
+| `step4.range.explain` | The bright part of each bar, between the two ticks, is your range. The faded part is outside it. The dot is the pixel's own value: if the dot is in the bright part, that check passes. A value on a tick counts as inside. |
 | `step4.checks.explain` | Each channel gets its own Pass or Fail. The pixel is selected only if every check passes. |
 | `step4.check.pass` | {channel}: {value} is in {min}–{max}. Pass. |
 | `step4.check.fail` | {channel}: {value} is not in {min}–{max}. Fail. |
@@ -369,8 +376,8 @@ Slider ends: hue `0` and `179`; saturation and value `0` and `255`.
 | `step4.result.aria.not` | Not selected, 0 |
 | `step4.e1.title` | Hue only |
 | `step4.e1.start` | Hue 0–30, saturation 0–255, value 0–255 |
-| `step4.e1.fixed` | Max hue 30, saturation and value limits |
-| `step4.e1.change` | Hue min and max (optional here) |
+| `step4.e1.fixed` | Saturation and value limits (0–255) |
+| `step4.e1.change` | Nothing needs to change. Min and max hue are on if you want to try. |
 | `step4.e1.step.1` | Read the pixel: its hue is 15. |
 | `step4.e1.step.2` | Read the rule: hue 0–30. |
 | `step4.e1.step.3` | Check the Result panel. |
@@ -402,7 +409,7 @@ Slider ends: hue `0` and `179`; saturation and value `0` and `255`.
 | `step4.e4.step.1` | Open the saturation and value limits. They open for you in this experiment. |
 | `step4.e4.step.2` | Lower the max value to 200. |
 | `step4.e4.watch` | The hue check, the value check and the result. |
-| `step4.e4.discovery` | The hue is still right, but the pixel's value is 255, which is above the new maximum of 200. One failed check is enough: every condition you turn on must pass, so the result is 0. |
+| `step4.e4.discovery` | The hue is still right, but the pixel's value is 255, which is above the new maximum of 200. One failed check is enough: every check must pass, so the result is 0. |
 | `step4.check.2.q` | The hue is still right. If you lower the max value to 200, what happens? |
 | `step4.check.2.a` | It is still selected |
 | `step4.check.2.b` | It is not selected |
@@ -416,16 +423,16 @@ Shared rule notes (steps 4 and 5):
 
 | Key | String |
 |---|---|
-| `rule.wrapOn` | Wrap is on: this selects hues from {min} to 179 and from 0 to {max}. |
+| `rule.wrapOn` | Wrap is on: this selects hues from {min} to 179 and from 0 to {max}. The bar shows two bright ends. |
 | `rule.minAboveMax` | Min is above max, so no value can pass. |
-| `tip.wrap` | Tip: red sits at both ends of the hue range, near 0 and near 179. Set min hue above max hue, for example min 170 and max 10, and the range wraps around to select red. Raise min saturation too, or white and gray are selected as well. |
+| `tip.wrap` | Tip: red sits at both ends of the hue range, near 0 and near 179. Set min hue above max hue, for example min 170 and max 10, and the range wraps around to select red. Raise min saturation too, or white, gray and black are selected as well. |
 
 ## 9. Step 5: Find a color in a picture
 
 | Key | String |
 |---|---|
 | `step5.heading` | Find a color in a picture |
-| `step5.goal` | Apply your rule to every pixel of a real photo. |
+| `step5.goal` | Apply your rule to every pixel of a picture. |
 | `step5.lead` | The same rule now runs on every pixel. White in the mask means selected. |
 | `step5.out.original` | Original: the photo, unchanged. |
 | `step5.out.mask` | Binary mask: a map of selection decisions. White is selected, black is excluded. It is not a grayscale photo. |
@@ -434,6 +441,7 @@ Shared rule notes (steps 4 and 5):
 | `step5.compare` | Compare the masks, not only the percentages. Two very different masks can have nearly the same coverage. |
 | `step5.guided.sample` | Sample: Fruit table |
 | `step5.saved.link` | Saved experiments |
+| `step5.guided.return` | Guided experiments use the Fruit table sample. Your current picture and rule are not saved unless you press Save experiment. |
 | `step5.explore` | Explore freely |
 | `step5.source.title` | Choose a picture |
 | `step5.source.another` | Choose another picture |
@@ -474,7 +482,7 @@ Shared rule notes (steps 4 and 5):
 | `step5.e1.step.3` | Look at the mask again. Then press Reset this experiment. |
 | `step5.e1.watch` | Which color family is selected, and the coverage number. |
 | `step5.e1.discovery` | Changing only the hue range changed which color family is selected. The photo and the saturation and value limits did not change. Hue 10–20 selects the oranges and, surprisingly, the pale wooden table: it is a very faded orange. |
-| `step5.check.1.q` | The page says "Selected: {pct0} %". What does that mean? |
+| `step5.check.1.q` | The page says "{pct0} % of the picture". What does that mean? |
 | `step5.check.1.a` | {pct0} % of the pixels follow my rule |
 | `step5.check.1.b` | The computer is {pct0} % sure it found a green fruit |
 | `step5.check.1.c` | {pct0} % of the picture is green fruit |
@@ -488,8 +496,8 @@ Shared rule notes (steps 4 and 5):
 | `step5.e2.step.1` | Look at the speckle on the wall and plate. |
 | `step5.e2.step.2` | Raise only min saturation to {smin}. |
 | `step5.e2.step.3` | Compare the mask. Then press Reset this experiment. |
-| `step5.e2.watch` | The speckle, and the green fruit. |
-| `step5.e2.discovery` | The speckle disappears and the fruit stays. Those pixels are almost gray, so their saturation is near 0. When saturation is near 0, hue means nothing, so noise gives them a random hue, and some land in the green range. This is step 3, experiment 5, in a real photo. |
+| `step5.e2.watch` | The speckle, and the green fruit. The speckle goes almost as soon as you start. |
+| `step5.e2.discovery` | The speckle disappears and the fruit stays. Those pixels are almost gray, so their saturation is near 0. When saturation is near 0, hue means nothing, so noise gives them a random hue, and some land in the green range. This is step 3, experiment 5, in a whole picture. |
 | `step5.check.2.q` | Some speckle on the wall and plate is selected. Which limit do you think removes it? |
 | `step5.check.2.a` | Min saturation |
 | `step5.check.2.b` | Min value |
@@ -544,6 +552,8 @@ Upload errors:
 | `list.delete` | Delete |
 | `list.delete.aria` | Delete {name} |
 | `list.reset` | Reset app data… |
+| `list.reset.hint` | Deletes every saved experiment from this browser. It does not change the controls. |
+| `list.reset.aria` | Reset app data: delete all saved experiments |
 | `list.error` | Saved experiments couldn't be loaded. |
 | `list.error.retry` | Try again |
 | `restore.done` | Restored "{name}". |
@@ -562,7 +572,7 @@ Storage states:
 | `storage.blocked` | Close other tabs with this lesson open to finish updating. |
 | `storage.blocked.retry` | Try again |
 | `storage.resetBlocked` | Another tab with this lesson is open. The reset will finish when you close it. |
-| `storage.version` | This lesson was updated in another tab. Reload this page to keep saving. |
+| `storage.version` | This lesson changed in another tab. Reload this page to keep saving. |
 | `storage.version.reload` | Reload |
 | `storage.saveError` | The experiment couldn't be saved. Try again. |
 
@@ -661,31 +671,31 @@ Page title: **How it works**. `<title>`: How it works · From Pixels to Vision. 
 | `how.b.alt` | Architecture diagram. Netlify delivers static files to your browser. The page sends image data and your rule to a Web Worker. The worker uses OpenCV.js, with WebAssembly running the compiled code, and sends the mask, the isolated colors and the percentage back. Only when you press Save, the page stores the photo and settings in IndexedDB on this device. No photo is uploaded. |
 | `how.b.boundary` | Stays on your device |
 | `how.b.netlify.title` | Netlify |
-| `how.b.netlify.text` | Delivers the static files once. It never sees your photo. |
+| `how.b.netlify.text` | Delivers the static files: the pages, the code and OpenCV.js. It runs no code for you and never sees your photo. |
 | `how.b.browser.title` | Your browser: page and JavaScript |
-| `how.b.browser.text` | Shows the lab, reads your photo, sends work to the worker, and draws the results. |
+| `how.b.browser.text` | Shows the lab, reads your photo on this device, shrinks a large one to at most 1,600 pixels on its longest side, sends the pixels and your rule to the worker, and draws the results. |
 | `how.b.worker.title` | Web Worker |
-| `how.b.worker.text` | A background thread, so the sliders stay smooth while the picture is processed. |
+| `how.b.worker.text` | A background thread. It loads OpenCV.js once and does all the color work there, so the sliders stay smooth while a picture is processed. |
 | `how.b.opencv.title` | OpenCV.js |
-| `how.b.opencv.text` | The computer-vision library. It converts colors, checks ranges and makes the mask. |
+| `how.b.opencv.text` | The computer-vision library. It converts colors, checks ranges, makes the mask, keeps the selected colors and counts them. |
 | `how.b.wasm.title` | WebAssembly |
 | `how.b.wasm.text` | Runs OpenCV's compiled code quickly and safely inside the browser. |
 | `how.b.idb.title` | IndexedDB |
 | `how.b.idb.text` | A database in this browser. It holds saved experiments, and only when you press Save. |
-| `how.b.arrow.files` | static files, delivered once |
-| `how.b.arrow.toWorker` | image data and your rule |
+| `how.b.arrow.files` | static files only |
+| `how.b.arrow.toWorker` | the picture once, then your rule |
 | `how.b.arrow.fromWorker` | mask, isolated colors, % selected |
 | `how.b.arrow.save` | photo and settings, only on Save |
 | `how.b.arrow.none` | no photo is uploaded |
-| `how.b.seq.title` | What happens when you move a slider |
-| `how.b.seq.1` | The page sends your new rule to the worker. |
-| `how.b.seq.2` | The worker runs OpenCV.js. WebAssembly executes the compiled operations. |
+| `how.b.seq.title` | What happens when you move a slider on a photo |
+| `how.b.seq.1` | The page sends only your new rule to the worker. The picture is already there. |
+| `how.b.seq.2` | The worker uses OpenCV.js on the HSV copy it made when the picture loaded. WebAssembly runs the compiled range check, mask and count. |
 | `how.b.seq.3` | The worker sends back the mask, the isolated colors and the count. |
 | `how.b.seq.4` | The page draws them. Only the newest result is shown. |
 | `how.b.seq.5` | Nothing leaves your device. |
-| `how.b.engine` | OpenCV is written in C++. WebAssembly is a compact format that lets browsers run code like that at close to native speed inside the browser's sandbox. OpenCV.js comes as one file of about 10.5 MiB with the WebAssembly inside it. This lab uses OpenCV.js 4.13.0. It starts when the page opens, which is why a step may say "Preparing the color engine…" for a moment. |
+| `how.b.engine` | OpenCV is written in C++. WebAssembly is a compact format that lets browsers run code like that at close to native speed inside the browser's sandbox. OpenCV.js comes as one file of about 10.5 MiB with the WebAssembly inside it. This lab uses OpenCV.js 4.13.0. It starts loading as soon as you open the lab, which is why a step may say "Preparing the color engine…" for a moment. |
 | `how.b.order` | Python tutorials show colors as B, G, R. Browsers hand over R, G, B, A. The lab converts carefully so the B, G, R numbers match Python OpenCV, and HSV is computed from the right channel order. In 8-bit images, hue runs from 0 to 179 (half-degrees), and saturation and value run from 0 to 255. |
-| `how.storage` | Nothing is saved until you press Save experiment. Then the lab stores the original picture file, your six range numbers, a name, the date and the coverage. You can restore an experiment, delete it, or reset all app data. Saved experiments stay in this browser on this device. There is no account and no server copy. Clearing your site data removes them. Your browser may also remove them if space runs low, when a private window closes, or (in Safari) after about a week of not using the app, so don't treat this as a backup of your only copy of a picture. |
+| `how.storage` | Nothing is saved until you press Save experiment. You find it in step 5, in Free exploration. Then the lab stores the original picture file and its file name, your six range numbers, the pixel counts, a name, the date and the coverage. You can restore an experiment, delete it, or reset all app data. Saved experiments stay in this browser on this device. There is no account and no server copy. Large pictures are processed at a smaller size, but Save keeps your original file. Clearing your site data removes them. Your browser may also remove them if space runs low, when a private window closes, or (in Safari) after about a week of not using the app, so don't treat this as a backup of your only copy of a picture. |
 | `how.privacy` | There is no backend, no sign-in, no tracking and no AI service. The sample scenes are generated pictures, not camera photos. |
 | `how.link.lab` | Back to the lab |
 | `how.link.more` | More to read |
