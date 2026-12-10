@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!--
   identity.svg (wide). Pixels => HSV numbers => binary mask => vision. Original artwork, system fonts only.
-  Colours of the pixel cells and the iris are literal (experimental colours). Text and strokes follow the page tokens
+  Colors of the pixel cells and the iris are literal (experimental colors). Text and strokes follow the page tokens
   when the file is inlined, and fall back to the built-in values when it is loaded with an img element.
 
   FOR IRIS TO CHECK. OpenCV 8-bit HSV: H 0-179, S 0-255, V 0-255. cv.inRange is inclusive on both ends.
@@ -38,7 +38,7 @@
 -->
 <svg xmlns="http://www.w3.org/2000/svg" class="fx" viewBox="0 0 800 250" width="800" height="250" role="img" aria-labelledby="id-t id-d">
   <title id="id-t">From pixels to vision</title>
-  <desc id="id-d">A 5 by 5 grid of coloured pixels. Three pixels, A, B and C, are listed with their hue, saturation and value numbers. The rule hue 8 to 22 and saturation at least 100 turns the grid into a 5 by 5 black and white mask where the orange pixels are white. The mask feeds an eye with a green iris.</desc>
+  <desc id="id-d">A 5 by 5 grid of colored pixels. Three pixels, A, B and C, are listed with their hue, saturation and value numbers. The rule hue 8 to 22 and saturation at least 100 turns the grid into a 5 by 5 black and white mask where the orange pixels are white. The mask feeds an eye with a green iris.</desc>
   <style>
     .fx{--fx-ink:#1d1d1f;--fx-mute:#545458;--fx-line:#8e8e93;--fx-surf:#fff}
     @media (prefers-color-scheme:dark){.fx{--fx-ink:#f5f5f7;--fx-mute:#aeaeb2;--fx-surf:#1c1c1e}}

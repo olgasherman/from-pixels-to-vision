@@ -12,7 +12,7 @@
 -->
 <svg xmlns="http://www.w3.org/2000/svg" class="fx" viewBox="0 0 320 880" width="320" height="880" role="img" aria-labelledby="idn-t idn-d">
   <title id="idn-t">From pixels to vision</title>
-  <desc id="idn-d">Top to bottom: a 5 by 5 grid of coloured pixels; the hue, saturation and value numbers of pixels A, B and C with the rule hue 8 to 22 and saturation at least 100; a 5 by 5 black and white mask where the orange pixels are white; an eye with a green iris.</desc>
+  <desc id="idn-d">Top to bottom: a 5 by 5 grid of colored pixels; the hue, saturation and value numbers of pixels A, B and C with the rule hue 8 to 22 and saturation at least 100; a 5 by 5 black and white mask where the orange pixels are white; an eye with a green iris.</desc>
   <style>
     .fx{--fx-ink:#1d1d1f;--fx-mute:#545458;--fx-line:#8e8e93;--fx-surf:#fff}
     @media (prefers-color-scheme:dark){.fx{--fx-ink:#f5f5f7;--fx-mute:#aeaeb2;--fx-surf:#1c1c1e}}

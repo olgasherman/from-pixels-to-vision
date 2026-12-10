@@ -8,7 +8,7 @@
 -->
 <svg xmlns="http://www.w3.org/2000/svg" class="fx" viewBox="0 0 408 336" width="408" height="336" role="img" aria-labelledby="cm-t cm-d">
   <title id="cm-t">One orange, four descriptions</title>
-  <desc id="cm-d">The same orange colour described as RGB 255, 128, 0; as BGR 0, 128, 255; as RGBA 255, 128, 0 with alpha 255, where a half transparent version is shown on a checkerboard; and as HSV hue 15, saturation 255, value 255.</desc>
+  <desc id="cm-d">The same orange color described as RGB 255, 128, 0; as BGR 0, 128, 255; as RGBA 255, 128, 0 with alpha 255, where a half transparent version is shown on a checkerboard; and as HSV hue 15, saturation 255, value 255.</desc>
   <style>
     .fx{--fx-ink:#1d1d1f;--fx-mute:#545458;--fx-line:#8e8e93;--fx-surf:#fff}
     @media (prefers-color-scheme:dark){.fx{--fx-ink:#f5f5f7;--fx-mute:#aeaeb2;--fx-surf:#1c1c1e}}

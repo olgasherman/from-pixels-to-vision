@@ -5,7 +5,7 @@
   Inside the browser: the JavaScript UI sends image data and rules to the Web Worker and gets results back.
   The Worker runs OpenCV.js, and WebAssembly executes the compiled operations.
   IndexedDB stores the original image and the settings only when the student clicks Save, in this browser only.
-  Neutral colours only: no experimental colour appears here.
+  Neutral colors only: no experimental color appears here. WebAssembly is nested inside OpenCV.js because it is embedded in that file.
 -->
 <svg xmlns="http://www.w3.org/2000/svg" class="fx" viewBox="0 0 320 600" width="320" height="600" role="img" aria-labelledby="ar-t ar-d">
   <title id="ar-t">How the technologies work together</title>
@@ -51,10 +51,10 @@
 
   <rect class="p" x="32" y="296" width="256" height="168" rx="10"/>
   <text class="k" x="48" y="320">Web Worker</text><text class="m" x="48" y="338">off the main thread</text>
-  <rect class="o" x="48" y="350" width="224" height="50" rx="8" style="stroke-width:1.5"/>
-  <text class="b" x="60" y="372" style="font-size:14px">OpenCV.js</text><text class="m" x="60" y="390">convert + threshold</text>
-  <rect class="o" x="48" y="408" width="224" height="50" rx="8" style="stroke-width:1.5"/>
-  <text class="b" x="60" y="430" style="font-size:14px">WebAssembly</text><text class="m" x="60" y="448">runs the compiled code</text>
+  <rect class="o" x="48" y="350" width="224" height="108" rx="8" style="stroke-width:1.5"/>
+  <text class="b" x="60" y="372" style="font-size:14px">OpenCV.js</text><text class="m" x="60" y="390">convert, threshold, mask</text>
+  <rect class="o" x="60" y="400" width="200" height="50" rx="8" style="stroke-width:1.5"/>
+  <text class="b" x="72" y="422" style="font-size:14px">WebAssembly</text><text class="m" x="72" y="440">compiled OpenCV code</text>
 
   <!-- IndexedDB -->
   <path class="a" marker-end="url(#ar-ah)" d="M288 214H300V540H292"/>

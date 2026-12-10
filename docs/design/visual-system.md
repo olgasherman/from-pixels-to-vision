@@ -705,13 +705,13 @@ Shared anatomy (`.lb`): opaque, never glass. Leading edge `--lb-bar` (5 px) in t
 |---|---|---|---|---|---|
 | **Objective** | `lb-objective` (target) | Goal | `#3b4a5a` / `#b4c3d3` | `--text-objective` 19 px, weight 600, `--lh-snug`. Optional second line "Why it matters", `--text-callout` | One sentence: what the student will learn, and why. Stage 4 opens with the purpose line here |
 | **Understand** | `lb-understand` (open book) | Understand | neutral (`--text-secondary`) on `--surface-content` | `--text-instruction` 17 px, `--lh-instruction` 1.55, weight 400. Key terms in `<strong>`. Numbers in `.num` | Two to four short sentences. No formulas before the experiments |
-| **Try it yourself** | `lb-try` (two sliders) | Try it | `#0a5f63` / `#5fd0d4` | `--text-instruction` 17 px (steps), chips in `--text-label` | Section 16.5 |
-| **Check your understanding** | `lb-check` (question mark in circle) | Check | `#5b3a9e` / `#c4a8ff` | Question `--text-question` 18 px, weight 600. Choices `--text-body` | Section 16.6 |
+| **Try it yourself** | `lb-try` (two sliders) | Try it yourself | `#0a5f63` / `#5fd0d4` | `--text-instruction` 17 px (steps), chips in `--text-label` | Section 16.5 |
+| **Check your understanding** | `lb-check` (question mark in circle) | Check your understanding | `#5b3a9e` / `#c4a8ff` | Question `--text-question` 18 px, weight 600. Choices `--text-body` | Section 16.6 |
 | **Discovery** | `lb-discovery` (four-point sparkle) | Discovery | `#6b4f00` / `#f2c94c` | `--text-discovery` 18 px, weight 600 | Section 16.7 |
 
 Why these sizes: instructions at 17 px and objectives at 19 px are larger than every control label (14 px) and than the 16 px page body, so instructions are no longer visually subordinate (finding "instructions were easy to miss"). The Objective is the first thing in the column and the only 600-weight running text, so it reads as the stage's headline.
 
-States: a block is **rendered only when it applies** (Check and Discovery appear when the student reaches them, with a polite announcement; nothing above shifts; no auto-scroll). Upcoming blocks are not shown greyed out.
+States: Check appears when the student reaches it, with a polite announcement; nothing above shifts; no auto-scroll. Discovery is always present but in its **pending** state (16.7) until the experiment is done, so the student knows an aha is coming. Other upcoming blocks are not shown greyed out.
 
 ### 16.5 Try it yourself: numbered steps and chips
 
@@ -729,16 +729,23 @@ States: a block is **rendered only when it applies** (Check and Discovery appear
 
 | Part | Spec |
 |---|---|
-| Chip row | Each row has a visible **row label** (`--text-label` 600: "Start with", "Keep fixed", "Change only") and the chips (`.vchip`, 1.75rem tall, pill, `--font-numeric`, tabular). Rows wrap. Row gap `--space-2` |
+| Chip row | Each row has a visible **row label** (`--text-label` 600, from `guide.exp.start` "Starting values", `guide.exp.fixed` "Stays fixed", `guide.exp.change` "Change only") and the chips (`.vchip`, 1.75rem tall, pill, `--font-numeric`, tabular). Rows wrap. Row gap `--space-2` |
 | **Start** chip | Solid 1.5 px `--swatch-border` outline, `--surface-content` fill, letter and value (for example "H 60"). Leading `lb-start` flag icon on the row label, not in every chip |
 | **Keep fixed** chip | **Dashed** outline, padlock icon (existing lock icon) inside the chip, same text. Dashed border plus padlock plus the row word. Never color |
 | **Change only** chip | **Inverse fill** (`--text-primary` fill, `--surface-content` text), `lb-change` arrows icon. One chip only: it names the single variable the student moves. 16.83:1 / 15.63:1 (existing inverse pair) |
-| Preset button | **Set start values**: Secondary button (accent outline), `--target-min` tall, below the chips. It applies this experiment's start values. Not primary |
+| Preset button | **Load starting values** (`guide.exp.load`): Secondary button (accent outline), `--target-min` tall, below the chips. It applies this experiment's start values. Not primary |
 | Step list | `<ol>`, counter badge `--step-badge` (1.75rem circle, `--text-label` 700), step text `--text-instruction`, `--lh-instruction`, row gap `--space-3`. One action per step. Inline values use `.num` |
 | Step states | **Upcoming**: outline badge with number, text `--text-primary`. **Current**: inverse badge (number on `--text-primary` fill), text weight 600. **Done**: badge with a check icon (shape, not color), text `--text-secondary`, weight 400. Same shape logic as the step bar (section 6). `aria-current="step"` on the current item |
 | Observe line | After the steps, one plain line in `--text-instruction` that starts with a bold lead word (Wren's word, for example "Notice:"). It says what to look at, so Observe is visibly part of the pattern. No italics |
 
-Chips sit **in the guidance column, above the numbered steps**, so the starting values are read before any control is touched. The experiment panel repeats the **current values** next to each control (existing slider pair) so the student can compare with the chips.
+Chips sit **in the guidance column, above the numbered steps**, so the starting values are read before any control is touched. The experiment panel repeats the **current values** next to each control (existing slider pair) so the student can compare with the chips. The "Watch for" line (`guide.exp.watch`) is the Observe line.
+
+**Fixed and changeable controls (in the experiment area, mirrors the chips).** A slider pair that must stay fixed shows the existing disabled style (fill `--disabled-bg`, dashed field border, text `--text-secondary` 6.00:1) plus a dashed `.vchip--fixed` tag with a padlock and `guide.fixed.tag` ("Fixed: 255"). This is a deliberate lock, so it supersedes the V1 rule that disabled is only for engine failure. The one changeable pair shows an inverse `.vchip--change` tag (`guide.change.tag`, "Change this") and a 5 px `--text-primary` leading edge on its row. Shape, word and edge carry the meaning, never color.
+
+**Mode switch and experiment list (top of the guidance column).**
+- *Mode switch* (`guide.mode.label`, `guide.mode.guided`, `guide.mode.free`): a two-segment radiogroup, each segment `--target-min` tall, 1.5 px `--swatch-border` outline, pill ends. Selected = inverse fill (`--text-primary`) plus a check icon plus weight 700, unselected = `--surface-content`. The help line (`guide.mode.*.help`, `--text-callout`, `--text-secondary`) sits below. It is secondary in the column hierarchy: small and quiet, above the Objective.
+- *Free exploration*: the Try, Check and Discovery blocks are replaced by the banner `guide.free.banner` (inline status strip, info icon) and a Quiet button `guide.free.reset`. The two-column layout does not change, so the experiment does not jump.
+- *Experiment list* (`guide.exp.list`, inside the Try block): a row of numbered markers, one per experiment. Hit area `--target-min`, visible circle `--step-badge`. **Not started** = outline with number, **Active** = inverse fill with number, **Done** = check icon (the step-bar shape logic, section 6). Under the row: `guide.exp.count` ("Experiment 2 of 5") and the active state word (`guide.exp.state.*`) in text. Each marker is a button that selects its experiment.
 
 ### 16.6 Check your understanding: prediction and feedback
 
@@ -758,13 +765,14 @@ Chips sit **in the guidance column, above the numbered steps**, so the starting 
 | State | Surface and border | Icon | Word (visible) | Content |
 |---|---|---|---|---|
 | **Correct** | `--feedback-correct-bg`, 2 px solid `--success` | check in circle, `--success` | "Correct" (`--text-headline` 600) | One to three sentences of explanation, `--text-body`. Then the Understand text may follow |
-| **Try again** | `--lb-check-bg`, 2 px solid `--lb-check` | `lb-retry` circular arrow, `--lb-check` | "Not quite yet" (supportive, Wren's wording) | A hint, never the answer. A **Try again** secondary button. The wrong card shows the tag "Your choice" (word, `--text-label`) |
+| **Try again** | `--lb-check-bg`, 2 px solid `--lb-check` | `lb-retry` circular arrow, `--lb-check` | `guide.check.notquite` "Not quite." | A hint, never the answer, then `guide.check.retry` ("Pick another answer to try again"). **No button**: the choices stay enabled and picking another answer re-evaluates. The chosen card shows the tag `guide.check.yours` ("Your answer", word, `--text-label`) |
+| **Correct** word | `guide.check.correct` "Correct." | | | |
 
-Never red, never a cross, never a shake. The two states differ by **icon shape, border color, word and the presence of a button**. Both fit in 38rem. The text contrast pairs are in 16.14.
+Never red, never a cross, never a shake. The two states differ by **icon shape, border color, word and the retry line**. Both fit in 38rem. The contrast pairs are in 16.16.
 
 ### 16.7 Discovery (the aha callout)
 
-`.lb--discovery`: tint `--lb-discovery-bg`, **2 px solid `--lb-discovery` border all round plus the 5 px leading edge**, so it is the only block with a full outline, and the only one that looks "closed". Header: sparkle icon and the word "Discovery". Body: the one-sentence finding in `--text-discovery` (18 px, 600), optional supporting line `--text-body` and an optional bridge line to the next experiment ("Now try …", `--text-callout`). Appears when the student has made the observation, in place, with a polite announcement. Motion: opacity 0 to 1 over `--duration-standard` (none under reduced motion). No confetti, no bounce, no loop. It does not use the warning triangle or the warning color.
+`.lb--discovery`: tint `--lb-discovery-bg`, **2 px solid `--lb-discovery` border all round plus the 5 px leading edge**, so it is the only block with a full outline, and the only one that looks "closed". Header: sparkle icon and the word "Discovery". Body: the one-sentence finding in `--text-discovery` (18 px, 600), optional supporting line `--text-body` and an optional bridge line to the next experiment ("Now try …", `--text-callout`). **Pending state** (before the experiment is done): the same box with a 2 px **dashed** `--lb-discovery` border on `--surface-content`, the sparkle icon and `guide.discovery.pending` in `--text-secondary`. When the experiment is done, a secondary button `guide.discovery.show` appears inside it; pressing it fills the box in place (`guide.discovery.revealed`), with a polite announcement. Nothing above shifts. Motion: opacity 0 to 1 over `--duration-standard` (none under reduced motion). No confetti, no bounce, no loop. It does not use the warning triangle or the warning color.
 
 ### 16.8 Reset this experiment vs Reset app data
 
@@ -774,11 +782,11 @@ Never red, never a cross, never a shake. The two states differ by **icon shape, 
 | Variant | **Quiet** (`.btn-quiet`): transparent, 1.5 px `--swatch-border` outline, `--text-primary` text, `lb-reset` counter-clockwise arrow | **Destructive quiet**: 1.5 px `--fail` outline, `--fail` text, trash icon |
 | Where | Experiment panel header, trailing edge, at every stage | Footer of the Saved experiments list on stage 5 only, behind a 1 px rule and `--space-6` |
 | Never together | They never share a row, group or panel. At least a full section apart | |
-| Confirmation | None. It acts instantly. An inline polite line "Back to the start values" appears beside it for 4 s (`--text-callout`, `--text-secondary`, no toast) | Confirmation dialog (9.1), initial focus Cancel |
-| Caption | One visible line under the button on desktop, and under the button group on narrow, `--text-callout`, `--text-secondary`: it says only this stage is reset and saved experiments are untouched | The dialog body names what is lost |
+| Confirmation | None. It acts instantly. The inline polite line `guide.exp.reset.done` appears beside it for 4 s (`--text-callout`, `--text-secondary`, no toast). In free exploration the button reads `guide.free.reset` | Confirmation dialog (9.1), initial focus Cancel |
+| Caption | `guide.exp.reset.hint` always visible under the button (`--text-callout`, `--text-secondary`): "Nothing is deleted" | The dialog body names what is lost |
 | Size | `--target-min` (2.75rem) tall, padding `0 var(--space-4)` | Same |
 
-Secondary (accent outline) is kept for the **Set start values** preset and Back, so the three levels read as: accent outline = do this next, neutral outline = undo this experiment, red outline = destroy saved data.
+Secondary (accent outline) is kept for **Load starting values** and Back, so the three levels read as: accent outline = do this next, neutral outline = undo this experiment, red outline = destroy saved data.
 
 ### 16.9 Unlock hint
 
@@ -787,9 +795,9 @@ Secondary (accent outline) is kept for the **Set start values** preset and Back,
 | Part | Spec |
 |---|---|
 | Surface | `--surface-content`, 2 px **dashed** `--text-secondary` border (the same dashed language as the locked step), radius `--radius-field`, padding `--space-3` `--space-4` |
-| Header | Lock icon and the sentence "To unlock the next stage:" (`--text-callout` 600, `--text-primary`) |
-| Checklist | `<ul>`; each line is an icon plus words. **Not yet**: empty circle outline plus the requirement ("Move the hue slider"). **Done**: check in circle plus the same words in `--text-secondary`. Each item also has `.sr-only` text "done" or "not yet". Maximum three lines |
-| **Unlocked** | `data-state="unlocked"`: border becomes **2 px solid `--success`**, the lock turns into the `lb-unlock` padlock, and the header says the stage is unlocked (Wren's wording). The step bar marker changes as in section 6 and the footer shows Next (section 7.11). The step-done strip (7.11) remains the success cue |
+| Header | Lock icon and `unlock.how` ("To unlock step {n}: answer the question, or finish one experiment.", `--text-callout` 600, `--text-primary`) |
+| Checklist | Two alternatives joined by a visible word "or" (Wren's flow: either one unlocks). Each line is an icon plus words: "Answer the question" and "Finish one experiment". **Not yet**: empty circle outline. **Done**: check in circle, words in `--text-secondary`. Each item has `.sr-only` "done" or "not yet" |
+| **Unlocked** | `data-state="unlocked"`: border becomes **2 px solid `--success`**, the lock turns into the `lb-unlock` padlock, and the header becomes `unlock.met` ("Step {n} is unlocked."). On stage 5 the hint shows `unlock.last` with an info icon and no lock. The step bar marker changes as in section 6 and the footer shows Next (section 7.11). The step-done strip (7.11) remains the success cue |
 | Announcement | Polite, once, when the state flips (`a11y.nextReady`). The hint is otherwise not live |
 | Free exploration | The hint never disables a control. Unrestricted exploration stays available |
 
@@ -803,8 +811,8 @@ Two parts, both on neutral surfaces.
 
 | Part | Desktop (≥ 64rem) | Tablet and narrow |
 |---|---|---|
-| **Hero** | `h1` (`--text-display`) with a lead (`--text-headline`, 400, `--text-secondary`, max `--prose-max`) on the left (6 columns of the 12-column grid). On the right (6 columns) a `.content-panel` (padding `--space-5`) with `identity.svg`. Under the lead: the key message in `--text-title-1`, 700, as **three short lines** ("Same color." / "Different numerical descriptions." / "Different purposes."), then **one primary button** to start stage 1 | Stacked: heading, lead, panel with `identity-narrow.svg` (via `picture`, `max-width: 22rem`, centered), key message, button (full width) |
-| **Four descriptions** | `color-models.svg` in a content panel on the left (5 columns, `max-width: var(--diagram-w)`); a `<dl>` on the right (7 columns): term in `--text-headline` 600, definition in `--text-instruction`. Four entries only: RGB, BGR, RGBA, HSV, each one sentence. **No formulas** | Art first, then the `<dl>` |
+| **Hero** | Kicker `intro.kicker` (`--text-label` 600, `--text-secondary`), then `h1` = `intro.title` (`--text-display`, 700; the three sentences each on their own line), then the lead `intro.lead` (`--text-headline`, 400, `--text-secondary`, max `--prose-max`) on the left (6 columns of the 12-column grid). On the right (6 columns) a `<figure class="content-panel">` (padding `--space-5`) with `identity.svg`, `alt` = `intro.illustration.alt`, `figcaption` = `intro.ill.caption` (`--text-callout`, `--text-secondary`). Under the lead: three plain lines `intro.how`, `intro.unlock`, `intro.noformulas` (`--text-instruction`, each with a 20 px icon: `lb-try`, lock, `lb-understand`), then **one primary button** `intro.cta` | Stacked: kicker, heading, lead, figure with `identity-narrow.svg` (via `picture`, `max-width: 20rem`, centered), the three lines, button (full width) |
+| **Four descriptions** | `h2` `intro.why.title` and `intro.why.body` first. Then `color-models.svg` in a `<figure class="content-panel">` on the left (5 columns, `max-width: var(--diagram-w)`, `figcaption` = `intro.example`); a `<dl>` on the right (7 columns): term `intro.*.title` in `--text-headline` 600, definition `intro.*.body` in `--text-instruction`. Four entries only. **No formulas** | Art first, then the `<dl>` |
 
 The art panels are opaque neutral and carry the colors, so the identity colors sit on a neutral surface. There is exactly one primary button on the screen (the hero button). The intro is not glass.
 
@@ -843,7 +851,9 @@ All files are in `docs/design/assets/`. Original artwork, no external references
 
 **Accessibility.** If used as an `img`, give it `alt` from `copy.md` and put the full description in the `figcaption` (the in-file `<title>` and `<desc>` serve direct viewing and inlining). If inlined, keep `role="img"` and `aria-labelledby` as written. Smallest text in the diagrams is 13 px at design size; at 288 px display width (320 px viewport) the 320-wide diagrams scale to 0.9, so text stays near 12 px. ⚠️ Quinn checks legibility at 320 px.
 
-**Text in the SVGs** (short labels, for Wren to align with `copy.md`; `copy.md` has no Version 2 keys yet): "Pixels", "HSV numbers", "Mask 255 / 0", "Vision", "Rule: H 35–85, S ≥ 100"; "RGB / display order", "BGR / OpenCV order", "RGBA / RGB + opacity (alpha)", "HSV / hue · saturation · value"; "Original photo / RGBA pixels", "Convert to HSV / RGBA → RGB → HSV", "Apply the rule / in range: yes or no", "Binary mask / white 255, black 0", "Isolate colors / and compute coverage"; "Netlify / static files only", "files", "No photo is uploaded", "Browser / on your device", "JavaScript UI / sliders, images, results", "image + rules", "results", "Web Worker / off the main thread", "OpenCV.js / convert + threshold", "WebAssembly / runs the compiled code", "on Save only", "IndexedDB / photo + settings, local only". If Wren changes a word, Sable edits the SVG (one owner).
+**One story in every asset: orange.** The identity illustration, the pipeline and `color-models.svg` all use the lesson's orange (H 15, S 255, V 255). The identity rule is **H 8–22, S ≥ 100** (OpenCV H 0–179, inclusive). Pixel A is the orange (selected), B is the same hue at S 60 (fails saturation), C is green (fails hue). The pipeline scene is an orange circle, a green ellipse and a blue rectangle on gray: only the circle passes, so box 2 shows H 15, S 255, V 255 (Felix's SVG-2 is resolved by this redesign; the green ellipse he measured as H 69, S 208, V 168 now correctly fails the rule). Iris: please run the 25 cells in the `identity.svg` comment.
+
+**Text in the SVGs**, aligned with `copy.md` (US spelling, SVG-4): identity titles are exactly `intro.ill.pixels` ("Colored pixels"), `intro.ill.numbers`, `intro.ill.mask`, `intro.ill.vision`. Pipeline titles are `how.a2.box.*.title` ("Original photo", "Convert to HSV", "Apply your rule", "Binary mask", "Isolate and count"); the small captions are shorter than `how.a2.box.*.text`, so the HTML beside the diagram carries the full text. Architecture: "Netlify / static files only", "static files, delivered once" (HOW-3 may change this to `how.b.arrow.files`; edit the SVG then), "No photo is uploaded" (`how.b.arrow.none`, capitalized), "Browser / Stays on your device" (`how.b.boundary`), "Page and JavaScript", "image data + rule", "results", "Web Worker / off the main thread", **WebAssembly nested inside OpenCV.js** (SVG-1, because it is embedded in that file), "only on Save", "IndexedDB / photo + settings, local only". `color-models.svg` carries "RGB", "BGR", "RGBA", "HSV" with short sub-labels. If Wren changes a word, Sable edits the SVG (one owner).
 
 ### 16.15 Dark theme, forced colors, reduced motion, reduced transparency
 
@@ -899,7 +909,7 @@ Block accents on glass: none. Learning blocks never sit on glass.
 
 | Item | Owner | Note |
 |---|---|---|
-| Copy keys for blocks, chips, feedback, unlock hint, intro and the SVG labels | Wren | `copy.md` has no V2 keys at the time of writing. SVG labels listed in 16.14 |
+| SVG labels vs `copy.md` after Wren applies Felix's HOW-3 and HOW-4 (arrow wording) | Wren, Sable | Section 16.14 lists what the SVGs say. Sable edits the SVG if the arrow strings change |
 | Confirm HSV numbers (orange 15, 255, 255 and the four red examples) and the identity cell table | Iris | XML comments in `identity.svg` and `color-models.svg` |
 | Add the new contrast pairs (16.16) | Quinn | Also check 1366 × 768 guide fit and 320 px legibility |
 | Container queries and `:has` are optional. Stacked layout is the fallback | Leo | Section 16.3 |
