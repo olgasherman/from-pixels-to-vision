@@ -164,11 +164,13 @@ export const stateText = (page, n, i) => page.locator(`#step-${n} .exp-list > li
 export const openExp = async (page, n, i) => { await page.locator(`#step-${n} .exp-list > li`).nth(i).locator('button.exp-head').click(); };
 /** Press "Load starting values" of experiment i (it must be the expanded one). */
 export const loadStart = async (page, n, i) => {
-  // A Done experiment's detail folds away (S-03b): open its header again first, then press the button.
+  // A Done experiment's detail folds away (S-03b), and the fold can land a moment after the experiment completes: open the header
+  // again whenever the button is hidden, then press it.
   const li = page.locator(`#step-${n} .exp-list > li`).nth(i);
-  const head = li.locator('button.exp-head');
-  if ((await head.getAttribute('aria-expanded')) !== 'true') await head.click();
-  await li.locator('button.exp-load').click();
+  const head = li.locator('button.exp-head'); const load = li.locator('button.exp-load');
+  await page.waitForTimeout(400);                                                         // let a pending fold settle
+  for (let k = 0; k < 3 && !(await load.isVisible()); k++) { await head.click(); await page.waitForTimeout(150); }
+  await load.click();
 };
 export const resetExp = (page) => VIS(page).getByRole('button', { name: 'Reset this experiment', exact: true }).click();
 export const isDone = async (page, n, i) => (await page.locator(`#step-${n} .exp-list > li`).nth(i).getAttribute('data-state')) === 'done';
