@@ -56,6 +56,7 @@ export function createStep5(ctx) {
     saving: false,
     storageStarted: false,
     failures: 0,
+    versionChanged: false, // another tab upgraded the database: keep the reload notice visible
   };
   let stage = null;
   let fruit = null;        // { file, prepared } fetched and prepared once (Felix FLOW-1), so re-entering Guided does not decode again
@@ -403,7 +404,7 @@ export function createStep5(ctx) {
     noUnlock: true,
     understand: ['step5.out.original', 'step5.out.mask', 'step5.out.isolated', 'step5.coverage.explain'],
     checks: [
-      { key: 'step5.check.1', correct: 'a', exp: 0 },
+      { key: 'step5.check.1', correct: 'a', exp: 0, after: true },     // coverage meaning: asked after the student has seen the number
       { key: 'step5.check.2', correct: 'a', exp: 1 },
       { key: 'step5.check.3', correct: 'a', exp: 2 },
     ],
@@ -497,7 +498,7 @@ export function createStep5(ctx) {
     try {
       state.items = await listExperiments();
       state.listState = 'ready';
-      clear(listBanner);
+      if (!state.versionChanged) clear(listBanner);       // the "changed in another tab" notice stays until the page is reloaded (Quinn D2)
     } catch (err) {
       console.error('[step5] list failed', err);
       state.listState = err && err.code === 'unavailable' ? 'unavailable' : 'error';
@@ -508,7 +509,7 @@ export function createStep5(ctx) {
   function startStorage() {
     if (state.storageStarted) return;
     state.storageStarted = true;
-    openExperimentsDb({ onBlocked: () => showBanner('blocked'), onVersionChange: () => { showBanner('version'); refreshList(); } }).catch(() => {});
+    openExperimentsDb({ onBlocked: () => showBanner('blocked'), onVersionChange: () => { state.versionChanged = true; refreshList().then(() => showBanner('version')); } }).catch(() => {});
     refreshList();
   }
 

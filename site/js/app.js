@@ -49,7 +49,10 @@ function announce(message) {
 }
 const toast = createToast($('toast'));
 
-const ctx = { vision, engine, announce, toast, markDone };
+// Stage 3 asks its one question inside experiment 5, so its unlock text names only the experiments (Wren W6).
+const unlockHowKey = (stage) => (stage === 3 ? 'unlock.how.exp' : 'unlock.how');
+// A stage tells the shell when its mode changes: the footer line differs in Free exploration on the last stage (Wren W8).
+const ctx = { vision, engine, announce, toast, markDone, modeChanged: (n) => { if (n === current) renderFooter(); } };
 
 // ---------------------------------------------------------------- state
 const factories = [createStep1, createStep2, createStep3, createStep4, createStep5];
@@ -104,7 +107,7 @@ function renderStepper() {
       dataset: { step: n, state },
     }, h('span', { class: 'step-marker', 'aria-hidden': 'true' }, markerContent), label);
     btn.addEventListener('click', () => {
-      if (state === 'locked') { announce(t('unlock.how', { n: firstLocked() || n })); return; }
+      if (state === 'locked') { announce(t(unlockHowKey((firstLocked() || n) - 1), { n: firstLocked() || n })); return; }
       goTo(n);
     });
     list.append(h('li', { class: 'step-item' }, btn));
@@ -122,7 +125,7 @@ function renderFooter() {
   const last = current === TOTAL;
   const hint = h('div', { class: 'unlock-hint', id: 'unlock-hint', 'data-state': isDone ? 'unlocked' : 'locked' },
     last ? icon('info') : isDone ? lessonIcon('lb-unlock') : icon('lock'),
-    h('span', {}, last ? t('unlock.last') : t(isDone ? 'unlock.met' : 'unlock.how', { n: current + 1 })));
+    h('span', {}, last ? t(steps[current]?.stage?.mode === 'free' ? 'unlock.last.free' : 'unlock.last') : t(isDone ? 'unlock.met' : unlockHowKey(current), { n: current + 1 })));
   const row = h('div', { class: 'footer-row' });
   if (current > 1) {
     const back = h('button', { type: 'button', class: 'btn btn-secondary', id: 'back-btn' }, t('step.back'));
@@ -137,7 +140,7 @@ function renderFooter() {
       'aria-label': isDone ? false : t('step.next.locked.aria', { title: nextTitle }),
     }, isDone ? null : icon('lock'), t('step.next', { title: nextTitle }));
     next.addEventListener('click', () => {
-      if (!done.has(current)) { announce(t('unlock.how', { n: current + 1 })); return; }   // locked: say why, move nothing
+      if (!done.has(current)) { announce(t(unlockHowKey(current), { n: current + 1 })); return; }   // locked: say why, move nothing
       goTo(current + 1);
     });
     row.append(next);
@@ -177,7 +180,7 @@ function goTo(n, { focus = true } = {}) {
   root.classList.remove('no-stepbar');
   for (let i = 1; i <= TOTAL; i++) if (steps[i]) steps[i].section.hidden = i !== n;
   root.classList.toggle('has-result-strip', n >= 3);
-  root.classList.toggle('has-wide-strip', n === 5);          // step 5 also shows the live result strip on wide screens (decisions.md: meter fold)
+  root.classList.toggle('has-wide-strip', n === 4 || n === 5);   // steps 4 and 5 keep the live result strip pinned on wide screens (the rule is edited far from the result)
   renderStepper();
   renderFooter();
   renderEngine();

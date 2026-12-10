@@ -1,7 +1,7 @@
 // Stage 2: the same color in two encodings. HSV comes from the worker (RGBA -> RGB -> HSV), never from JS.
 // The stage's one new control is a group of four example buttons. Guided: the BGR sliders are locked and the examples set the numbers.
 import { t, degrees, percent255 } from './copy.js';
-import { h, icon, lessonIcon, createLive, createStore, rafThrottle } from './ui.js';
+import { h, icon, lessonIcon, createLive, createStore, rafThrottle, setTextKeep } from './ui.js';
 import { panel, createSwatch, bgrSliders, enginePlaceholder, sameRgb } from './common.js';
 import { createStage } from './guide.js';
 
@@ -67,9 +67,10 @@ export function createStep2(ctx) {
       return;
     }
     const [hh, s, v] = hsv;
-    rows.h.value.textContent = t('step2.h.value', { h: hh, deg: degrees(hh) });
-    rows.s.value.textContent = t('step2.s.value', { s, pct: percent255(s) });
-    rows.v.value.textContent = t('step2.v.value', { v, pct: percent255(v) });
+    const keep = /= \d+(?:°| %)/;                          // "= 100 %" and "= 30°" never break between the number and its sign (W10)
+    setTextKeep(rows.h.value, t('step2.h.value', { h: hh, deg: degrees(hh) }), keep);
+    setTextKeep(rows.s.value, t('step2.s.value', { s, pct: percent255(s) }), keep);
+    setTextKeep(rows.v.value, t('step2.v.value', { v, pct: percent255(v) }), keep);
     ['h', 's', 'v'].forEach((k, i) => { rows[k].tag.hidden = !(baseline && baseline[i] !== hsv[i]); });
     live.set(`${rows.h.value.textContent}. ${rows.s.value.textContent}. ${rows.v.value.textContent}.`);
   }
@@ -106,6 +107,7 @@ export function createStep2(ctx) {
   stage = createStage(ctx, {
     n: 2,
     total: 1,
+    fixedHint: false,                  // no control here is marked Fixed: the BGR sliders are "Set by the examples"
     understand: ['step2.understand'],
     checks: [{ key: 'step2.check.1', correct: 'a', exp: null }],
     freeChecks: ['step2.check.1'],

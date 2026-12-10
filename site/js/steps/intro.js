@@ -28,7 +28,7 @@ export function createIntro({ onStart }) {
       h('p', { class: 'intro-lead' }, t('intro.lead'))),
     h('figure', { class: 'content-panel intro-figure' },
       picture,
-      h('figcaption', {}, h('p', { class: 'intro-caption' }, t('intro.ill.caption')), h('p', { class: 'intro-rule num' }, t('intro.ill.rule')))),
+      h('figcaption', {}, h('p', { class: 'intro-caption' }, t('intro.ill.caption')), h('p', { class: 'intro-rule' }, t('intro.ill.rule')))),
     h('section', { class: 'intro-why', 'aria-labelledby': 'intro-why-title' },
       h('div', { class: 'intro-why-text' },
         h('h2', { id: 'intro-why-title' }, t('intro.why.title')),
@@ -36,7 +36,7 @@ export function createIntro({ onStart }) {
         h('dl', { class: 'model-list' }, ...models.flat())),
       h('figure', { class: 'content-panel intro-models' },
         h('img', { src: 'img/color-models.svg', alt: '', width: 408, height: 336 }),   // the figcaption carries the same words
-        h('figcaption', { class: 'num' }, t('intro.example')))),
+        h('figcaption', {}, t('intro.example')))),
     h('section', { class: 'intro-how' },
       h('ul', { class: 'intro-points' },
         h('li', {}, lessonIcon('lb-try'), h('span', {}, t('intro.how'))),

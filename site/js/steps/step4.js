@@ -194,8 +194,8 @@ export function createStep4(ctx) {
   stage = createStage(ctx, {
     n: 4,
     total: 4,
-    goalExtra: ['step4.purpose'],
-    understand: ['step4.understand.1', 'step4.understand.2', 'step4.understand.3', 'step4.understand.4'],
+    lead: 'step4.purpose',                      // purpose before mechanism (W5): the line under the heading is the question
+    understand: ['step4.understand.1', 'step4.understand.2', 'step4.understand.3', 'step4.understand.4', 'step4.lead'],
     checks: [
       { key: 'step4.check.1', correct: 'a', exp: E1, onAnswer: () => { stage.complete(E1); } },   // E1 completes on its answer, not on arrival
       { key: 'step4.check.2', correct: 'b', exp: E4 },

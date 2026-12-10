@@ -300,6 +300,7 @@ dialog.sheet::backdrop { background: var(--scrim); }
   html.has-wide-strip { --sticky-h: calc(var(--header-h) + var(--stepbar-h) + var(--resultstrip-h)); }
   html.has-wide-strip .sticky-strip { display: flex; align-items: center; gap: var(--space-3); position: sticky; top: calc(var(--header-h) + var(--stepbar-h)); z-index: 5; min-height: var(--resultstrip-h); padding: var(--space-2) var(--space-4); background: var(--surface-content); border: 1px solid var(--separator); border-radius: var(--radius-field); font-size: var(--text-label); font-weight: var(--weight-semibold); }
   html.has-wide-strip .sticky-strip .strip-pct { white-space: nowrap; }
+  html.has-wide-strip .sticky-strip .num { display: inline-flex; align-items: center; gap: var(--space-1); }   /* icon and word on one line (stage 4 strip) */
   html.has-wide-strip .sticky-strip .meter-bar--mini { max-width: 24rem; }
 }
 @media (max-width: 37.5rem) {
@@ -410,8 +411,9 @@ dialog.sheet::backdrop { background: var(--scrim); }
 .intro-why-text { display: flex; flex-direction: column; gap: var(--space-3); max-width: var(--prose-max); }
 .intro-why h2 { font-size: var(--text-title-1); line-height: var(--lh-snug); }
 .intro-why-text > p { font-size: var(--text-instruction); line-height: var(--lh-instruction); }
-.model-list { margin: var(--space-2) 0 0; display: flex; flex-direction: column; gap: var(--space-3); }
-.model-list dt { font-size: var(--text-headline); font-weight: var(--weight-semibold); }
+.model-list { margin: var(--space-2) 0 0; }                       /* no flex or grid gap: a term sits close to its own text and apart from the next term (S-06) */
+.model-list dt { margin-top: var(--space-5); font-size: var(--text-headline); font-weight: var(--weight-semibold); }
+.model-list dt:first-child { margin-top: 0; }
 .model-list dd { margin: var(--space-1) 0 0; font-size: var(--text-instruction); line-height: var(--lh-instruction); }
 .intro-models { margin: 0; padding: var(--space-4); max-width: var(--diagram-w); display: flex; flex-direction: column; gap: var(--space-3); }
 .intro-models img { display: block; width: 100%; height: auto; }
@@ -449,10 +451,15 @@ dialog.sheet::backdrop { background: var(--scrim); }
 .lab { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
 @media (min-width: 64rem) {
   .stage { grid-template-columns: var(--guide-w) minmax(0, 1fr); gap: var(--grid-gap); align-items: start; }
-  .guide-col { position: sticky; top: var(--guide-top); max-height: calc(100vh - var(--guide-top) - var(--space-4)); overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; padding-right: var(--space-1); }
+  .guide-col { position: sticky; top: var(--guide-top); max-height: calc(100vh - var(--guide-top) - var(--space-4)); overflow-y: auto; overscroll-behavior: contain; scrollbar-gutter: stable; scrollbar-width: thin; scrollbar-color: var(--text-secondary) transparent; padding-right: var(--space-1); }
   .guide-col:focus-visible { outline: var(--focus-width) solid var(--focus-ring); outline-offset: var(--focus-offset); }
+  /* the unlock line stays pinned at the top while the column scrolls (W4) */
+  .guide-col > .unlock-line { position: sticky; top: 0; z-index: 2; background: var(--surface-page); padding-block: var(--space-1) var(--space-2); margin-bottom: var(--space-1); }
+  /* scroll cue (16.3): a fade into the page ground over clipped text only, while there is more below. No animation */
+  .guide-col[data-more="true"]::after { content: ""; position: sticky; bottom: 0; display: block; height: 2.5rem; margin-top: -2.5rem; background: linear-gradient(to bottom, transparent, var(--surface-page)); pointer-events: none; }
 }
-@media (min-width: 64rem) and (max-height: 40rem) { .guide-col { position: static; max-height: none; overflow: visible; } }
+@media (min-width: 64rem) and (max-height: 40rem) { .guide-col { position: static; max-height: none; overflow: visible; } .guide-col > .unlock-line { position: static; } }
+.guide-col > .unlock-line { margin-bottom: var(--lb-gap); }
 .lead { font-size: var(--text-instruction); }
 
 /* ---- mode switch (segmented radiogroup) ---- */
@@ -477,15 +484,12 @@ dialog.sheet::backdrop { background: var(--scrim); }
 .lb__label { margin-bottom: var(--space-2); }
 .lb__body p + p { margin-top: var(--space-2); }
 .goal-text { font-size: var(--text-objective); font-weight: var(--weight-semibold); line-height: var(--lh-snug); }
-.goal-extra { font-size: var(--text-objective); line-height: var(--lh-snug); margin-top: var(--space-2); }
+.goal-extra { font-size: var(--text-instruction); line-height: var(--lh-snug); margin-top: var(--space-2); }
 .lb--understand { border-left-color: var(--swatch-border); }
 .lb--understand .lb__label { color: var(--text-secondary); }
-.understand-more { margin-top: var(--space-2); display: none; }
-@media (max-width: 63.999rem) {
-  .lb--understand .u-more { display: none; }
-  .lb--understand.is-expanded .u-more { display: block; }
-  .understand-more { display: inline-flex; align-items: center; }
-}
+.lb--understand .u-more { display: none; }                          /* first paragraph, then More, at every width (W2) */
+.lb--understand.is-expanded .u-more { display: block; }
+.understand-more { margin-top: var(--space-1); display: inline-flex; align-items: center; min-height: var(--target-min); padding-inline: 0; }   /* a 44 px target (Quinn D1) */
 
 /* experiment list */
 .exp-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
@@ -565,11 +569,14 @@ dialog.sheet::backdrop { background: var(--scrim); }
 .btn-quiet { cursor: pointer; }
 .btn-quiet .icon svg { width: 1.125rem; height: 1.125rem; }
 .exp-bar__reset { margin-inline-start: auto; }
+.fixed-hint__link { min-height: var(--target-min); }
 
 /* controls locked or highlighted by a guided experiment */
 .field-row.is-fixed .field-label { color: var(--text-secondary); }
 .field-row.is-change { padding-left: var(--space-3); border-left: 5px solid var(--text-primary); }
 .guide-tag { margin-inline-start: var(--space-2); }
+.guide-tag, .field-title .vchip { white-space: nowrap; }            /* a tag never breaks its own text (S-01) */
+.field-unit { white-space: nowrap; }                                /* the number and its % or degree sign stay together (W10) */
 .slider:disabled { cursor: not-allowed; }
 .slider:disabled::-webkit-slider-thumb { background: var(--disabled-bg); border-style: dashed; }
 .slider:disabled::-moz-range-thumb { background: var(--disabled-bg); border-style: dashed; }
@@ -602,16 +609,19 @@ dialog.sheet::backdrop { background: var(--scrim); }
   .rule-groups { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6); }
   .rule-groups .range-group { container-type: normal; }
   .rule-groups .range-inner { grid-template-columns: minmax(0, 1fr); }
+  /* three narrow columns: the label row (with its tag) first, the number and its unit on their own row, so the tag never meets "= 0 %" (S-01) */
+  .rule-groups .field-row { grid-template-columns: minmax(0, 1fr); grid-template-areas: "title" "input" "slider" "ends" "msg"; }
+  .rule-groups .field-input { justify-self: start; }
+  /* stage 4: the pixel and its result stay beside the rule, so cause and effect are in one view (S-04) */
+  .rule-flow { grid-template-columns: minmax(0, 1fr) minmax(0, 1.7fr); grid-template-areas: "data rule" "result rule"; align-items: start; }
+  .rule-flow > .panel--data { grid-area: data; }
+  .rule-flow > .panel--rule { grid-area: rule; }
+  .rule-flow > .panel--result { grid-area: result; }
+  .rule-flow > .connector { display: none; }
 }
 @container lab (min-width: 52rem) {
   .lab-split { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); }
   .lab-side { order: 0; }
-}
-/* three panels side by side only when each has room (the Fixed chip and the value readout collide below this) */
-@container lab (min-width: 64rem) {
-  .rule-flow { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.35fr) auto minmax(0, 1fr); }
-  .rule-flow .connector { max-width: 4.5rem; }
-  .rule-flow .connector .icon svg { transform: none; }
 }
 
 /* pixel marker on the stage 4 range strips (visual-system 16.19): a triangle, a line and the word. Shape, not color */
@@ -654,10 +664,18 @@ dialog.sheet::backdrop { background: var(--scrim); }
 .how-fig { margin: 0; padding: var(--space-4); max-width: var(--diagram-w-narrow); margin-inline: auto; width: 100%; display: flex; flex-direction: column; gap: var(--space-3); }
 .how-fig img { display: block; width: 100%; height: auto; }
 .how-fig figcaption { font-size: var(--text-callout); color: var(--text-secondary); }
+@media (max-width: 63.999rem) { .how-row > .how-fig:not(.how-fig--table) { order: -1; } }          /* S-09: on narrow screens each diagram comes before its long text */
 @media (min-width: 64rem) {
   .how-row { grid-template-columns: minmax(0, 1fr) var(--diagram-w); gap: var(--space-10); }
   .how-fig { position: sticky; top: var(--guide-top); max-width: var(--diagram-w); margin-inline: 0; }
+  /* S-10: the pinned diagram, caption included, fits the room under the header at 1366 x 768 */
+  .how-fig img { width: auto; max-width: 100%; max-height: calc(100vh - var(--guide-top) - 13rem); margin-inline: auto; }
 }
+@media (min-width: 64rem) and (max-height: 40rem) { .how-fig { position: static; } }
+/* S-08: the hue table is not a diagram. It gets its own full-width row, and a triple like "0, 255, 255" never breaks */
+.how-row:has(> .how-fig--table) { grid-template-columns: minmax(0, 1fr); }
+.how-fig--table { max-width: 38rem; margin-inline: 0; position: static; }
+.hue-table td.num, .hue-table th[scope="row"] { white-space: nowrap; }
 .how-steps, .tech-list, .arrow-list, .seq-list { margin: 0; padding-inline-start: var(--space-6); display: flex; flex-direction: column; gap: var(--space-3); }
 .tech-list ul { margin: var(--space-2) 0 0; padding-inline-start: var(--space-5); display: flex; flex-direction: column; gap: var(--space-2); }
 .boundary-label { font-weight: var(--weight-bold); }
@@ -681,6 +699,9 @@ dialog.sheet::backdrop { background: var(--scrim); }
   .mode-seg:has(.mode-radio:checked) { background: Highlight; color: HighlightText; forced-color-adjust: none; }
   .example-btn[aria-pressed="true"] { background: Highlight; color: HighlightText; border-color: Highlight; forced-color-adjust: none; }
   .exp-item.is-active .exp-num { background: CanvasText; color: Canvas; forced-color-adjust: none; }
+  .exp-item[data-state="done"].is-active .exp-num { background: Canvas; color: CanvasText; forced-color-adjust: auto; }     /* S-12: the check stays visible in a dark system theme */
+  .guide-col[data-more="true"]::after { background: linear-gradient(to bottom, transparent, Canvas); }
+  .guide-col > .unlock-line { background: Canvas; }
   .choice.is-picked { border-color: Highlight; }
   .range-marker__line { background: CanvasText; box-shadow: 0 0 0 2px Canvas; forced-color-adjust: none; }
   .range-marker__tri { border-top-color: CanvasText; forced-color-adjust: none; }

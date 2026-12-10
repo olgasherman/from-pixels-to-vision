@@ -13,9 +13,12 @@ let uid = 0;
  * @param {object} cfg
  * @param {number} cfg.n                 stage number 1-5
  * @param {number} cfg.total             number of experiments (keys step{n}.e{i}.*)
- * @param {string[]} [cfg.goalExtra]     extra copy keys under the goal sentence (stage 4 purpose)
- * @param {string[]} cfg.understand      copy keys, one paragraph each. On narrow screens only the first is shown until More
- * @param {Array<{key:string, correct:string, exp:number|null, vars?:object, onAnswer?:(letter,correct)=>void}>} [cfg.checks]
+ * @param {string} [cfg.lead]            copy key for the line under the heading (default step{n}.lead; stage 4 uses its purpose line)
+ * @param {boolean} [cfg.fixedHint]      show the "Fixed controls stay put" hint and its link in the experiment bar (default true)
+ * @param {string[]} cfg.understand      copy keys, one paragraph each. Only the first is shown until More, at every width
+ * @param {Array<{key:string, correct:string, exp:number|null, after?:boolean, vars?:object, onAnswer?:(letter,correct)=>void}>} [cfg.checks]
+ *        exp = the experiment the question belongs to. It sits INSIDE that experiment's detail, before the numbered steps (predict first),
+ *        or after them when `after` is true. exp null = a stage-level question above the experiment list.
  * @param {string[]} [cfg.freeChecks]    check keys that stay visible in Free exploration
  * @param {object} [cfg.vars]            placeholders for experiment strings (stage 5)
  * @param {boolean[]} [cfg.announceChange]  per experiment: false when the "change" text is not a control name
@@ -48,18 +51,21 @@ export function createStage(ctx, cfg) {
 
   // ------------------------------------------------------------------ section skeleton
   const heading = h('h2', { id: `step${n}-heading`, class: 'step-heading', tabindex: '-1' }, t(`step${n}.heading`));
-  const lead = h('p', { class: 'lead' }, t(`step${n}.lead`));
+  const lead = h('p', { class: 'lead' }, t(cfg.lead || `step${n}.lead`));
   const headExtras = h('div', { class: 'stage-links' });
   const guideInner = h('div', { class: 'guide-inner' });
-  const guideCol = h('div', { class: 'guide-col', id: `${id}-guide` }, guideInner);
+  const unlockLine = h('p', { class: 'unlock-line' });      // pinned at the top of the guide column (it stays in view while the column scrolls)
+  const guideCol = h('div', { class: 'guide-col', id: `${id}-guide` }, unlockLine, guideInner);
   const labSlot = h('div', { class: 'lab' });
   const barTitle = h('p', { class: 'exp-bar__title' });
   const barState = h('span', { class: 'tag exp-bar__state' });
   const resetBtn = h('button', { type: 'button', class: 'btn-quiet exp-bar__reset' });
   const resetHint = h('p', { class: 'exp-bar__hint' }, t('guide.exp.reset.hint'));
+  const fixedLink = h('button', { type: 'button', class: 'btn-link fixed-hint__link' }, t('guide.fixed.hint.link'));
+  const fixedHint = h('p', { class: 'exp-bar__hint fixed-hint' }, t('guide.fixed.hint'), ' ', fixedLink);
   const resetStatus = h('p', { class: 'exp-bar__status', role: 'status' });
   const bar = h('div', { class: 'exp-bar' },
-    h('div', { class: 'exp-bar__row' }, h('div', { class: 'exp-bar__id' }, barTitle, barState), resetBtn), resetHint, resetStatus);
+    h('div', { class: 'exp-bar__row' }, h('div', { class: 'exp-bar__id' }, barTitle, barState), resetBtn), resetHint, cfg.fixedHint === false ? null : fixedHint, resetStatus);
   const labCol = h('div', { class: 'lab-col' }, bar, labSlot);
   const section = h('section', { id: `step-${n}`, class: 'step', 'aria-labelledby': heading.id, hidden: true },
     heading, lead, headExtras, h('div', { class: 'stage' }, guideCol, labCol));
@@ -77,16 +83,14 @@ export function createStage(ctx, cfg) {
   const modeBox = h('div', { class: 'mode-box' }, modeLegend,
     h('div', { class: 'mode-switch', role: 'radiogroup', 'aria-labelledby': modeLegend.id }, ...segments), modeHelp);
 
-  // ------------------------------------------------------------------ unlock line (top of the guide column)
-  const unlockLine = h('p', { class: 'unlock-line' });
+  // ------------------------------------------------------------------ guide notes
   const returnNote = h('div', { class: 'guide-note', role: 'status', hidden: true });
 
   // ------------------------------------------------------------------ Goal and Understand
   const goalBlock = h('div', { class: 'lb lb--objective', id: `${id}-goal` },
     h('p', { class: 'lb__label' }, lessonIcon('lb-objective'), t('guide.goal.label')),
     h('div', { class: 'lb__body' },
-      h('p', { class: 'goal-text' }, t(`step${n}.goal`)),
-      ...(cfg.goalExtra || []).map((key) => h('p', { class: 'goal-extra' }, t(key)))));
+      h('p', { class: 'goal-text' }, t(`step${n}.goal`))));
 
   const moreBtn = h('button', { type: 'button', class: 'btn-link understand-more', 'aria-expanded': 'false', 'aria-controls': `${id}-understand-body` }, t('guide.understand.more'));
   const understandBody = h('div', { class: 'lb__body', id: `${id}-understand-body` },
@@ -113,21 +117,26 @@ export function createStage(ctx, cfg) {
     const stepsEl = h('ol', { class: 'exp-steps' }, ...Array.from({ length: stepCount }, (_, s) => h('li', {}, tv(k(i, `step.${s + 1}`)))));
     const chipRow = (labelKey, iconEl, chipClass, text) => h('div', { class: 'chip-row' },
       h('dt', { class: 'chip-label' }, iconEl, t(labelKey)), h('dd', { class: `vchip vchip--wrap ${chipClass}` }, chipClass.includes('fixed') ? icon('lock') : null, text));
+    // Predict first (ux-flow 5.1): the experiment's question sits between "Load starting values" and the numbered steps, so it is
+    // read before any control is touched. A question marked `after` (stage 5 coverage) sits after the steps instead.
+    const checkBefore = h('div', { class: 'slot exp-check' });
+    const checkAfter = h('div', { class: 'slot exp-check' });
     const detail = h('div', { class: 'exp-detail', id: `${id}-exp-${i}` },
       h('dl', { class: 'chips' },
         chipRow('guide.exp.start', lessonIcon('lb-start'), '', tv(k(i, 'start'))),
         chipRow('guide.exp.fixed', null, 'vchip--fixed', tv(k(i, 'fixed'))),
         chipRow('guide.exp.change', lessonIcon('lb-change'), 'vchip--change', tv(k(i, 'change')))),
-      loadBtn, stepsEl,
+      loadBtn, checkBefore, stepsEl,
       hasCopy(k(i, 'hint')) ? h('p', { class: 'exp-hint' }, tv(k(i, 'hint'))) : null,
-      h('p', { class: 'exp-watch' }, h('strong', {}, `${t('guide.exp.watch')}: `), tv(k(i, 'watch'))));
+      h('p', { class: 'exp-watch' }, h('strong', {}, `${t('guide.exp.watch')}: `), tv(k(i, 'watch'))),
+      checkAfter);
     const li = h('li', { class: 'exp-item', dataset: { exp: i + 1 } }, head, detail);
     head.addEventListener('click', () => {
       if (i === state.active) { state.expanded = !state.expanded; renderList(); } else loadExperiment(i, { why: 'open' });
     });
     loadBtn.addEventListener('click', () => loadExperiment(i, { why: 'load' }));
     list.append(li);
-    items.push({ li, head, num, stateEl, detail, loadBtn });
+    items.push({ li, head, num, stateEl, detail, loadBtn, checkBefore, checkAfter });
   }
   const tryBlock = h('div', { class: 'lb lb--try' }, h('p', { class: 'lb__label' }, lessonIcon('lb-try'), t('guide.try.label')), list);
 
@@ -216,7 +225,7 @@ export function createStage(ctx, cfg) {
   }
   checkDefs.forEach(buildCheck);
   const stageChecksSlot = h('div', { class: 'slot' });
-  const expCheckSlot = h('div', { class: 'slot' });
+  const hasExpCheck = (i) => checkDefs.some((c) => c.exp === i);
   const freeChecksSlot = h('div', { class: 'slot' });
   function placeChecks() {
     for (const c of checkDefs) {
@@ -224,7 +233,7 @@ export function createStage(ctx, cfg) {
       if (state.mode === 'free') {
         if ((cfg.freeChecks || []).includes(c.key)) freeChecksSlot.append(el); else el.remove();
       } else if (c.exp === null || c.exp === undefined) stageChecksSlot.append(el);
-      else if (c.exp === state.active) expCheckSlot.append(el);
+      else if (c.exp === state.active) items[c.exp][c.after ? 'checkAfter' : 'checkBefore'].append(el);
       else el.remove();
     }
   }
@@ -272,8 +281,8 @@ export function createStage(ctx, cfg) {
   // ------------------------------------------------------------------ free banner
   const freeBlock = h('div', { class: 'free-block' },
     h('p', { class: 'free-banner' }, icon('info'), t('guide.free.banner')), freeChecksSlot);
-  const guidedBlocks = h('div', { class: 'guided-blocks' }, goalBlock, understandBlock, stageChecksSlot, tryBlock, expCheckSlot, discoveryBlock, afterSlot);
-  guideInner.append(modeBox, unlockLine, returnNote, guidedBlocks, freeBlock);
+  const guidedBlocks = h('div', { class: 'guided-blocks' }, goalBlock, understandBlock, stageChecksSlot, tryBlock, discoveryBlock, afterSlot);
+  guideInner.append(modeBox, returnNote, guidedBlocks, freeBlock);
 
   // ------------------------------------------------------------------ announcements
   function expVars(i) {
@@ -290,16 +299,18 @@ export function createStage(ctx, cfg) {
     returnNote.hidden = true;
     cfg.applyExperiment(i, why);
     renderList(); renderDiscovery(); placeChecks(); renderAfter(); renderBar();
+    if (why === 'open') scrollToActive();        // opening an experiment brings it to the top of the column. Loading its values does not move the view
     if (announce) ctx.announce(loadedText(i));
   }
   function renderBar() {
     const guided = state.mode === 'guided';
-    barTitle.hidden = !guided; barState.hidden = !guided; resetHint.hidden = !guided;
+    barTitle.hidden = !guided; barState.hidden = !guided; resetHint.hidden = !guided; fixedHint.hidden = !guided;
     clear(resetBtn).append(lessonIcon('lb-reset'), guided ? t('guide.exp.reset') : t('guide.free.reset'));
     resetBtn.setAttribute('aria-describedby', guided ? `${id}-reset-hint` : '');
     if (!guided) resetBtn.removeAttribute('aria-describedby');
   }
   resetHint.id = `${id}-reset-hint`;
+  fixedLink.addEventListener('click', () => { setMode('free'); radios.free.focus(); });   // the button disappears with Guided: keep focus in the switch
   let statusTimer = null;
   resetBtn.addEventListener('click', () => {
     let message;
@@ -335,6 +346,8 @@ export function createStage(ctx, cfg) {
     }
     if (mode === 'free') cfg.onMode?.('free', { was });
     renderList(); renderDiscovery(); placeChecks(); renderAfter(); renderBar();
+    renderUnlock();
+    ctx.modeChanged?.(n);
     if (announce) ctx.announce(t(`guide.mode.announce.${mode}`));
   }
 
@@ -343,16 +356,34 @@ export function createStage(ctx, cfg) {
   function renderUnlock() {
     clear(unlockLine);
     unlockLine.dataset.state = nextState.met ? 'unlocked' : 'locked';
-    if (cfg.noUnlock) { unlockLine.append(icon('info'), h('span', {}, t('unlock.last'))); return; }
+    if (cfg.noUnlock) { unlockLine.append(icon('info'), h('span', {}, t(state.mode === 'free' ? 'unlock.last.free' : 'unlock.last'))); return; }
+    // Stage 3 has one question (experiment 5), so its unlock line names only the experiments (W6).
     unlockLine.append(nextState.met ? lessonIcon('lb-unlock') : icon('lock'),
-      h('span', {}, t(nextState.met ? 'unlock.met' : 'unlock.how', { n: nextState.n })));
+      h('span', {}, t(nextState.met ? 'unlock.met' : (n === 3 ? 'unlock.how.exp' : 'unlock.how'), { n: nextState.n })));
   }
   function unlock() { if (!cfg.noUnlock && !state.unlockedAny) { state.unlockedAny = true; ctx.markDone(n); } }
 
+  // ------------------------------------------------------------------ the guide column scrolls on wide screens
+  /** Scroll the active experiment to the top of the guide column (under the pinned unlock line). Never moves focus. */
+  function scrollToActive() {
+    if (state.mode !== 'guided' || section.hidden || getComputedStyle(guideCol).overflowY === 'visible') return;
+    const item = items[state.active].li;
+    const top = item.getBoundingClientRect().top - guideCol.getBoundingClientRect().top + guideCol.scrollTop - unlockLine.offsetHeight - 4;
+    guideCol.scrollTo({ top: Math.max(0, top), behavior: 'auto' });
+    updateMore();
+  }
+  /** `data-more` drives the bottom fade: set while there is more content below the visible part (visual-system 16.3). */
+  function updateMore() {
+    const more = getComputedStyle(guideCol).overflowY !== 'visible' && guideCol.scrollTop + guideCol.clientHeight < guideCol.scrollHeight - 4;
+    guideCol.dataset.more = String(more);
+  }
   // ------------------------------------------------------------------ watch for overflow: a scrolling guide must be keyboard reachable
   function watchScroll() {
+    guideCol.addEventListener('scroll', updateMore, { passive: true });
+    window.addEventListener('resize', updateMore);
     if (typeof ResizeObserver === 'undefined') return;
     const check = () => {
+      updateMore();
       const scrolls = guideCol.scrollHeight > guideCol.clientHeight + 1 && getComputedStyle(guideCol).overflowY !== 'visible';
       if (scrolls) { guideCol.setAttribute('role', 'region'); guideCol.setAttribute('aria-labelledby', heading.id); guideCol.tabIndex = 0; }
       else { guideCol.removeAttribute('role'); guideCol.removeAttribute('aria-labelledby'); guideCol.removeAttribute('tabindex'); }
@@ -373,6 +404,7 @@ export function createStage(ctx, cfg) {
       if (state.mode !== 'guided' || i !== state.active || state.done[i]) return false;
       if (cfg.valuesHold && !cfg.valuesHold(i)) return false;
       state.done[i] = true;
+      if (!hasExpCheck(i)) state.expanded = false;     // Done: fold the steps away so the Discovery is in view (S-03). A detail that holds a question stays open
       reveal(i, parts(i).length);
       renderList(); renderAfter();
       unlock();
@@ -396,6 +428,6 @@ export function createStage(ctx, cfg) {
   freeBlock.hidden = true;
   renderList(); renderDiscovery(); placeChecks(); renderBar(); renderUnlock();
   watchScroll();
-  api.start = () => { if (!state.started) { state.started = true; loadExperiment(0, { why: 'open', announce: false }); } };
+  api.start = () => { if (!state.started) { state.started = true; loadExperiment(0, { why: 'open', announce: false }); } else scrollToActive(); updateMore(); };
   return api;
 }

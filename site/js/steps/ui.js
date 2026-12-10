@@ -24,6 +24,13 @@ function append(el, children) {
     el.append(child instanceof Node ? child : document.createTextNode(String(child)));
   }
 }
+/** Set the text of `el`, keeping every match of `keep` (a number with its unit, like "= 100 %") on one line. textContent stays identical. */
+export function setTextKeep(el, text, keep) {
+  clear(el);
+  const re = new RegExp(`(${keep.source})`, keep.flags.replace('g', ''));
+  text.split(re).forEach((part, i) => { if (part) el.append(i % 2 ? h('span', { class: 'nowrap' }, part) : part); });
+  return el;
+}
 export const clear = (el) => { while (el.firstChild) el.removeChild(el.firstChild); return el; };
 
 // ---------- icons (own simple geometry, 24 x 24, stroke currentColor) ----------
@@ -187,7 +194,7 @@ export function sliderPair({ id, label, min, max, value, valuetext, unit, track 
     setDisabled(on) { slider.disabled = on; number.disabled = on; },
     /**
      * Guided decoration for one control row (visual-system 16.5, ux-flow 5.2).
-     * state: 'fixed' (disabled, dashed "Fixed: value" chip, describedby text), 'locked' (the same without the chip), 'change' (inverse "Change this" chip) or null.
+     * state: 'fixed' (disabled, dashed "Fixed: value" chip, describedby text), 'locked' (disabled, dashed "Set by the examples" chip, stage 2), 'change' (inverse "Change this" chip) or null.
      */
     guide(state, { channel = label, value = '' } = {}) {
       root.classList.toggle('is-fixed', state === 'fixed');
@@ -199,9 +206,11 @@ export function sliderPair({ id, label, min, max, value, valuetext, unit, track 
       slider.disabled = lock; number.disabled = lock;
       if (!state) return;
       if (lock) {
-        const tag = state === 'fixed' ? h('span', { class: 'guide-tag vchip vchip--fixed' }, icon('lock'), t('guide.fixed.tag', { value })) : null;
-        const desc = h('span', { class: 'guide-desc sr-only', id: `${key}-fixed` }, t('guide.fixed.aria', { channel, value }));
-        labelEl.after(...[tag, desc].filter(Boolean));
+        // 'fixed': dashed padlock tag "Fixed: 255". 'locked' (stage 2): the same dashed shape with a different word, "Set by the examples",
+        // because these values move when an example is pressed (visual-system 16.5, S-05). Never a locked control with no word.
+        const tag = h('span', { class: 'guide-tag vchip vchip--fixed' }, icon('lock'), state === 'fixed' ? t('guide.fixed.tag', { value }) : t('step2.locked.tag'));
+        const desc = h('span', { class: 'guide-desc sr-only', id: `${key}-fixed` }, state === 'fixed' ? t('guide.fixed.aria', { channel, value }) : t('step2.locked.aria', { channel }));
+        labelEl.after(tag, desc);
         slider.setAttribute('aria-describedby', desc.id);
       } else {
         const tag = h('span', { class: 'guide-tag vchip vchip--change' }, lessonIcon('lb-change'), t('guide.change.tag'));
