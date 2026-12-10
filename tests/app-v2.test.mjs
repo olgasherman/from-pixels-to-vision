@@ -411,7 +411,7 @@ describe('V2 guided learning (browser)', { skip }, () => {
   test('F1 Free exploration is reachable in every stage; controls work freely; Reset these controls returns to the stage defaults; answers and values survive switching', async () => {
     const { page, close } = await open();
     const val = (label) => sliderState(page, label).then((s) => Number(s.value));
-    const free = async () => { await setMode(page, 'free'); assert.equal(await VIS(page).getByRole('radio', { name: 'Free exploration' }).isChecked(), true); assert.match(await VIS(page).locator('.free-banner').innerText(), /Free exploration\. All controls are on/); await page.waitForFunction(() => /Free exploration/.test(document.querySelector('#live').textContent)); };
+    const free = async () => { await setMode(page, 'free'); assert.equal(await VIS(page).getByRole('radio', { name: 'Free exploration' }).isChecked(), true); assert.ok(norm(await VIS(page).locator('.free-banner').innerText()).includes(norm(t('guide.free.banner'))), 'the Free banner shows guide.free.banner'); await page.waitForFunction(() => /Free exploration/.test(document.querySelector('#live').textContent)); };
     // 1
     await free();
     for (const l of ['Blue (B)', 'Green (G)', 'Red (R)']) assert.equal((await sliderState(page, l)).disabled, false, `${l} enabled`);
@@ -874,4 +874,20 @@ describe('V2 guided learning (browser)', { skip }, () => {
       await close();
     });
   }
+
+  test('GR guide region: a scrolling guide column is a region named by guide.region.label; one-experiment stages show guide.exp.count.one; sentence-length chips are plain .chip-text', async () => {
+    const { page, close } = await open({ viewport: { width: 1366, height: 768 } });
+    await reachStep(page, 3);
+    const col = VIS(page).locator('.guide-col');
+    const info = await col.evaluate((e) => ({ role: e.getAttribute('role'), label: e.getAttribute('aria-label'), scrolls: getComputedStyle(e).overflowY !== 'visible' }));
+    if (info.scrolls) assert.deepEqual([info.role, info.label], ['region', t('guide.region.label')]);
+    else assert.equal(info.role, null);
+    await reachStep(page, 1);
+    const bar = norm(await page.locator('#step-1 .exp-bar__title, #step-1 .exp-bar').first().innerText());
+    const oneExp = await page.locator('#step-1 .exp-list > li').count() === 1;
+    if (oneExp) assert.ok(bar.includes(`${t('guide.exp.count.one')}:`), `one-experiment bar reads "Experiment: title": ${bar}`);
+    const chips = await page.$$eval('.exp-detail .chip-row', (rs) => rs.map((r) => { const dd = r.querySelector('dd'); return { cls: dd.className, text: dd.textContent.trim() }; }));
+    for (const c of chips) { const sentence = c.text.length > 30 || /[.!?]/.test(c.text); assert.equal(/chip-text/.test(c.cls), sentence, `chip "${c.text}" is ${sentence ? 'plain text' : 'a chip'}: ${c.cls}`); }
+    await close();
+  });
 });
