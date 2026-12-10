@@ -389,7 +389,7 @@ dialog.sheet::backdrop { background: var(--scrim); }
 @media (max-width: 37.5rem) {
   .stepbar-inner { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "nav nav" "link text"; align-items: center; gap: 0 var(--space-2); }
   .stepbar nav { grid-area: nav; }
-  .intro-link { grid-area: link; min-height: 1.5rem; padding: 0 var(--space-2); font-size: var(--text-label); }
+  .intro-link { grid-area: link; min-height: var(--target-min); padding: 0 var(--space-2); font-size: var(--text-label); }
   .stepper-narrow { grid-area: text; display: block; text-align: end; padding-bottom: 0; }
 }
 
