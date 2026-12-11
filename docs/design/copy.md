@@ -122,12 +122,6 @@ Note for Leo: `{title}` in the `stage.*.aria` strings is the short label (`stage
 | `step3.sat.value` | S {s} (0–255) = {pct} % |
 | `step3.val.label` | Value (brightness) |
 | `step3.val.value` | V {v} (0–255) = {pct} % |
-| `step3.hint.s` | Move hue, and the next slider joins you. |
-| `step3.hint.v` | Move saturation, and the last slider joins you. |
-| `step3.showAll` | Show all three sliders |
-| `step3.new` | New |
-| `step3.reveal.s` | Saturation slider added. |
-| `step3.reveal.v` | Value slider added. |
 | `step3.bgr` | BGR = ({b}, {g}, {r}) |
 | `step3.try` | Keep H = 60 and V = 192. Move S from 255 to 128 to 0. What changes? Next, restore S and move V toward zero. |
 | `step3.reset` | Reset to starting values |
@@ -140,6 +134,8 @@ Note for Leo: `{title}` in the `stage.*.aria` strings is the short label (`stage
 | `step3.sat50.done` | Set hue 60 and value 128. |
 
 Slider ends: hue `0` and `179`; saturation and value `0` and `255`.
+
+Decision D10: all three sliders show on arrival (wireframe p. 3). `step3.lead` and `step3.try` keep the wireframe wording unchanged: they already read correctly with three sliders visible, and TRY IT's order (Saturation first, then Value) is the one-at-a-time introduction. The hint, "Show all three sliders" button, "New" tags and reveal announcements are retired (section 14).
 
 ## 6. Stage 4: Creating a mask
 
@@ -421,6 +417,13 @@ Kept so old code and tests resolve. Leo removes them with the V1 code. Do not us
 
 | Key | String |
 |---|---|
+| `step3.hint.s` | Move hue, and the next slider joins you. |
+| `step3.hint.v` | Move saturation, and the last slider joins you. |
+| `step3.showAll` | Show all three sliders |
+| `step3.new` | New |
+| `step3.reveal.s` | Saturation slider added. |
+| `step3.reveal.v` | Value slider added. |
+| `exp.title` | Optional experiments (Fruit table) |
 | `stepper.aria` | Lesson steps |
 | `stepper.1` | One pixel |
 | `stepper.2` | Two encodings |

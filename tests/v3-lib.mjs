@@ -36,7 +36,7 @@ export const setSaved = (page, open = true) => page.evaluate((o) => { document.q
 /** Meter of stage 5: "N of M pixels" and "P %". */
 export async function meter(page) {
   const count = await page.locator('#step-5 .meter-count').innerText();
-  const pct = await page.locator('#step-5 .readout-xl').innerText();
+  const pct = (await page.locator('#step-5 .meter-headline').innerText()).replace(/\s+/g, ' ').trim();   // "11.2 % selected" (the % may be its own span)
   const m = count.match(/([\d,]+) of ([\d,]+) pixels/);
   return { count, pct, selected: m ? num(m[1]) : NaN, total: m ? num(m[2]) : NaN, pctNum: parseFloat(pct) };
 }
