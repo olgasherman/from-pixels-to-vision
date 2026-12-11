@@ -25,6 +25,7 @@ Owner: `orchestrator`. Format follows the `team-coordination` skill (date, decis
 | 2026-12-11 | **V3 D4, stage 4.** The pixel is fixed at HSV (60, 255, 192), with the rule starting at H 45–75 and S and V 0–255. The S/V limits sit behind a disclosure. The mask is a large white or black rectangle | orchestrator | Spec §8; wireframe p. 4 |
 | 2026-12-11 | **V3 D5, stage 5.** Fruit table loads on first entry. The default rule continues stage 4: H 45–75, S 0–255, V 0–255. Original, Mask and Isolated sit side by side, with the rule panel directly below | orchestrator | Spec §9; wireframe p. 5 |
 | 2026-12-11 | **V3 D6.** There is no separate intro page: stage 1 is the first thing on the Lab page | orchestrator | Spec §3, §4 |
+| 2026-12-11 | **V3 D7, stage 5 samples.** Switching samples keeps the current rule ("your green rule" applied to another picture); there are no per-sample presets. Reset rule returns to H 45–75, S 0–255, V 0–255. Verified counts: Fruit table 107,449 of 960,000 (11.2 %), Autumn garden 375,615 (39.1 %) | orchestrator | Spec §9 continuity; `docs/reviews/iris-v3-numbers.md` |
 
 ## Phase plan (ready to launch; launched by a session that has the Agent tool)
 | Phase | Parallel group (same turn) | Then | Exit criterion |
