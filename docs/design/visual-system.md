@@ -1,5 +1,368 @@
 # Visual system: From Pixels to Vision
 
+This file has two parts. **Part A (V3)** is the current visual language for the `refinement-v3` branch. **Part B (V1)** is the foundation and stays valid wherever Part A does not override it. When both speak, A wins. Token file: [`tokens.css`](tokens.css) (additive: every V1 token still works). Assets: [`assets/`](assets/).
+
+Evidence labels: ✅ verified (docs), 🔎 verified (run), 🧮 derived by hand, ⚠️ assumption. Sources for Part A: `docs/v3/spec.md`, `docs/v3/wireframes.pdf` (read page by page), orchestrator decisions D1 to D6, Part B, Apple HIG *Materials*, *Color*, *Accessibility* (via `knowledge/ui-designer-apple-liquid-glass/docs/`), WCAG 2.2 SC 1.4.1, 1.4.3, 1.4.11. All strings come from Wren's `copy.md`. Any words in quotes below are layout placeholders.
+
+---
+
+# Part A: V3
+
+## V3.0 Direction and the decisions I am making
+
+V3 is **calmer than V2 and flatter than V1**: one persistent header, one row of stage buttons, white cards on a neutral ground, one tinted TRY IT box per stage. No panel competes with another, nothing floats, nothing scrolls inside itself.
+
+| Decision | Why | Evidence |
+|---|---|---|
+| **No glass in the layout.** The header and the stage row are normal flow, flat on `--surface-page`. Glass remains only for the toast (and nothing else). | D2: the header must not hide content. A non-sticky bar has nothing to float over, so a blur would be decoration, and HIG says use Liquid Glass sparingly and only for controls that float above content (✅ HIG *Materials*). Part B principle 1 is narrowed accordingly. | ✅ HIG, `knowledge/.../01` |
+| **Nothing sticks on desktop.** The header is about 72 px and scrolls away. The only sticky element in V3 is the opaque result strip on narrow screens (V3.11). | Each stage fits one screen at 1366 x 768 (V3.9), so a sticky bar would only cost height. | 🧮 V3.9 |
+| **Brand green (`--brand`) for "current" and "go forward"; blue `--accent` stays for links and the focus ring.** | The wireframes use green for the current stage, Next and TRY IT. Keeping the blue focus ring means the ring is never lost against a green button. | wireframes p.1 to 5 |
+| ⚠️ **Challenge (HIG Color: "avoid using the same color to mean different things").** A green UI accent sits next to the green pixel that students judge in stages 3 to 5. | Mitigations: `--brand` is dark and muted (#1f6b43, HSV about H 71 S 205 V 107 in OpenCV units) while the pixel is (60, 255, 192) and bright. Brand color is only on chrome (stage button, Next, Save, TRY IT label, nav underline). The pixel, mask and images never sit on a green surface. Every state also has a shape (check, bold, filled vs outlined). If testers confuse them, switch `--brand` to the V1 blue with no layout change (swap two token values). | 🧮 |
+| **Buttons are 10 px rounded rectangles, not pills.** | Matches the wireframes and reads calmer next to the rectangular swatch. Hit area stays 44 px. | wireframes |
+| **The V1 "changed" tag in stage 2 is retired.** | It points at the HSV numbers that changed, which answers the stage 2 TRY IT question before the student looks. The discovery now lives only in the optional "Show discovery" disclosure. ⚠️ Wren to confirm. | spec §6 |
+| **BGR slider fills use channel hints** (blue, green, red) in stages 1 and 2, as in the wireframe. | V1 left them plain. A tinted fill helps students tie a slider to its channel. It is UI, not the judged swatch, and each fill is at least 3:1 against the track. Names and numbers stay the real signal. | wireframes p.1, 2 |
+
+## V3.1 Layer map and rules that still apply
+
+| Layer | Examples | Surface |
+|---|---|---|
+| Page | Ground | `--surface-page` (#f2f2f7 light, #000 dark) |
+| Content | Cards, swatch, mask rectangle, image panels, readouts, coverage number, saved list, dialog sheet, narrow result strip | `--surface-content`, opaque, no `opacity`, `filter` or `backdrop-filter` |
+| Instructional | TRY IT box | `--brand-tint` (opaque). Never behind a swatch or image. Text only |
+| Floating | Toast | `.glass` (unchanged) |
+
+Part B rules that do not change: glass never touches a judged color; 14 px minimum for text with a unit or range; no light weights; status is icon plus word; numbers are tabular (`.num`); 44 px targets (`--target-min`); focus ring `3px solid var(--focus-ring)`, offset 2 px, on every control.
+
+**Reading width.** Pages use `--content-max-v3` (80rem, 1280 px) with `padding-inline: var(--gutter)`. Prose (lead sentence, disclosures) is capped at `--lead-max` (48rem) so lines stay about 70 characters.
+
+## V3.2 Header (persistent, normal flow)
+
+Markup order: logo, name block, nav. One element, `<header>`, opaque `--surface-page`, no border, no shadow, no glass. Not sticky.
+
+| Part | Spec |
+|---|---|
+| Height | `--site-header-h` 4.5rem (72 px): `padding-block: 0.75rem`, so a 48 px logo fills it. 3.5rem on viewports shorter than 46rem and at least 64rem wide (logo 40 px) |
+| Logo | `assets/logo-v3.svg`, `height: var(--logo-h)` (48 px, 40 compact, 28 px at 600 px and below), `width: auto`, `alt=""` (the name beside it carries the meaning). 176 x 48 viewBox, so 176 px wide at 48 px |
+| Name | "From Pixels to Vision", `--text-brand-name` 1.5rem (24 px), 700, `--lh-tight`, `--text-primary`. A link to the Lab (`index.html`). It is **not** the page `h1`; the stage heading is |
+| Subtitle | "From numbers to color", `--text-brand-sub` 0.875rem (14 px), 400, `--text-secondary`, 2 px under the name. 6.75:1 on the page (existing pair) |
+| Gap | 16 px between logo and name block. Name block is `display: grid; row-gap: 2px` |
+| Nav | `<nav aria-label>` Lab, How It Works, Resources, on the trailing side, vertically centered. Links: `--text-body` 1rem, 600, `--text-primary`, `min-height: var(--target-min)`, `padding-inline: var(--space-3)`, radius `--radius-btn`, gap `--space-1` |
+| Current page | `aria-current="page"`, weight 700, 2 px underline in `--brand`, 6 px under the text baseline box (`text-underline-offset: 0.35em`). Brand on page is 5.8:1 (graphic needs 3:1) |
+| Hover | Underline in `--text-primary`, `--duration-fast` |
+| Narrow (at most 37.5rem) | Row 1: logo (28 px, 103 px wide) then name (`1.0625rem`, may wrap to two lines) and subtitle. Row 2: nav, `justify-content: space-between`, `flex-wrap: wrap`. No hamburger. Height about 126 px. Not sticky |
+| Dark | `--surface-page` is black. The logo switches colors by itself (V3.14) |
+
+## V3.3 Stage navigation row
+
+One row directly under the header. Left: an `<ol>` of five stage buttons. Right: the reserved Back and Next slot.
+
+```
+[ 1 BGR ] [ 2 Compare ] [ 3 HSV ] [ 4 Mask ] [ 5 Picture ]            [ Back ] [ Next ]
+```
+
+| Part | Spec |
+|---|---|
+| Row | `display: flex; align-items: center; gap: var(--space-3)`; margin `var(--space-2) 0 var(--space-4)`. The stage list takes `flex: 1`; the actions slot is `inline-size: var(--nav-actions-w)` (15.5rem) and keeps that width even when Back or Next is absent (the empty slot stays empty, so **Next never moves**; Back is absent on stage 1, Next on stage 5) |
+| Stage button (`<button>`) | `flex: 1 1 var(--stage-btn-min)` (8.5rem, grows equally), `min-height: var(--target-min)`, padding `0 var(--space-4)`, `--text-callout` 0.9375rem, weight 600, radius `--radius-btn`, text left-aligned. Label is "number, space, name" ("1 BGR"). The number is always visible |
+| **Default** | Fill `--surface-content`, 1.5 px solid `--swatch-border` (3.26:1 light, 5.22:1 dark), text `--text-primary`, weight 600 |
+| **Hover** | Fill `--surface-page` |
+| **Current** | Fill `--brand`, no border, text `--on-brand`, weight 700. `aria-current="step"`. Hover `--brand-hover` |
+| **Done** | Default look plus a **check icon** (1.125rem, 2 px stroke, `--brand`) after the label, trailing, and the border changes to 1.5 px solid `--brand`. The number stays. Shape (check) and border carry it, not color alone |
+| **Current and done** | Current fill, and the check icon in `--on-brand` after the label |
+| **Focus** | Standard 3 px blue ring, offset 2 px. On a green current button the ring sits outside on the page, 4.99:1 light, 8.0:1 dark (existing pairs) |
+| Accessible name | "Stage 3 of 5: HSV" plus ", done" when done. Wren owns the string. **No `aria-disabled`, no lock** (D1: all stages always reachable) |
+| Done rule | Done is positive reinforcement only: a stage is marked done after the student has used its main control once (Wren decides the trigger). It never gates anything |
+| Back | Secondary: fill `--surface-content`, 1.5 px `--swatch-border`, text `--text-primary` 600, `min-width: 7rem`, 44 px tall. `rel` and keyboard like any button |
+| Next | **Primary**: fill `--brand`, text `--on-brand`, 600, `min-width: 7rem`, 44 px. It is the one primary in stages 1 to 4. On stage 5 the primary is **Save experiment** |
+| Transition | Fill `--duration-fast` |
+
+**Wrapping.**
+
+| Width | Behavior |
+|---|---|
+| 64rem and wider | One row as above. At 1024 px each stage button is about 137 px, which holds "2 Compare" plus the check (🧮 about 100 px of text plus 32 px padding plus icon, tight, ⚠️ Quinn checks at 1024) |
+| 37.5rem to 64rem | Two rows. Row 1: the five stage buttons across the full width, `flex: 1`. Row 2: Back and Next, trailing, same 15.5rem slot |
+| 37.5rem and below | Row 1: five **number-only** buttons, `flex: 1 1 0`, `min-width: var(--target-min)`, gap 6 px (5 x 44 + 4 x 6 = 244 px, fits 288 px at 320 px). The name is `.sr-only`. A done check is shown after the number (about 30 px of content in 44 px). Row 2: Back and Next each `flex: 1`, gap `--space-3`. DOM order is Back then Next |
+
+## V3.4 Stage page frame
+
+```
+Heading (h1)
+Lead sentence
+[ card ] [ card ] ( [ card ] on stage 4 )
+[ TRY IT box, full width ]
+```
+
+| Part | Spec |
+|---|---|
+| Heading | `h1`, `--text-stage-h` (clamp 1.625rem to 2rem, 32 px at 1366), 700, `--lh-tight`, `--text-primary`. Focus moves here on stage change (Wren and Leo) |
+| Lead | One sentence, `--text-lead` 1.125rem (18 px), 400, `--lh-snug`, `--text-secondary`, `max-width: var(--lead-max)`, 4 px under the heading |
+| Spacing | Nav row to heading 24 px. Lead to cards 20 px. Cards to TRY IT 16 px (12 px on compact heights) |
+| Card grid | `display: grid; gap: var(--grid-gap)` (1.5rem from 1024 px). Stages 1 to 3: `grid-template-columns: 1fr 1fr`. Stage 4: `repeat(3, 1fr)` (equal, as in the wireframe). Cards stretch to the same height (`align-items: stretch`) |
+| Card (`.card`) | `--surface-content`, 1 px `--card-border`, radius `--radius-card` (16), padding `--space-5` (20 px) on desktop, `--space-4` narrow. Flat, no shadow. Card title (stage 4 only): `--text-title-2` 1.25rem, 600, with a numbered badge (V3.8) |
+| **TRY IT box** (`.try-it`) | Full width, `--brand-tint` fill, 1 px `--brand-tint-border`, radius 12, padding `--space-4` `--space-5`. Label "TRY IT": `--text-label` 0.875rem, 700, uppercase, letter-spacing 0.04em, color `--brand` (5.76:1 on the tint, 7.1:1 dark). Then the **instruction** (one sentence, `--text-headline` 1.0625rem, 600, `--text-primary`). Then an optional second line (`--text-callout`, `--text-secondary`) that holds the follow-up question and the disclosure triggers (V3.5). Maximum three lines before disclosures |
+| Placement | Under the cards. On narrow it comes after the cards, and the sticky result strip keeps the result visible while reading it |
+| No footer note | The wireframe footer lines ("Layout reference only...", "V3 / N of 5") are annotations, not UI. Do not build them |
+
+## V3.5 Optional question disclosures
+
+Native `<details>` / `<summary>`, worded as questions ("Why BGR rather than RGB?"). They open **inline, inside the TRY IT box (stages 1 to 3, 5) or the card (stage 4's "Optional S / V limits")**, push only the content below them, and never scroll the page or move focus.
+
+| Part | Spec |
+|---|---|
+| Summary | `display: inline-flex; align-items: center; gap: var(--space-2); min-height: var(--target-min); padding: 0 var(--space-2)`; `--text-callout`, 500, `--text-secondary` (6.70:1 on the tint). Cursor pointer. Native marker hidden (`list-style: none`, `::-webkit-details-marker { display: none }`) |
+| "+" affordance | A 14 px glyph after the question, two 2 px bars in `currentColor` drawn with two `linear-gradient` backgrounds on `::after`. Open: the vertical bar is removed, so "+" becomes "−". The state is also native (`open`), so the glyph is never the only cue. The question text is the click target too |
+| Layout in the box | Disclosures sit in a wrapping row under the instruction, gap `--space-4`. Two per box at most (stage 1: "Why BGR rather than RGB?" and "What is RGBA?") |
+| Hover | Text becomes `--text-primary`, underline 1 px |
+| Focus | Standard ring on the summary, radius `--radius-xs` |
+| Body | Opens **below the row**, full width of the box: `background: var(--surface-content)`, 1 px `--card-border`, radius `--radius-field`, padding `--space-4`, margin-top `--space-2`; text `--text-callout`, `--text-primary`, `max-width: var(--lead-max)`. White body on a tinted box keeps reading text on a neutral surface and makes it clearly "extra" |
+| Two open at once | Allowed. Each body opens under the shared row, in DOM order |
+| Motion | None. `details` toggles instantly (also under reduced motion) |
+| Stage 4 "Optional S / V limits" | Same component, but **inside the rule card**, summary in `--text-primary` 600 with the same "+" glyph. When open, the S and V groups appear below it and the per-channel pass/fail lines appear in the mask card (V3.8). Nothing above shifts |
+
+## V3.6 Stages 1 to 3: sliders and the live pixel
+
+Layout: left card holds the controls, right card holds the large live rectangle and its numbers (wireframes p.1 to 3). Stage 2 adds the HSV readout (V3.7).
+
+**Slider row (stages 1 to 3):** label left (`--text-headline` 1.0625rem, 600, "Blue (B)") and the live value right (`--font-numeric`, `--text-readout-m`, 600, tabular, right-aligned in a `4ch` slot), slider below, full width. The exact-value number field from V1 7.3 stays as a field **beside the value** only on stage 5 and when keyboard users need it; in stages 1 to 3 the value in the row is the editable field itself (V1 field style: 5rem wide, 44 px tall, `--border-field`, `--swatch-border`), so there is one number per slider, not two. Row gap `--space-5`.
+
+| Slider | Track | Fill | Thumb |
+|---|---|---|---|
+| BGR (stages 1 and 2) | `--track`, 0.5rem, pill, 1 px `--swatch-border` | `--chan-b`, `--chan-g`, `--chan-r` from the left to the thumb | 1.75rem circle, fill = the same channel token, 3 px ring in `--surface-content`, plus a 1 px outer line in `--text-primary` so the ring reads on any card |
+| H (stage 3) | `--hue-gradient` (exact for OpenCV, see tokens) | none | Neutral: `--surface-content` fill, 2 px `--text-primary` border |
+| S and V (stage 3) | V1 dynamic gradient from the current H and V, or H and S (V1 7.3) | none | Neutral, same as H |
+
+Min and max ends are `--text-caption` under the track (V1). Thumb hover border 3 px. Focus ring on the thumb. Native `<input type="range">` styled with `::-webkit-slider-*` and `::-moz-range-*`.
+
+**Live rectangle card (stages 1 to 3):** the swatch is `width: 100%; height: var(--pixel-h)` (about 14rem, 8rem when short, 8rem narrow), `--radius-swatch`, 2 px `--swatch-border`, opaque exact color. Under it, one line in `--font-numeric`, `--text-readout-l` 1.5rem, 600: "BGR = (255, 0, 0)". Nothing overlays the swatch. Stage 3's line is the converted BGR.
+
+**Stage 3 progressive reveal (D3):** as V1 7.3b (Hue first; S then V appear below when moved; "New" tag and hint line). Add two **secondary** buttons at the bottom of the control card, 44 px tall: "Show all three sliders" (visible until all three are shown, then removed) and "Reset to starting values" (always visible, quiet). Start values: H 60, S 255, V 192. Both use the Back button style. Reset does not animate.
+
+## V3.7 Stage 2: HSV readout
+
+Right card: swatch (height `--pixel-h-s2`, 6 to 9rem) above three readout rows. Read-only, so **not boxed and not field-styled**: plain text on the card, so it can never be mistaken for an input.
+
+```
+H   0    Hue: color family
+S   127  Saturation: vivid or muted
+V   255  Value: brightness
+```
+
+| Part | Spec |
+|---|---|
+| Row | `display: grid; grid-template-columns: 1.75rem var(--readout-xl-w) 1fr; align-items: baseline; column-gap: var(--space-3)`; row gap `--space-2`; row height at least 2.5rem |
+| Letter | `--text-title-2` 1.25rem, 600, `--text-secondary`, **kept** (it is how the student reads "H S V" in the lesson) |
+| Number | `--font-numeric`, `--text-readout-xl` 2rem, 700, tabular, `--text-primary`, right-aligned in the fixed `3.5ch` slot so digits do not jump. This is the most prominent text on the card |
+| Name | **Full name first:** "Hue" in `--text-headline` 1.0625rem, 700, `--text-primary`, then ": color family" in `--text-callout`, 400, `--text-secondary`, on the same line. Wraps under on narrow |
+| Compare | The BGR numbers sit in the left card and the HSV numbers in the right card, so the student compares across the two cards. Both use tabular monospace, so equal numbers look equal |
+| Loading | Number shows "…" in the same slot while the engine loads (`aria-busy`) |
+| Live | One `aria-live="polite"` region, throttled (Wren), no animation, no tag when a value changes |
+
+## V3.8 Stage 4: pixel, rule, mask
+
+Three equal cards (V3.4) with numbered badges: a 1.75rem circle, `--surface-page` fill, 600, `--text-primary` number, then the title ("Fixed pixel", "Your green rule", "Mask result"). The three cards have different structure, so they are not told apart by color alone.
+
+**Card 1, Fixed pixel (read-only).** Swatch as V3.6 (`--pixel-h`, same width as the mask rectangle). Under it: "H = 60  S = 255  V = 192" in `--font-numeric`, `--text-readout-l` 1.5rem, 600, tabular, plain text, no chips. Then one line "This color does not change." in `--text-callout`, `--text-secondary`. No slider, no field, no focusable element. (Wireframe note: do not represent fixed hue as a slider.)
+
+**Card 2, Your green rule.** Two slider rows, Minimum hue then Maximum hue (V3.6 row spec, H gradient track, neutral thumb, editable value). Under them the **range indicator**, then the line "S and V unrestricted" (`--text-callout`, `--text-secondary`), then the "Optional S / V limits +" disclosure (V3.5). Reset: a quiet secondary button "Reset" in the card footer.
+
+**Range indicator (visibly not a slider).** Purpose: show where 45 to 75 sits on the hue scale.
+
+| Property | Slider (control) | Range indicator (display) |
+|---|---|---|
+| Shape | 0.5rem pill track, 1.75rem **circle** thumb | `--range-bar-h` 0.875rem **flat bar**, radius 2 px, **no thumb, no circle, no handle** |
+| Color | Neutral or hue gradient with neutral thumb | `--hue-gradient` bar, with the part **outside** the accepted range covered by `--range-dim` |
+| Marking | The thumb | A **square-cornered outline frame** (2 px `--text-primary`, radius 0, 4 px taller than the bar on both sides) around the accepted span |
+| Interaction | Draggable, focusable, hover state | `aria-hidden="true"`, `tabindex` absent, `pointer-events: none`, default cursor, no hover or focus style |
+| Text | Value in the row | Caption under it: "Accepted: 45 to 75" in `--font-numeric`, `--text-caption`, `--text-secondary`, with "0" at the leading end and "179" at the trailing end |
+
+- Hue wrap (min above max): two dimmed gaps and **two** frames (0 to max and min to 179), plus the info line with the icon (V1 7.4 item 4). Never color alone.
+- ⚠️ **Optional pixel marker** (Wren decides): a 2 px vertical line, 6 px taller than the frame, with the label "Pixel 60" above it in `--text-caption`. It carries the lesson ("inside or outside") but adds an element; leave it out if the stage already feels busy. It must not be a triangle or circle.
+- Max height of the whole indicator with caption: 3.25rem (52 px).
+
+**Card 3, Mask result.** The mask is the primary result, not a status panel.
+
+| Part | Spec |
+|---|---|
+| Rectangle | Same size and radius as card 1's swatch (`--pixel-h` tall, full card width), fill `--mask-white` (#fff) or `--mask-black` (#000), **3 px solid `--swatch-border`** (`--border-tile`) on **both**, so white reads on the white card (3.26:1) and black reads on the dark card (5.22:1) |
+| Switching | **Instant** change between white and black, no transition, no fade. Same under reduced motion. Nothing overlays it and the numbers sit **below** it |
+| Result line | One row: the number `255` or `0` in `--font-numeric`, `--text-readout-xl` 2rem, 700; a 1 px vertical rule (`--separator`, 1.5rem tall); an icon and the words "Matches rule" or "Does not match rule" in `--text-headline`, 700. Matching: check icon plus `--success` text. Not matching: x icon plus `--fail` text. Both pairs already exceed 4.5:1 on the card in both themes (🔎 V1 table 11.1). The words and icon carry meaning, so color is redundant |
+| Reason | Under it, `--text-callout`, `--text-primary`: "Hue 60 is inside 45-75." or "Hue 60 is outside 45-75." (en dash from `copy.md`) |
+| Per-channel pass or fail | **Only when S/V limits are open.** Three short rows (H, S, V) under the reason in `--font-numeric`, `--text-callout`, each with a V1 result chip (icon plus Pass or Fail). Hidden while the disclosure is closed |
+| Live | `aria-live="polite"` on the result line and reason only |
+
+**TRY IT (stage 4).** Instruction line then the one-sentence mask definition as the second line (no disclosure needed). Reset sits in card 2.
+
+**Tablet (37.5 to 64rem):** two columns. Cards 1 and 2 on row 1; the mask card spans both columns on row 2 with the rectangle on the left and the result lines on the right. **Narrow:** one column, order 1, 2, 3, plus the sticky result strip (V3.11) so the mask stays visible while dragging.
+
+## V3.9 Stage 5: three images, compact rule panel
+
+```
+[ Fruit table ] [ Autumn garden ] [ Upload photo ]
+┌ Original ──────┐ ┌ Mask ──────────┐ ┌ Isolated colors ┐
+│   image        │ │   image        │ │   image         │
+│ caption        │ │ caption        │ │ caption         │
+└────────────────┘ └────────────────┘ └─────────────────┘
+┌ rule panel ───────────────────────────────────────────────────┐
+│ Minimum hue ----o---   Maximum hue ----o---     18.8 % selected │
+│ [S / V range controls +] [Reset rule]           9 of 48 pixels │
+│                                                  [Save experiment] │
+└────────────────────────────────────────────────────────────────┘
+```
+
+**Picture buttons.** A row of three secondary buttons (Back style, 44 px, 10 px radius, 12 px gap). The **chosen** one has the current-stage look (fill `--brand`, `--on-brand`, weight 700, `aria-pressed="true"`), so the pressed state is a fill change plus weight, not color alone. Upload is the third button, with an upload icon. Error strips go directly under the row (V1 9.4).
+
+**Image panels (three equal).** `display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--grid-gap)`. Each is a `.card`, padding `--space-3` (12 px, `--space-2` when short). Inside: title (`--text-headline`, 600), the canvas, then the caption (`--text-caption` 14 px, `--text-secondary`: "The input picture", "White = match; black = no match", "Only matching original pixels remain"). Canvas: `display: block; margin-inline: auto; width: auto; max-width: 100%; max-height: var(--img-h)`, aspect ratio kept, 2 px `--swatch-border`, radius `--radius-swatch`, no overlay, no opacity, `forced-color-adjust: none`. Centered on the card, so all three are the same size.
+
+**Checkerboard (isolated).** Neutral grays only: `--checker-a` #d0d0d0 and `--checker-b` #9a9a9a, `--checker-size` 16 px squares, **identical in both themes**, painted under the isolated canvas (V1 7.7). It is a "removed pixels" legend. Never tint it, never theme it.
+
+**Rule panel (`.card`, directly under the images, 12 px below).** `display: grid; grid-template-columns: 1fr 1fr minmax(15rem, 0.8fr); gap: var(--space-3) var(--space-6); padding: var(--space-3) var(--space-5)`.
+
+| Cell | Content |
+|---|---|
+| Column 1 | Minimum hue row (V3.6 row: label, value, slider; neutral thumb; 44 px hit area) |
+| Column 2 | Maximum hue row |
+| Column 3, rows 1 and 2 (results) | Coverage: the large number, then the count line, then **Save experiment** |
+| Row 2, columns 1 and 2 | "S / V range controls +" disclosure (V3.5 summary style in `--text-primary`, 600) and "Reset rule" (quiet secondary button), left-aligned, gap `--space-3` |
+
+- **Coverage number:** "18.8 %" (one decimal, V1) in `--font-numeric`, `--text-readout-xl` 2rem, 700, tabular, `--text-primary`, with "selected" after it in `--text-headline` 600. Under it "9 of 48 pixels" in `--font-numeric`, `--text-callout`, `--text-secondary`. No bar in this panel (the number is the meter in V3; the V1 bar is dropped here to save 12 px and a second encoding). The number and count sit in one `aria-live="polite"` region, updated after the slider settles. Updating: keep the last numbers, show the V1 Updating tag in a reserved slot, never dim.
+- **Save experiment:** the stage 5 primary: fill `--brand`, `--on-brand`, 600, 44 px, full width of column 3. Saved list: a disclosure "Saved experiments +" at the panel's trailing edge under Save (wireframe) that jumps nowhere; the full saved list is the section below the panel (D5). Both may exist; Wren decides if the disclosure stays.
+- **S / V open:** one extra row, four sliders in four columns (S min, S max, V min, V max), inside the same card, above the footer row. Adds about 78 px; the page grows downward and **never auto-scrolls**.
+- Min above max for H: wrap note with the info icon (V1 7.4). For S and V: warning triangle plus the V1 string.
+
+**Pixel budget at 1366 x 768 (🧮; ⚠️ Quinn measures).** Two cases, because a 768 px laptop shows only about 650 px of page below the browser chrome.
+
+| Piece (px) | Default (viewport at least 736 px tall) | Compact (shorter than 736 px, at least 1024 wide) |
+|---|---|---|
+| Header | 72 | 56 |
+| Nav row (8 + 44 + 16, compact 8 + 44 + 10) | 68 | 62 |
+| Heading and lead (+ 12 below) | 37 + 4 + 22 + 12 = 75 | 30 + 2 + 21 + 12 = 65 |
+| Picture buttons (44 + 12, compact 44 + 10) | 56 | 54 |
+| Image card chrome (padding 24, title 24, gaps 12, caption 20, compact 20 + 22 + 8 + 20) | 80 | 70 |
+| Gap to rule panel | 12 | 10 |
+| Rule panel (padding 24, row 1 = 66, gap 8, row 2 = 44; compact padding 20, gap 6) | 142 | 136 |
+| **Total chrome** | **505** | **453** |
+| Image height (`--img-h`) | `100dvh - 32rem` (512 px, 7 px slack) | `100dvh - 29rem` (464 px, 11 px slack) |
+| At 768 px viewport | 768 - 512 = **256 px image**, panel bottom at 505 + 256 = **761 px** (inside 768) | n/a |
+| At 650 px visible | n/a | 650 - 464 = **186 px image**, panel bottom at 453 + 186 = **639 px** |
+| At 600 px visible | n/a | image floor 144 px (9rem), bottom at 597 px |
+
+So at 1366 x 768 the three images, both hue sliders, the coverage number and the Save button are on one screen without scrolling in both cases. Images are about 341 px wide (256 px tall at 4:3) in the default case. Opening S / V adds 78 px; that row ends about 3 px below the fold at 768 and moves into view with a small user scroll, with the images still visible. 🧮 All numbers are hand arithmetic from the specs above.
+
+**Below the panel:** optional guided experiments (collapsed disclosures, V3.5), optional explanations, then **Saved experiments** (V1 9.2 list, unchanged, `.card`). No link in the lab jumps to a partly hidden section.
+
+**Narrow:** buttons wrap (two per row, Upload full width), images stack full width (`--img-h: none`, `width: 100%`), the rule panel is one column in order min hue, max hue, S/V disclosure, Reset, coverage, Save. The sticky result strip shows the coverage.
+
+## V3.10 How It Works and Resources
+
+Shared frame: the V3 header, no stage row, `main` at `--content-max-v3`. Page `h1` uses `--text-display`.
+
+| Part | Spec |
+|---|---|
+| Layout, 64rem and wider | Each story section is a two-column grid `minmax(0, 1fr) minmax(0, 1fr)`, gap `--space-10`, `align-items: start`: prose on the leading side (`--prose-max` 42rem), the figure in a `.card` (padding `--space-5`) on the trailing side. The figure sits beside the paragraph that explains it. **Exception:** `pipeline.svg` is wide (about 4:1) and goes full width (one column) between its paragraphs |
+| Below 64rem | One column. The figure follows the paragraph that introduces it, full width inside its card |
+| Below 37.5rem | `pipeline.svg` is swapped for `pipeline-stacked.svg` (`<picture><source media="(max-width: 37.5rem)" srcset="pipeline-stacked.svg">`). Other figures scale (width 100%, height auto). At 288 px, `architecture.svg` shows text at about 11 px and `color-models.svg` at about 12 px (🧮 scale 0.6 of 18 to 20 px). If that is too small, Leo renders the four shades as an HTML table (real text, scalable) and keeps the SVG for wide screens |
+| Story A | Four shades table (`color-models.svg`) beside its paragraph: the Hue column carries a bracket (2 px outline) so "all four have the same Hue" is visible before it is read. Then the pipeline full width. Then the sentence that masks can also be built from BGR, RGB, grayscale or other criteria |
+| Story B | `architecture.svg` beside the technology paragraph. The privacy and storage limitation text stays as prose under it |
+| Captions | **No `figcaption` that repeats the paragraph.** The SVG has `<title>` for assistive tech, and the `<img>` alt is one short phrase (below). Keep a figcaption only where it adds a fact the paragraph lacks |
+| Resources | **Header only changes.** Content, cards and links are V1's (Part B 10), restyled by tokens only |
+
+Alt text (Wren may reword): pipeline "Five steps from original image to isolated colors", architecture "Netlify hosts the page; in your browser the page uses a Web Worker with OpenCV.js and WebAssembly, and IndexedDB", color models "Four reds with different BGR and HSV numbers but the same Hue of 0".
+
+## V3.11 Narrow result strip (V1 7.10, extended)
+
+Opaque `--surface-content`, 1 px `--separator` bottom border, at most `--resultstrip-h` (3rem), `position: sticky; top: 0`, only at 37.5rem and below and only when the viewport is at least 30rem tall. Add `class="has-result-strip"` on `html` (the V3 token rule makes `--sticky-h` equal `--resultstrip-h`). **V3 shows it on all five stages** (V1 had it on steps 3 to 5), because the stage row no longer sticks and sliders may sit below the rectangle:
+
+| Stage | Strip content |
+|---|---|
+| 1, 3 | 2rem mini swatch and "BGR (b, g, r)" or "H 60 S 255 V 192" in `--font-numeric`, `--text-label`, `--text-primary` |
+| 2 | Mini swatch and "H 0 · S 127 · V 255" |
+| 4 | 2rem mini tile and "255 · Matches rule" or "0 · Does not match rule", icon, 600 |
+| 5 | "18.8 % selected" and a thin 0.375rem bar (V1 7.8 fill and track) |
+
+`aria-hidden="true"` (the numbers are already in live regions). No motion. ⚠️ Showing it on stages 1 and 2 is an extension of V1; Wren to approve.
+
+## V3.12 Responsive breakpoints (literal rem values in media queries)
+
+| Name | Range | Header | Stage row | Cards (1 to 3) | Stage 4 | Stage 5 |
+|---|---|---|---|---|---|---|
+| Desktop | 64rem and up | one row | one row | 2 columns | 3 columns | 3 images in a row, panel in 3 columns |
+| Tablet | 37.5 to 64rem | one row | two rows | 2 columns | 2 columns, mask spans both | 3 images in a row, panel: sliders side by side, results below |
+| Narrow | up to 37.5rem | two rows | numbers only, Back and Next on row 2 | 1 column | 1 column | images stacked, panel 1 column |
+| Short | under 46rem tall, 64rem wide | 56 px | tighter | same | same | compact budget (V3.9) |
+
+Breakpoints are in `rem`, so 200 % zoom at 1366 px (about 683 px) behaves as tablet, and 400 % behaves as narrow. Verify no horizontal scroll at 320 px.
+
+## V3.13 Buttons in V3 (overrides V1 8.1 radii and colors)
+
+| Variant | Spec |
+|---|---|
+| Primary | Fill `--brand`, text `--on-brand`, 600, radius `--radius-btn`, 44 px, padding `0 var(--space-5)`. Hover `--brand-hover`. Disabled: `--disabled-bg` with `--text-secondary`. One per screen: Next (1 to 4), Save experiment (5) |
+| Secondary | Fill `--surface-content`, 1.5 px `--swatch-border`, text `--text-primary`, 600, radius `--radius-btn`, 44 px. Hover fill `--surface-page`. Used for Back, picture buttons, Reset, Show all three sliders |
+| Destructive and dialog | Unchanged (V1 8.1, 9.1), but radius `--radius-btn`. The red confirm stays inside the dialog |
+| Links | Unchanged (V1 8.2): `--accent`, underlined |
+
+## V3.14 Dark, forced-colors, reduced motion and transparency
+
+| Mode | Behavior |
+|---|---|
+| Dark | `--brand` becomes #4cc27f with `--on-brand` black; tint #16251c; card border #3a3a3c. The logo switches itself (inside the SVG, `prefers-color-scheme`): brighter cells, mask black becomes pure black with a light outline so it reads on the black page, ink becomes #f5f5f7 |
+| Forced colors | Header, cards, buttons, TRY IT and disclosures use system colors (`.card` and `.try-it` borders become `CanvasText`). Current stage button: the system draws `ButtonText` on `ButtonFace`, so the **bold weight and the trailing check or the `aria-current` outline (add `outline: 2px solid` in forced colors on the current button)** carry the state. Swatch, mask rectangle, canvases, checkerboard, the mini swatch and the logo pixel cells keep their real colors (`forced-color-adjust: none`). The logo mask, arrows and eye use `CanvasText` and `Canvas` |
+| Reduced motion | All durations 0. The only motion in V3 is the 150 ms fill change on buttons; nothing else animates. The mask flips instantly in all modes |
+| Reduced transparency, no `backdrop-filter` | Only the toast is glass, so only the toast falls back to `--glass-fallback` |
+| Increased contrast | V1 overrides apply (`--swatch-border` stronger). Cards add no new requirement |
+| No JavaScript | Not supported (the lab needs it); the header and static pages still render |
+
+## V3.15 Assets
+
+| File | Use | Notes |
+|---|---|---|
+| `assets/logo-v3.svg` | Header, `alt=""`, `height: var(--logo-h)` | 176 x 48 viewBox. Nine pixel cells (5 green, 2 yellow, 2 red), `>`, a 3 x 3 mask (white exactly where the pixel is green), `>`, an eye with a green pupil. No text. `role="img"` and `<title>` inside. Crisp at 48 px (11-unit cells at half-unit offsets). Dark and forced-color rules are inside the SVG. ⚠️ Browsers honor `prefers-color-scheme` and `forced-colors` inside an SVG loaded by `<img>`; verify (Quinn, screenshots in dark and forced colors) |
+| `assets/logo-v3-favicon.svg` | `<link rel="icon">` | 32 x 32 dark tile, pixel grid only |
+| `assets/pipeline.svg`, `pipeline-stacked.svg` | How It Works | Original image, Convert to HSV, Apply your rule, Binary mask, Isolate and count. Labels only, no captions |
+| `assets/architecture.svg` | How It Works | Netlify static hosting, Your browser (Page, Web Worker with OpenCV.js and WebAssembly, IndexedDB). No arrow captions |
+| `assets/color-models.svg` | How It Works | Pure red, Dark red, Pink, Brick red with BGR and HSV and a frame around the Hue column |
+
+**Provenance.** ⚠️ The V2 SVG sources could not be read in this session (no shell, so no `git show education-v2:...`). The pipeline, architecture and color-models files are **re-authored from the spec's labels** in the V1 token palette, not byte copies of V2. If Maya wants V2's exact art, copy them over these paths; the CSS variable names and labels are the contract. Numbers in `color-models.svg`: pure red, dark red and pink are 🔎 from the run in `knowledge/test-results.md` (0,0,255 gives 0,255,255; 0,0,128 gives 0,255,128; 128,128,255 gives 0,127,255). Brick red (64,64,192 gives 0,170,192) is 🧮 (V 192, S = 128 x 255 / 192 = 170 exactly, H 0 because B = G); ⚠️ Iris confirms on the engine.
+
+## V3.16 Contrast pairs added by V3 (for Quinn)
+
+All are hand-computed with the WCAG formula (🧮, ⚠️ to be measured by `tests/contrast.test.mjs`). "Need" is 4.5 for text, 3 for graphics.
+
+| Foreground | Background | Light | Dark | Need |
+|---|---|---|---|---|
+| `--on-brand` | `--brand` (Next, Save, current stage) | 6.48 | 9.33 | 4.5 |
+| `--on-brand` | `--brand-hover` | 8.81 | 11.9 | 4.5 |
+| `--brand` | `--surface-content` (check icon, done border) | 6.48 | 7.57 | 3 |
+| `--brand` | `--surface-page` (nav underline) | 5.8 | 9.33 | 3 |
+| `--brand` | `--brand-tint` ("TRY IT" label, 4.5 as text) | 5.76 | 7.1 | 4.5 |
+| `--text-primary` | `--brand-tint` | 14.99 | 14.7 | 4.5 |
+| `--text-secondary` | `--brand-tint` (disclosure summary, second line) | 6.70 | 7.2 | 4.5 |
+| `--accent` | `--brand-tint` (focus ring on a summary) | 4.95 | 6.1 | 3 |
+| `--chan-b`, `--chan-g`, `--chan-r` | `--surface-content` (slider fill and thumb) | 4.16, 3.44, 4.30 | 6.2, 7.7, 6.0 | 3 |
+| `--chan-g` | `--surface-page` | 3.08 (tightest, on a card in practice) | n/a | 3 |
+| `--card-border` | `--surface-page` | decorative, about 1.3 | decorative | none |
+| `--swatch-border` | white mask rectangle, black mask rectangle | 3.26, 6.44 (existing) | same | 3 |
+| `--success`, `--fail` | `--surface-content` (stage 4 result line text) | 6.55, 6.54 (existing) | 9.05, 7.45 (existing) | 4.5 |
+
+Existing pairs reused without change: text on page and content, accent on page (4.99, the tightest text pair), swatch border on content, disabled text.
+
+## V3.17 Build checklist for Leo and review checklist for me
+
+1. `html class="v3"`, tokens copied, header not sticky and not glass; only the toast uses `.glass`.
+2. Stage heading is the only `h1` on a lab page; the app name is a link, not a heading.
+3. Five stage buttons are enabled at all times, with number, name, and a check when done. Back and Next sit in a fixed 15.5rem slot.
+4. TRY IT is one box per stage; disclosures use `<details>`, open inline, do not scroll or take focus.
+5. Stage 2 HSV numbers are 2rem, plain text, not fields; no "changed" tag.
+6. Stage 4: swatch and mask rectangle are the same size; mask has a 3 px border; flips instantly; range indicator is `aria-hidden`, no thumb, no pointer events.
+7. Stage 5: three equal images, compact rule panel directly below, coverage number 2rem, Save is the brand button; at 1366 x 768 nothing needs scrolling (V3.9), and opening S / V never auto-scrolls.
+8. At 320 px: no horizontal scroll, stage buttons are number-only, result strip visible, 44 px targets.
+9. Dark and forced-colors screenshots for the header and logo.
+
+---
+
+# Part B: V1 visual system (foundation)
+
 Owner: Sable (`ui-designer-apple-liquid-glass`). Implementer: Leo (`frontend-engineer`). Readability review: Wren (`docs/reviews/wren-on-sable-visual.md`, resolved in section 15). Token file: [`tokens.css`](tokens.css) (copy to `site/css/tokens.css` unchanged).
 
 Evidence labels: ✅ verified (docs), 🔎 verified (run), 🧮 derived by hand, ⚠️ assumption. Sources: Apple HIG *Materials*, *Color*, *Accessibility*, *Layout* (via `knowledge/ui-designer-apple-liquid-glass/docs/`), WCAG 2.2 SC 1.4.1, 1.4.3, 1.4.11. This is a website inspired by the HIG. No Apple logos, trademarks, SF font files or SF Symbols are used.
