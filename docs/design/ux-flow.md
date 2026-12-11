@@ -24,7 +24,7 @@ V2 note: this agent has no shell, so V2 files could not be read with `git show`.
 | Shell | Header with Lab / How It Works / Resources, status strip, global states (V1 §3), focus-to-heading, live region | Stepper with locks and Next gates becomes five always-open buttons plus Back / Next (D1). Header gets the logo and the subtitle "From numbers to color" (D2). Lab page loses its big title block. No intro page (D6) | Logo from the V2 intro art, simplified (Sable) |
 | 1 | Three BGR sliders with number fields, live swatch, no engine needed | New lead, TRY IT and readout `BGR = (…)`. `bgrNote`, `rgba` line and tip leave the page: they become two questions | none |
 | 2 | Shared color with stage 1, BGR sliders, HSV readout from the worker | HSV is read-only with full names plus a one-phrase meaning. Two preset buttons. The "changed" marker and the red baseline logic are dropped (the TRY IT compares two numbers by eye). Hue 0–179 moves into a question | Pure red and pink presets; discovery text |
-| 3 | HSV sliders, one revealed at a time, "New" tag, read-only BGR readout, gradients | Start values H 60, S 255, V 192 (D3). "Show all three sliders" and "Reset to starting values" added. Per-slider tip paragraphs and `step3.gray` leave the page | "Saturation at 50 % brightness" as one collapsed experiment |
+| 3 | HSV sliders, read-only BGR readout, gradients (V1 revealed them one at a time; D10 shows all three on arrival) | Start values H 60, S 255, V 192 (D3). All three sliders visible at once (D10). "Reset to starting values" added. Per-slider tip paragraphs, hint, "New" tags and `step3.gray` leave the page | "Saturation at 50 % brightness" as one collapsed experiment |
 | 4 | Pixel / rule / result as three cards, min and max hue, S and V behind a disclosure, wrap logic, per-channel check lines | Fixed pixel becomes green (H 60, S 255, V 192). Rule starts at H 45–75. Result card becomes the **mask** card, large white or black, with the plain sentence. Check lines show only when the S / V limits are open. Reset added. Range indicator may stay only as a non-control band | none (wording from spec §8) |
 | 5 | Samples, upload, six-slider rule, three pictures, count and percent, Save, list, Restore, Delete, Reset, all dialogs and storage states | Fruit table loads on first entry. Pictures first, then one rule panel with the coverage and Save on its right. Default rule is the stage 4 rule. S / V behind a disclosure. Saved list becomes a disclosure below. Guided experiments added (collapsed, Fruit table only) | Experiments and verified numbers; checkerboard and coverage wording |
 | How It Works | Static page, no script | Split into Story A and Story B with diagrams (V3.5) | Four reds table, pipeline, architecture diagrams |
@@ -72,19 +72,19 @@ Template per stage: heading, lead, cards, TRY IT, questions, reset, on arrival. 
 - **Heading / lead:** `step3.heading` / `step3.lead` (the wireframe's lead; the spec's "Previously, you changed BGR…" is dropped as one sentence too many).
 - **Left card:** Hue (color family), Saturation (vivid or muted), Value (brightness) sliders with gradients and number fields. Each shows its OpenCV value and unit (V1: `= 120°`, `= 100 %`).
 - **Right card:** rectangle and `BGR = (b, g, r)` (`step3.bgr`).
-- **Progressive reveal (D3):** on arrival only Hue is shown, with the hint `step3.hint.s` and a **Show all three sliders** button (`step3.showAll`). Moving Hue reveals Saturation (`step3.reveal.s`), moving Saturation reveals Value, as in V1. The button reveals both at once. Nothing else gates anything. ⚠️ Challenge for Maya: the TRY IT names S and V, so a student following it needs them; if testers still miss the button, show all three on arrival (the wireframe does).
+- **All three sliders on arrival (D10, replaces the D3/D8 progressive reveal):** Hue, Saturation and Value are visible at once, as in wireframe p. 3. There is no hint, no "Show all three sliders" button, no "New" tag and no reveal announcement (keys retired in `copy.md` section 14). Reason (Wren's V3 build review, W-01): the TRY IT names S and V, and the lead says "keep the other two fixed", so hiding them made the student move Hue off 60 first. The one-at-a-time introduction now lives in the order of the TRY IT sentences: Saturation first, then Value. Lead and TRY IT keep the wireframe wording.
 - **TRY IT** (`step3.try`): keep H = 60 and V = 192, move S from 255 to 128 to 0, what changes; then restore S and move V toward zero.
 - **Questions:** "Do white, gray and black have a Hue?" (`step3.q.gray`) and the optional experiment "What happens to Saturation at 50 % brightness?" (`step3.q.sat50`) with the button **Set H 60, V 128** inside its answer. No swatches that give the answer away.
 - **Numbers (🔎 Iris V3 run, `docs/reviews/iris-v3-numbers.md`):** main TRY IT at H 60, V 192: S 255 = BGR (0, 192, 0); S 128 = (96, 192, 96); **S 0 = (192, 192, 192), a light gray, not white**; V 0 = (0, 0, 0). Experiment at H 60, V 128: S 255 = (0, 128, 0); S 128 = (64, 128, 64); S 0 = (128, 128, 128). Only S 0 with V 255 gives white. Copy never says "S 0 gives white" here. The experiment's discovery: the gray is darker than the V 192 gray, because Value is only 128.
-- **Reset:** **Reset to starting values** (`step3.reset`) sets H 60, S 255, V 192, keeps revealed sliders, announces `step3.reset.done`.
-- **On arrival:** H 60, S 255, V 192; Hue slider only.
+- **Reset:** **Reset to starting values** (`step3.reset`) sets H 60, S 255, V 192 and announces `step3.reset.done`.
+- **On arrival:** H 60, S 255, V 192; all three sliders visible. The `Set H 60, V 128` button inside the experiment answer needs no reveal logic.
 
 ### Stage 4: Creating a mask
 - **Heading / lead:** `step4.heading` / `step4.lead`.
 - **Three cards, always together:**
   1. **Fixed pixel:** a green rectangle, `Hue = 60, Saturation = 255, Value = 192`, and "This color does not change." No slider, no marker for the pixel's hue. (Wireframe note.)
   2. **Your green rule:** Min hue and Max hue sliders with number fields, the text `Accepted hues: 45–75`, "Saturation and Value: unrestricted", and the disclosure **Optional Saturation and Value limits**. A **range indicator** may sit under the hue sliders: a thin band with two end ticks, decorative only (V3.7).
-  3. **Mask:** one large rectangle, white or black, with `255 · Matches your rule` or `0 · Does not match your rule` and the reason line `Hue 60 is inside 45–75.` / `Hue 60 is outside 45–75.`
+  3. **Mask:** one large rectangle, white or black, with the value **drawn inside it, large** ("255" dark on white, "0" light on black; W-02, so a white box in a white card cannot read as empty). Below it: the icon with `Matches your rule` or `Does not match your rule` (the number is no longer repeated there), the legend `step4.mask.caption` ("White = match. Black = no match.", the same legend as stage 5), then the reason line `Hue 60 is inside 45–75.` / `Hue 60 is outside 45–75.` The longer definition of a mask stays in the TRY IT box (`step4.mask.explain`). The reason line is in the body font, not monospace; only the numbers use the number style (W-05). The same applies to `Accepted hues: …` and `Saturation and Value: unrestricted`.
 - **Below the cards:** TRY IT, then the mask explanation (`step4.mask.explain`, visible), then the wrap question.
 - **TRY IT** (`step4.try`): move Min hue to 65, does the mask turn black, then restore 45. (Wireframe wording; its last sentence about white and black is the visible mask explanation instead of being inside the TRY IT box, as the spec lists them separately.)
 - **Optional S / V limits:** a `<details>` with Min and Max Saturation and Value (0–255) and, **only while it is open**, three check lines (Hue, Saturation, Value: value, range, Pass or Fail). When S or V make the mask black while hue is inside, the reason line names the failing channel (`step4.mask.otherFail`). When closed and still restricting, the summary line shows the restriction (`step4.rule.summary`).
@@ -108,7 +108,7 @@ See V3.4.
 4. **Rule panel**, one card directly under the pictures:
    - Left: Min hue and Max hue sliders side by side, the disclosure **Optional Saturation and Value limits** (S and V min and max), **Reset rule**.
    - Right: `11.2 % selected` (large), `107,449 of 960,000 pixels`, the line "Share of pixels that match your rule. It is not a confidence score." (`step5.stats.note`), then **Save experiment** with its name field.
-5. Disclosures: **Optional experiments** (Fruit table only), **Can I select red?** (`rule.q.wrap`).
+5. Disclosures, in one row of ordinary questions (W-04, no group heading, `exp.title` retired): **Why are unwanted pixels sometimes selected?** (`exp.1.q`) and **Does brightness matter?** (`exp.2.q`), both shown only while the Fruit table is the active picture, then **Can the minimum hue be above the maximum?** (`rule.q.wrap`). The student who sees speckle in the first mask finds its question one click away. `exp.3` ("Does the same rule work on another picture?") is optional: it only repeats what the picture buttons offer. Also in the rule panel: `step5.stats.note` sits directly under the count line, above the Save form (W-06); the name field placeholder is `save.name.placeholder` ("Name (optional)", W-07).
 6. **Saved experiments** (`<details>`, closed; the summary shows the count, for example "Saved experiments (2)"). Inside: V1 list, Restore, Delete, Reset app data, empty state. Closed by default so the pictures stay the focus. Saving never opens it and never scrolls.
 
 **Coverage wording:** "N of M pixels" always, with the percent. M is the processed size (V1 behaviour: large photos are scaled to 1600 px; `step5.resized` says so). The percent is a share of pixels, not confidence and not object recognition; this is said once, visibly (`step5.stats.note`).
@@ -117,7 +117,7 @@ See V3.4.
 
 **Defaults (orchestrator decision):** the first picture starts at the stage 4 rule, H 45–75, S 0–255, V 0–255. **Switching pictures keeps the current rule.** There are no per-sample presets: it is "your green rule" applied to another picture. Uploads start at the same default. **Reset rule** returns to H 45–75, S 0–255, V 0–255. (V1 gave samples tuned ranges and uploads the full range; both are dropped.)
 
-**Optional experiments (one collapsed group, shown only while the Fruit table is the active picture).** Each button sets the **whole** rule, so there is no order to follow and no reset needed between them. The UI shows live counts, not the numbers below, so nothing goes stale.
+**Optional experiments (two top-level questions, W-04, shown only while the Fruit table is the active picture).** Each button sets the **whole** rule, so there is no order to follow and no reset needed between them. The UI shows live counts, not the numbers below, so nothing goes stale.
 
 | # | Question | Button sets | What the student sees | Numbers (🔎 Iris V3 run) |
 |---|---|---|---|---|
@@ -169,7 +169,7 @@ Header only changes (shared header). No text change.
 - **Live regions (polite, one per stage, throttled to at most one announcement per second):**
   - Stage 1: `BGR = (…)` after the slider stops.
   - Stage 2: "Hue 0, Saturation 127, Value 255" (`a11y.hsv`). Preset buttons announce the new color.
-  - Stage 3: `BGR = (…)`; `step3.reveal.*`; `step3.reset.done`.
+  - Stage 3: `BGR = (…)`; `step3.reset.done` (D10: no reveal announcements).
   - **Stage 4: the mask result is announced** whenever the result changes: "Hue 60 matches your rule. Mask is white, 255." or "Hue 60 does not match your rule. Mask is black, 0." (`step4.mask.aria.yes` / `.no`). Moving a slider without changing the result adds no announcement; the slider's own `aria-valuetext` already speaks the new value. The cause line (`Hue 60 is outside 65–75.`) is text inside the live region so it is read with it. Check lines (limits open) are a list read on demand, not live.
   - Stage 5: "11.2 percent selected, 107,449 of 960,000 pixels." (`step5.stats.aria`), after the last slider move (debounced 400 ms ⚠️ tune with a screen reader).
   - Stage open: `a11y.stageOpened`. Save, Restore, Delete, Reset: V1 strings.
@@ -178,12 +178,13 @@ Header only changes (shared header). No text change.
 - **Sliders:** native range inputs with labels, `aria-valuetext` strings from V1 (`a11y.valuetext.*`), number field after each slider.
 - **Not color alone:** the mask has the number (255 or 0) and the words "Matches / Does not match your rule". Pass / Fail words in the check lines. The done mark is a check shape plus text in the name.
 - **Canvases and images:** `role="img"` with updated labels (V1 `step5.alt.*`). Checkerboard is `aria-hidden`.
-- **Stage buttons:** names carry state (`stage.*.aria`); `aria-current="step"` on the current one.
+- **Stage buttons:** names carry state (`stage.*.aria`); `aria-current="step"` on the current one. **Label in name (W-03, WCAG 2.5.3):** the visible text is "1 BGR" (number, one space, label), so the name is "Stage 1 BGR", "Stage 1 BGR, current", "Stage 1 BGR, done", "Stage 1 BGR, current, done". No colon, because "Stage 1: BGR" does not contain "1 BGR".
+- **Stage 3 live region:** `BGR = (…)` and `step3.reset.done` only. There are no reveal announcements (D10).
 
 ## V3.8 Open items
 
 - Numbers: all confirmed by Iris (`docs/reviews/iris-v3-numbers.md`); no placeholders remain.
-- ⚠️ Stage 3 hidden sliders versus TRY IT (see V3.3).
+- Stage 3 hidden sliders versus TRY IT: resolved by D10 (all three visible).
 - ⚠️ Live-region throttling and debounce values need a screen reader pass (Quinn).
 - V1 keys no longer used are listed in `copy.md` section 14 (Retired).
 

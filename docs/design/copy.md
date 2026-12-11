@@ -222,7 +222,6 @@ Note: `{channel}` in `step4.rule.min` and `.max` is lowercase ("Min hue"). In `s
 | `step5.stats.aria` | {pct} percent selected, {n} of {total} pixels. |
 | `step5.zero` | No pixels are selected. Widen the hue, saturation or value range. |
 | `step5.all` | Every pixel is selected. Narrow the ranges to pick out one color. |
-| `exp.title` | Optional experiments (Fruit table) |
 | `exp.1.q` | Why are unwanted pixels sometimes selected? |
 | `exp.1.a` | Nearly gray pixels have almost no color, so their hue is unreliable. Some land inside your hue range. Press the button and watch the speckle leave the mask. |
 | `exp.1.set` | Set Min Saturation to 60 |
