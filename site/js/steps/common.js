@@ -54,6 +54,7 @@ export function bgrSliders(prefix, color, { onInput, onCommit }) {
       value: color.get()[index[ch]],
       valuetext: (v) => t(`a11y.valuetext.${ch}`, { v }),
       track: `chan chan-${ch}`,
+      rangeLabel: t('step1.range'),                    // W-10: visual only; aria-valuetext is unchanged
       onInput: (v) => {
         const next = [...color.get()];
         next[index[ch]] = v;

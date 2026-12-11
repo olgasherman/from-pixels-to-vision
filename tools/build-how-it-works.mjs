@@ -17,10 +17,10 @@ const t = (k) => esc(need(k));
 // Story A: the four reds. BGR and HSV are the numbers Iris verified on the real engine (docs/reviews/iris-v3-numbers.md,
 // "How It Works: four shades of red"). Names of the last two shades are not in copy.md (⚠️ Wren to add keys).
 const reds = [
-  { name: t('step2.preset.red'), bgr: [0, 0, 255], hsv: [0, 255, 255] },
-  { name: t('step2.preset.pink'), bgr: [128, 128, 255], hsv: [0, 127, 255] },
-  { name: 'Dark red', bgr: [0, 0, 128], hsv: [0, 255, 128] },
-  { name: 'Muted dark red', bgr: [64, 64, 128], hsv: [0, 128, 128] },
+  { name: t('how.a.red.pure'), bgr: [0, 0, 255], hsv: [0, 255, 255] },
+  { name: t('how.a.red.pink'), bgr: [128, 128, 255], hsv: [0, 127, 255] },
+  { name: t('how.a.red.dark'), bgr: [0, 0, 128], hsv: [0, 255, 128] },
+  { name: t('how.a.red.muted'), bgr: [64, 64, 128], hsv: [0, 128, 128] },
 ];
 const rows = reds.map((r) => {
   const [b, g, rr] = r.bgr;
@@ -78,7 +78,7 @@ const html = `<!doctype html>
           <div class="hue-table-wrap">
             <table class="hue-table">
               <caption>${t('how.a.table.caption')}</caption>
-              <thead><tr><th scope="col"><span class="sr-only">${t('how.a.table.caption')}</span></th><th scope="col">BGR</th><th scope="col" class="hue-col">${t('step2.h')}</th><th scope="col">${t('step2.s')}</th><th scope="col">${t('step2.v')}</th></tr></thead>
+              <thead><tr><th scope="col"><span class="sr-only">${t('how.a.table.caption')}</span></th><th scope="col">${t('how.a.table.col.bgr')}</th><th scope="col" class="hue-col">${t('how.a.table.col.h')}</th><th scope="col">${t('how.a.table.col.s')}</th><th scope="col">${t('how.a.table.col.v')}</th></tr></thead>
               <tbody>
 ${rows}
               </tbody>

@@ -72,7 +72,7 @@ function renderStepper() {
       'aria-label': t(ariaKey, { n, title }),
       'aria-current': isCurrent ? 'step' : false,
       dataset: { step: n, state: isCurrent ? (isDone ? 'currentDone' : 'current') : isDone ? 'done' : 'available' },
-    }, h('span', { class: 'step-num', 'aria-hidden': 'true' }, String(n)), h('span', { class: 'step-label', 'aria-hidden': 'true' }, title), isDone ? icon('check') : null);
+    }, h('span', { class: 'step-num', 'aria-hidden': 'true' }, String(n)), ' ', h('span', { class: 'step-label', 'aria-hidden': 'true' }, title), isDone ? icon('check') : null);
     btn.addEventListener('click', () => goTo(n));
     list.append(h('li', { class: 'step-item' }, btn));
   }

@@ -21,10 +21,14 @@ export function createStep4(ctx) {
   // ---- card 1: the fixed pixel ----
   const swatch = createSwatch();
   swatch.set(PIXEL_RGB);                             // the pixel never changes
+  // W-05: a sentence in the body font; each "Name = value" is one unbreakable piece so it can only wrap between pieces
+  const pixelLine = h('p', { class: 'pixel-line' });
+  t('step4.pixel.hsv', { h: PIXEL_HSV[0], s: PIXEL_HSV[1], v: PIXEL_HSV[2] }).split(/(?<=,) /)
+    .forEach((part, i) => pixelLine.append(i ? ' ' : '', h('span', { class: 'nowrap' }, part)));
   const pixelCard = h('div', { class: 'card panel panel--data' },
     h('h2', { class: 'panel-title' }, h('span', { class: 'badge', 'aria-hidden': 'true' }, '1'), t('step4.panel.pixel')),
     swatch.el,
-    h('p', { class: 'readout-m num' }, t('step4.pixel.hsv', { h: PIXEL_HSV[0], s: PIXEL_HSV[1], v: PIXEL_HSV[2] })),
+    pixelLine,
     h('p', { class: 'note' }, t('step4.pixel.note')));
 
   // ---- card 2: your green rule ----
@@ -35,7 +39,7 @@ export function createStep4(ctx) {
     onInput: () => { updateSummary(); request(); if (!done) { done = true; ctx.markDone(4); } },
   });
   const hp = rule.groups.h.parts;
-  const sliderNote = h('p', { class: 'rule-limits num' });          // "Saturation and Value: unrestricted" or the restriction
+  const sliderNote = h('p', { class: 'rule-limits' });          // "Saturation and Value: unrestricted" or the restriction
   const limits = disclosure(t('step4.rule.more'), rule.groups.s.el, rule.groups.v.el);
   limits.el.classList.add('q--limits');
   const resetBtn = h('button', { type: 'button', class: 'btn btn-secondary btn-sm', id: 's4-reset' }, t('rule.reset'));
@@ -52,11 +56,12 @@ export function createStep4(ctx) {
     sliderNote, limits.el);
 
   // ---- card 3: the mask ----
-  const maskRect = h('div', { class: 'mask-rect is-pending', role: 'img', 'aria-label': t('step4.panel.result') }, '…');
-  const resultNum = h('span', { class: 'mask-num num' });
+  const resultNum = h('span', { class: 'mask-num num' }, '…');          // W-02: the 255 or 0 is drawn inside the rectangle
+  const maskRect = h('div', { class: 'mask-rect is-pending', role: 'img', 'aria-label': t('step4.panel.result') }, resultNum);
   const resultWords = h('span', { class: 'mask-words' });
-  const resultLine = h('p', { class: 'mask-result' }, resultNum, h('span', { class: 'mask-rule', 'aria-hidden': 'true' }), resultWords);
-  const reasonEl = h('p', { class: 'mask-reason num' });
+  const resultLine = h('p', { class: 'mask-result' }, resultWords);
+  const legendEl = h('p', { class: 'mask-caption' }, t('step4.mask.caption'));
+  const reasonEl = h('p', { class: 'mask-reason' });
   const checkEls = {};
   const checkList = h('ul', { class: 'checks', hidden: true });
   for (const ch of ['h', 's', 'v']) {
@@ -67,7 +72,7 @@ export function createStep4(ctx) {
   const live = createLive(liveEl, 600);
   const maskCard = h('div', { class: 'card panel panel--result', 'aria-busy': 'true' },
     h('h2', { class: 'panel-title' }, h('span', { class: 'badge', 'aria-hidden': 'true' }, '3'), t('step4.panel.result')),
-    maskRect, resultLine, reasonEl, checkList, liveEl);
+    maskRect, resultLine, legendEl, reasonEl, checkList, liveEl);
   limits.el.addEventListener('toggle', () => { checkList.hidden = !limits.el.open; });   // per-channel lines only while S / V limits are open
 
   const stripTile = h('span', { class: 'mini-tile' });
@@ -86,6 +91,7 @@ export function createStep4(ctx) {
   // ---- rendering ----
   function checkSentence(ch, value, lo, hi, ok) {
     const wrap = ch === 'h' && lo > hi;
+    if (ch !== 'h' && lo > hi) return t('step4.check.empty', { channel: t({ s: 'step4.rule.sat', v: 'step4.rule.val' }[ch]), min: lo, max: hi });   // I3-05
     if (wrap) return t(ok ? 'step4.check.passWrap' : 'step4.check.failWrap', { value, min: lo, max: hi });
     const channel = t({ h: 'step4.rule.hue', s: 'step4.rule.sat', v: 'step4.rule.val' }[ch]);
     return t(ok ? 'step4.check.pass' : 'step4.check.fail', { channel, value, min: lo, max: hi });
@@ -105,7 +111,9 @@ export function createStep4(ctx) {
     if (res.checks.h) {                                 // hue passes, so a Saturation or Value limit made the mask black
       const ch = !res.checks.s ? 's' : 'v';
       const i = ch === 's' ? 1 : 2;
-      return t('step4.mask.otherFail', { h: hue, min: lo, max: hi, channel: t(ch === 's' ? 'step4.rule.sat' : 'step4.rule.val').toLowerCase(), value: pixel.hsv[i], lo: snapshot.lower[i], hi: snapshot.upper[i] });
+      const vars = { h: hue, min: lo, max: hi, channel: t(ch === 's' ? 'step4.rule.sat' : 'step4.rule.val').toLowerCase(), value: pixel.hsv[i], lo: snapshot.lower[i], hi: snapshot.upper[i] };
+      if (vars.lo > vars.hi) return t('step4.mask.emptyFail', vars);       // I3-05: min above max, so no value can pass
+      return t(wrap ? 'step4.mask.otherFailWrap' : 'step4.mask.otherFail', vars);   // I3-01: "or more, or ... or less" when the hue wraps
     }
     return t(wrap ? 'step4.mask.outWrap' : 'step4.mask.out', { h: hue, min: lo, max: hi });
   }
@@ -123,7 +131,6 @@ export function createStep4(ctx) {
     const pass = res.maskValue === 255;
     const [num, words] = t(pass ? 'step4.mask.yes' : 'step4.mask.no').split(' · ');
     maskRect.className = `mask-rect mask-rect--${pass ? '255' : '0'}`;
-    maskRect.textContent = '';
     maskRect.setAttribute('aria-label', `${t('step4.panel.result')}: ${num}`);
     resultNum.textContent = num;
     clear(resultWords).append(icon(pass ? 'check' : 'x'), words);
@@ -150,7 +157,7 @@ export function createStep4(ctx) {
     } catch (err) {
       if (err && err.code === 'restarted') return;
       maskCard.setAttribute('aria-busy', 'false');
-      maskRect.className = 'mask-rect is-pending'; maskRect.textContent = '';
+      maskRect.className = 'mask-rect is-pending';
       resultNum.textContent = ''; clear(resultWords).append(t('engine.unavailable'));
       for (const ch of ['h', 's', 'v']) { checkEls[ch].chip.textContent = ''; checkEls[ch].text.textContent = t('engine.unavailable'); }
     }

@@ -47,7 +47,7 @@ export function createStep2(ctx) {
       el: h('div', { class: 'hsv-row' },
         h('span', { class: 'hsv-letter', 'aria-hidden': 'true' }, key.toUpperCase()),
         value,
-        h('span', { class: 'hsv-name' }, h('strong', {}, t(`step2.${key}`)), `: ${t(`step2.${key}.desc`)}`)),
+        h('span', { class: 'hsv-name' }, h('strong', {}, t(`step2.${key}`)), ' ', h('span', { class: 'hsv-range num' }, `(${t(`step2.${key}.range`)})`), `: ${t(`step2.${key}.desc`)}`)),   // I3-04: H is 0–179, S and V 0–255
     };
   }
   const hsvRows = h('div', { class: 'hsv-rows', 'aria-busy': 'true' }, rows.h.el, rows.s.el, rows.v.el);

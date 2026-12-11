@@ -54,7 +54,7 @@ export function createStep5(ctx) {
   const allSourceBtns = [...sampleBtns, uploadBtn];
   function markSource() {
     for (const b of allSourceBtns) b.setAttribute('aria-pressed', String(b.dataset.source === state.source));
-    experiments.el.hidden = state.source !== EXPERIMENT_PICTURE;
+    for (const el of experimentEls) el.hidden = state.source !== EXPERIMENT_PICTURE;
   }
 
   // ---------------------------------------------------------------- rule
@@ -99,7 +99,7 @@ export function createStep5(ctx) {
   const meterMsg = h('p', { class: 'note', hidden: true });
   const liveEl = h('div', { class: 'sr-only' });
   const live = createLive(liveEl, 400);
-  const nameInput = h('input', { type: 'text', id: 's5-name', class: 'text-field', maxlength: MAX_NAME_LENGTH, placeholder: t('save.name.placeholder'), autocomplete: 'off' });
+  const nameInput = h('input', { type: 'text', id: 's5-name', class: 'text-field', maxlength: MAX_NAME_LENGTH, placeholder: t('save.name.placeholder'), 'aria-label': t('save.name.label'), autocomplete: 'off' });
   const saveBtn = h('button', { type: 'submit', class: 'btn btn-primary' }, t('save.button'));
   const saveStatus = h('div', { class: 'status-line', role: 'status' });
   const saveError = h('div', { class: 'error-slot' });
@@ -108,7 +108,7 @@ export function createStep5(ctx) {
   const unavailableNote = h('p', { class: 'note', hidden: true }, t('storage.unavailable'));
   const meter = h('div', { class: 'results panel--meter', 'aria-busy': 'false' },
     h('span', { class: 'tag tag--updating chip-updating' }, icon('info'), t('status.processing')),
-    pctEl, countEl, meterMsg, saveForm, saveStatus, saveError, unavailableNote, h('p', { class: 'note' }, t('step5.stats.note')), liveEl);
+    pctEl, countEl, h('p', { class: 'note' }, t('step5.stats.note')), meterMsg, saveForm, saveStatus, saveError, unavailableNote, liveEl);
   const stripPct = h('span', { class: 'num strip-pct' });
   const stripBar = h('span', { class: 'meter-bar meter-bar--mini' }, h('span', { class: 'meter-fill' }));
   const processError = h('div', { class: 'error-slot' });
@@ -131,16 +131,17 @@ export function createStep5(ctx) {
       requestThreshold();
       ctx.announce(t('exp.set.done', { rule: t('list.item.thresholds', { hmin: next.lower[0], hmax: next.upper[0], smin: next.lower[1], smax: next.upper[1], vmin: next.lower[2], vmax: next.upper[2] }) }));
     });
-    return h('div', { class: 'exp' }, h('p', { class: 'exp-q' }, t(`exp.${n}.q`)), h('p', {}, t(`exp.${n}.a`)), h('div', { class: 'btn-row' }, btn));
+    // W-04: each experiment is an ordinary top-level disclosure in the same row as the wrap question; its summary is the question.
+    return disclosure(t(`exp.${n}.q`), h('p', {}, t(`exp.${n}.a`)), h('div', { class: 'btn-row' }, btn));
   }
-  const exp3 = h('div', { class: 'exp' }, h('p', { class: 'exp-q' }, t('exp.3.q')), h('p', {}, t('exp.3.a')));
-  const experiments = disclosure(t('exp.title'),
-    experiment(1, (r) => { r.lower = [45, 60, 0]; r.upper = [75, 255, 255]; }),      // "Set Min Saturation to 60": the whole rule, so there is no order to follow
-    experiment(2, (r) => { r.lower = [45, 0, 150]; r.upper = [75, 255, 255]; }),     // "Set Min Value to 150"
-    exp3);
-  experiments.el.hidden = true;
+  // exp.3 ("same rule on another picture") is dropped: it only points at the picture buttons above.
+  const experimentEls = [
+    experiment(1, (r) => { r.lower = [45, 60, 0]; r.upper = [75, 255, 255]; }).el,    // "Default rule with Min Saturation 60": the whole rule, so there is no order to follow
+    experiment(2, (r) => { r.lower = [45, 0, 150]; r.upper = [75, 255, 255]; }).el,   // "Default rule with Min Value 150"
+  ];
+  for (const el of experimentEls) el.hidden = true;
   const wrapQ = disclosure(t('rule.q.wrap'), h('p', {}, t('rule.a.wrap')));
-  const optionalRow = h('div', { class: 'q-stack' }, experiments.el, wrapQ.el);
+  const optionalRow = h('div', { class: 'q-row' }, ...experimentEls, wrapQ.el);
 
   // ---------------------------------------------------------------- saved experiments (a disclosure, closed by default)
   const listTitle = h('h2', { class: 'panel-title', tabindex: '-1' }, t('list.title'));
@@ -180,10 +181,10 @@ export function createStep5(ctx) {
     isolated.canvas.setAttribute('aria-label', t('step5.alt.isolated', { pct }));
     countEl.textContent = t('step5.stats.count', { n, total: tot });
     const full = t('step5.stats.pct', { pct });                     // "11.2 % selected"
-    const split = full.match(/^(.*?%)\s*(.*)$/);
-    pctNum.textContent = split ? split[1] : full;
+    const split = full.match(/^(.*?)\s*%\s*(.*)$/);
+    clear(pctNum).append(split ? split[1] : full, ...(split ? [h('span', { class: 'pct-sign' }, '%')] : []));   // F1: number in mono, % in the body font, no space between
     pctLabel.textContent = split ? split[2] : '';
-    stripPct.textContent = full;
+    clear(stripPct).append(split ? split[1] : full, ...(split ? [h('span', { class: 'pct-sign' }, '%'), ` ${split[2]}`] : []));
     stripBar.firstChild.style.width = `${Math.max(0, Math.min(100, coverage))}%`;
     live.set(t('step5.stats.aria', { n, total: tot, pct }));
     meterMsg.hidden = !(selected === 0 || selected === total);

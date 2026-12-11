@@ -35,13 +35,13 @@ export function createRule({ id, titles, initial, onInput, onCommit }) {
     const i = idx[ch];
     const titleId = `${id}-${ch}-title`;
     const rangeText = h('span', { class: 'num range-text' });
-    const titleEl = h('span', { id: titleId, class: 'range-title' }, titles[ch], ' ', rangeText);
+    const titleEl = h('span', { id: titleId, class: 'range-title' }, titles[ch], ...(/\d–\d/.test(titles[ch]) ? [] : [' ', rangeText]));   // F9: no second range when the title already shows 0–255
     const dimA = h('span', { class: 'range-dim' });
     const dimB = h('span', { class: 'range-dim' });
     const frameA = h('span', { class: 'range-frame' });
     const frameB = h('span', { class: 'range-frame' });
     const stripEl = h('div', { class: `range-strip range-strip--${def.strip}`, 'aria-hidden': 'true' }, dimA, dimB, frameA, frameB);
-    const caption = h('p', { class: 'range-caption num' });
+    const caption = h('p', { class: 'range-caption' });
     const note = h('p', { class: 'rule-note', hidden: true });
 
     const make = (bound) => sliderPair({
