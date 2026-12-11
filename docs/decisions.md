@@ -26,6 +26,7 @@ Owner: `orchestrator`. Format follows the `team-coordination` skill (date, decis
 | 2026-12-11 | **V3 D5, stage 5.** Fruit table loads on first entry. The default rule continues stage 4: H 45–75, S 0–255, V 0–255. Original, Mask and Isolated sit side by side, with the rule panel directly below | orchestrator | Spec §9; wireframe p. 5 |
 | 2026-12-11 | **V3 D6.** There is no separate intro page: stage 1 is the first thing on the Lab page | orchestrator | Spec §3, §4 |
 | 2026-12-11 | **V3 D7, stage 5 samples.** Switching samples keeps the current rule ("your green rule" applied to another picture); there are no per-sample presets. Reset rule returns to H 45–75, S 0–255, V 0–255. Verified counts: Fruit table 107,449 of 960,000 (11.2 %), Autumn garden 375,615 (39.1 %) | orchestrator | Spec §9 continuity; `docs/reviews/iris-v3-numbers.md` |
+| 2026-12-11 | **V3 D8, Wren's open items.** (1) Stage 3 keeps V1's progressive reveal, as the spec asks, with "Show all three sliders" next to the first slider so no task is needed to see them. If testers miss it, show all three on arrival as in the wireframe. (2) The V2 color-models diagram is dropped from How It Works, because the four-reds table carries the concept (spec §10: let the table communicate it). (3) Every disclosure is a native `<details>` | orchestrator | `docs/design/ux-flow.md` V3.8 |
 
 ## Phase plan (ready to launch; launched by a session that has the Agent tool)
 | Phase | Parallel group (same turn) | Then | Exit criterion |
