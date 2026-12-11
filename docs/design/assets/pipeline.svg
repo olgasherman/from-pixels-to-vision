@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 964 96" role="img" aria-labelledby="pl-title">
+  <title id="pl-title">Pipeline: Original image, Convert to HSV, Apply your rule, Binary mask, Isolate and count</title>
+  <style>
+    :root { --ink: #1d1d1f; --box: #ffffff; --edge: #8e8e93; --rule: #1d1d1f; }
+    @media (prefers-color-scheme: dark) { :root { --ink: #f5f5f7; --box: #1c1c1e; --rule: #f5f5f7; } }
+    @media (forced-colors: active) { :root { --ink: CanvasText; --box: Canvas; --edge: CanvasText; --rule: CanvasText; } }
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, "Helvetica Neue", Arial, sans-serif; font-size: 20px; font-weight: 600; fill: var(--ink); text-anchor: middle; }
+    .box { fill: var(--box); stroke: var(--edge); stroke-width: 2; }
+    .arrow { fill: none; stroke: var(--rule); stroke-width: 2; }
+    .ah { fill: var(--rule); }
+  </style>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="ah" d="M1 1 L9 5 L1 9 Z"/></marker>
+  </defs>
+  <rect class="box" x="0"   y="8" width="136" height="72" rx="12"/>
+  <rect class="box" x="206" y="8" width="136" height="72" rx="12"/>
+  <rect class="box" x="412" y="8" width="136" height="72" rx="12"/>
+  <rect class="box" x="618" y="8" width="136" height="72" rx="12"/>
+  <rect class="box" x="824" y="8" width="136" height="72" rx="12"/>
+  <path class="arrow" marker-end="url(#ah)" d="M142 44 H198"/>
+  <path class="arrow" marker-end="url(#ah)" d="M348 44 H404"/>
+  <path class="arrow" marker-end="url(#ah)" d="M554 44 H610"/>
+  <path class="arrow" marker-end="url(#ah)" d="M760 44 H816"/>
+  <text x="68"  y="39">Original</text><text x="68"  y="63">image</text>
+  <text x="274" y="39">Convert</text><text x="274" y="63">to HSV</text>
+  <text x="480" y="39">Apply</text><text x="480" y="63">your rule</text>
+  <text x="686" y="39">Binary</text><text x="686" y="63">mask</text>
+  <text x="892" y="39">Isolate</text><text x="892" y="63">and count</text>
+</svg>

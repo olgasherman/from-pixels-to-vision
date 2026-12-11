@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-2 -2 484 454" role="img" aria-labelledby="ar-title">
+  <title id="ar-title">Architecture: Netlify static hosting sends the page to your browser. In the browser, the page talks to a Web Worker that runs OpenCV.js on WebAssembly, and to IndexedDB for saved experiments.</title>
+  <style>
+    :root { --ink: #1d1d1f; --ink2: #545458; --box: #ffffff; --edge: #8e8e93; --rule: #1d1d1f; }
+    @media (prefers-color-scheme: dark) { :root { --ink: #f5f5f7; --ink2: #aeaeb2; --box: #1c1c1e; --rule: #f5f5f7; } }
+    @media (forced-colors: active) { :root { --ink: CanvasText; --ink2: CanvasText; --box: Canvas; --edge: CanvasText; --rule: CanvasText; } }
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, "Helvetica Neue", Arial, sans-serif; fill: var(--ink); text-anchor: middle; }
+    .t { font-size: 20px; font-weight: 600; }
+    .s { font-size: 18px; font-weight: 400; fill: var(--ink2); }
+    .region-title { font-size: 20px; font-weight: 600; text-anchor: start; }
+    .box { fill: var(--box); stroke: var(--edge); stroke-width: 2; }
+    .region { fill: none; stroke: var(--edge); stroke-width: 2; stroke-dasharray: 8 6; }
+    .arrow { fill: none; stroke: var(--rule); stroke-width: 2; }
+    .ah { fill: var(--rule); }
+  </style>
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path class="ah" d="M1 1 L9 5 L1 9 Z"/></marker>
+  </defs>
+
+  <!-- Netlify, outside the browser -->
+  <rect class="box" x="110" y="6" width="260" height="56" rx="12"/>
+  <text class="t" x="240" y="40">Netlify static hosting</text>
+  <path class="arrow" marker-end="url(#ah)" d="M240 66 V104"/>
+
+  <!-- Browser region (everything inside runs and stays on the student's device) -->
+  <rect class="region" x="4" y="104" width="472" height="342" rx="16"/>
+  <text class="region-title" x="24" y="134">Your browser</text>
+
+  <rect class="box" x="40" y="150" width="400" height="64" rx="12"/>
+  <text class="t" x="240" y="177">Page</text>
+  <text class="s" x="240" y="201">HTML, CSS, JavaScript</text>
+
+  <path class="arrow" marker-start="url(#ah)" marker-end="url(#ah)" d="M145 220 V248"/>
+  <path class="arrow" marker-start="url(#ah)" marker-end="url(#ah)" d="M355 220 V248"/>
+
+  <!-- Web Worker with OpenCV.js on WebAssembly -->
+  <rect class="box" x="40" y="254" width="210" height="172" rx="12"/>
+  <text class="t" x="145" y="282">Web Worker</text>
+  <rect class="box" x="56" y="298" width="178" height="48" rx="10"/>
+  <text class="t" x="145" y="329">OpenCV.js</text>
+  <rect class="box" x="56" y="360" width="178" height="48" rx="10"/>
+  <text class="t" x="145" y="391">WebAssembly</text>
+
+  <!-- IndexedDB -->
+  <rect class="box" x="270" y="254" width="170" height="72" rx="12"/>
+  <text class="t" x="355" y="283">IndexedDB</text>
+  <text class="s" x="355" y="307">saved experiments</text>
+</svg>

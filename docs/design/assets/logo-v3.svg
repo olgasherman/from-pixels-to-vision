@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 176 48" width="176" height="48" role="img" aria-labelledby="logo-title" shape-rendering="geometricPrecision">
+  <title id="logo-title">From Pixels to Vision logo: a grid of colored pixels, then a black and white mask of its green pixels, then an eye</title>
+  <style>
+    /* Light is the default. Cells sit on a 15 unit pitch, 11 unit squares at half-unit offsets, so 1 unit strokes stay crisp at 1x (48 px tall). */
+    :root { --ink: #1d1d1f; --mask-dark: #1d1d1f; --paper: #ffffff; --g: #2f9e44; --y: #f0b400; --r: #d9382f; --edge: rgb(29 29 31 / 0.45); }
+    @media (prefers-color-scheme: dark) {
+      :root { --ink: #f5f5f7; --mask-dark: #000000; --g: #34c759; --y: #ffd60a; --r: #ff6961; --edge: rgb(0 0 0 / 0); }
+    }
+    /* Forced colors: the system draws the mask, arrows and eye. Pixel cells keep their real colors (meaning), with a system-color edge. */
+    @media (forced-colors: active) {
+      :root { --ink: CanvasText; --mask-dark: CanvasText; --paper: Canvas; --edge: CanvasText; }
+      .pupil { fill: CanvasText; }
+    }
+    .px, .mk { shape-rendering: crispEdges; forced-color-adjust: none; }
+    .px { stroke: var(--edge); stroke-width: 1; }
+    .g { fill: var(--g); } .y { fill: var(--y); } .r { fill: var(--r); }
+    .mk { stroke: var(--ink); stroke-width: 1; }
+    .w { fill: var(--paper); } .k { fill: var(--mask-dark); }
+    .line { fill: none; stroke: var(--ink); stroke-linecap: round; stroke-linejoin: round; }
+    .pupil { fill: var(--g); }
+  </style>
+
+  <!-- 1. Colored pixels: five green, two yellow, two red -->
+  <g>
+    <rect class="px g" x="3.5"  y="3.5"  width="11" height="11"/>
+    <rect class="px y" x="18.5" y="3.5"  width="11" height="11"/>
+    <rect class="px r" x="33.5" y="3.5"  width="11" height="11"/>
+    <rect class="px g" x="3.5"  y="18.5" width="11" height="11"/>
+    <rect class="px g" x="18.5" y="18.5" width="11" height="11"/>
+    <rect class="px y" x="33.5" y="18.5" width="11" height="11"/>
+    <rect class="px r" x="3.5"  y="33.5" width="11" height="11"/>
+    <rect class="px g" x="18.5" y="33.5" width="11" height="11"/>
+    <rect class="px g" x="33.5" y="33.5" width="11" height="11"/>
+  </g>
+
+  <polyline class="line" points="54,17 62,24 54,31" stroke-width="3"/>
+
+  <!-- 2. Mask: white exactly where the pixel grid is green -->
+  <g>
+    <rect class="mk w" x="69.5"  y="3.5"  width="11" height="11"/>
+    <rect class="mk k" x="84.5"  y="3.5"  width="11" height="11"/>
+    <rect class="mk k" x="99.5"  y="3.5"  width="11" height="11"/>
+    <rect class="mk w" x="69.5"  y="18.5" width="11" height="11"/>
+    <rect class="mk w" x="84.5"  y="18.5" width="11" height="11"/>
+    <rect class="mk k" x="99.5"  y="18.5" width="11" height="11"/>
+    <rect class="mk k" x="69.5"  y="33.5" width="11" height="11"/>
+    <rect class="mk w" x="84.5"  y="33.5" width="11" height="11"/>
+    <rect class="mk w" x="99.5"  y="33.5" width="11" height="11"/>
+  </g>
+
+  <polyline class="line" points="120,17 128,24 120,31" stroke-width="3"/>
+
+  <!-- 3. Eye: it sees the green -->
+  <path class="line" d="M135 24 Q154 7 173 24 Q154 41 135 24 Z" stroke-width="2"/>
+  <circle class="line" cx="154" cy="24" r="7" stroke-width="2"/>
+  <circle class="pupil" cx="154" cy="24" r="3"/>
+</svg>
