@@ -93,4 +93,43 @@ Final check run by the main session after Quinn's handoff (same commands, no edi
 | Test | Passed: 163 pass, 0 fail in Chromium. Firefox, Safari and screen-reader checks are manual and still open |
 | Deploy-ready | Ready (Dex). The actual Netlify deploy and the live smoke test are the user's next step |
 
+## 2026-12-11: Version 3 "Refinement" (branch `refinement-v3` only)
+
+V3 starts from the V1 production commit `785ce62`. `main` (V1), `baseline-v1` (a permanent copy of V1) and `education-v2` (V2) were not changed. The V2 history, including its handoff log, stays on `education-v2`. Specialists ran no git write commands; the main session committed everything. Source of truth: `docs/v3/spec.md` and `docs/v3/wireframes.pdf`.
+
+### Entry V3-1: Design, in parallel (real subagent execution)
+| Agent | Task | Result |
+|---|---|---|
+| Iris | Verify every V3 number on the real engine | `docs/reviews/iris-v3-numbers.md`. Stage 3: S 0 at V 192 is light gray (192,192,192), not white. Stage 4 pixel HSV (60,255,192) = BGR (0,192,0); results 255/0/255. Stage 5 default H45–75, S/V 0–255: Fruit table 107,449 of 960,000 (11.2 %), Autumn garden 375,615 (39.1 %). 39 % of the Fruit table selection is near-gray wall speckle |
+| Wren | V3 flow and copy, minimum-change inventory | `docs/design/ux-flow.md` (V3 section) and `docs/design/copy.md` |
+| Sable | V3 visual system, tokens and logo | `docs/design/visual-system.md` Part A, additive tokens, `logo-v3.svg`. Its re-drawn diagrams were replaced by V2's reviewed ones (decision D9) |
+
+### Entry V3-2: Build (real subagent execution)
+| Agent | Task | Result |
+|---|---|---|
+| Leo | Build V3 on V1 | `52a8a08`: header and logo, five always-open stage buttons with Back/Next, stages 1–5 following the wireframes, How It Works generator, Resources header only. Worker, vision, storage, image, vendor, samples and `netlify.toml` unchanged against `785ce62`. Its own end-to-end check passed 50/50; 40 V1 app tests failed on deliberate changes |
+
+### Entry V3-3: Post-build reviews ‖ tests (real subagent execution)
+| Reviewer | Artifact | Key findings | Verdict |
+|---|---|---|---|
+| Wren | `wren-on-v3-build.md` | W-01: stage 3 hid S and V while TRY IT needed them; W-02: the white mask read as an empty box; W-03: stage-button label-in-name (WCAG 2.5.3); W-04: the unwanted-pixels question was buried; W-05–W-11 minor | Ship after four fixes |
+| Sable | `sable-on-v3-build.md` | F1: `%` glyph; F2: sentences in monospace; F3: name field truncated; F5: range indicator could read as a third track; F6–F10 minor. Accepted Leo's compact slider rows | Approve with changes |
+| Iris | `iris-on-v3.md` | I3-01: wrong reason line when the hue wraps and S/V fails; I3-02: screen-reader text contradicted itself; I3-03: the stage 2 question had two answers; I3-04: ranges not shown | Accurate; pass with fixes |
+| Quinn | Test port and new tests | Ported `app.test.mjs` (intent kept, changes listed), new `app-v3.test.mjs`, V1-to-V3 `compat.test.mjs`, V3 contrast pairs, streaming `run-all`, screenshots in `docs/v3/screenshots/`. 240 pass, 5 fail: D-1 (a late auto-load could overwrite a restore), D-2 (stale stage 3 value while the engine loads), D-3 (narrow bar fill not painted), D-4 (the four-reds table scrolled sideways at 390), D-5 (Save below the fold at 1366×768) | Hold for D-1 to D-3 |
+
+Orchestrator decision D10 (stage 3 shows all three sliders) followed W-01. Wren applied the copy fixes (D10, W-02–W-04, Iris I3).
+
+### Entry V3-4: Fixes and re-test (real subagent execution)
+| Agent | Task | Result |
+|---|---|---|
+| Leo | Review fix round | `0126a8f`: all sliders on stage 3, 255/0 inside the mask with a legend, "Stage 1 BGR" names, top-level unwanted-pixels question, body font for sentences, `%` glyph, range read-out zone, wrap-aware reason lines, stage 2 ranges |
+| Leo | Quinn's D-1 to D-5 | V3_FIX_PLACEHOLDER |
+| Quinn / main session | Final full run | V3_RUN_PLACEHOLDER |
+
+### Work done directly by the main session (not a specialist)
+- Branch setup (`refinement-v3`, `baseline-v1`), restating the spec in `docs/v3/spec.md`, the brief, and dispatching and forwarding.
+- Decisions D1–D10 in `docs/decisions.md`, including restoring V2's reviewed diagrams (D9).
+- Commits and pushes to `refinement-v3`, including WIP commits labelled "not yet reviewed" while specialists were writing.
+- This log and `README.md`. No application code, spec or test was written by the main session.
+
 <!-- Next entries: one per real Agent invocation (agent, task, outcome), one per handoff forwarded, one per peer review (reviewer, artifact, findings, verdict), and a clear note for anything the main session did directly. -->

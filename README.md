@@ -4,19 +4,21 @@ An interactive, browser-only lesson for CAI 2840 Computer Vision. It teaches how
 
 Everything runs in your browser. There is no backend, no login, no analytics, no AI service, and pictures are never uploaded.
 
-## The five steps
+## The five stages (Version 3, branch `refinement-v3`)
 
-Each step adds one new idea and one new control. Later controls stay hidden until their step.
+V3 refines V1 (production, `785ce62`, also kept on `baseline-v1`). It keeps V1's simple, immediate experiments and engine, and reduces the effort needed to understand each idea. The specification and wireframes are in `docs/v3/`. V2 (`education-v2`) is kept as a reference.
 
-| Step | Idea | What you do |
+Each stage adds one idea and is reachable at any time: the five stage buttons, Back and Next are never locked. Instructions are one short TRY IT next to the controls. Further explanations are optional questions that open in place.
+
+| Stage | Idea | What you do |
 |---|---|---|
-| 1. One pixel | A color is three numbers. OpenCV in Python stores them as **B, G, R**; the browser stores **R, G, B, A** | Move the B, G, R sliders and see the color and both orders |
-| 2. Two encodings | The same color can be written in **BGR** or in **HSV** | Change the color and see which HSV numbers move |
-| 3. H, S, V | Hue, saturation and value, one at a time (OpenCV 8-bit: H 0–179, S and V 0–255) | One slider is revealed at a time; the swatch comes from OpenCV's own conversion |
-| 4. The rule | A fixed pixel, a changing min/max rule, a pass or fail for each channel, and a mask value of **255** (selected) or **0** | Change the rule and watch the result flip |
-| 5. A picture | The same rule on every pixel | Upload a JPG or PNG (or use a sample), set min/max H, S, V, and see the original, the mask, the isolated colors, and the number and percentage of selected pixels. Save, restore, delete or reset experiments |
+| 1 BGR | One pixel, three numbers. OpenCV conventionally orders color as **B, G, R**; browser canvas pixels are **R, G, B, A** (A = opacity) | Move the Blue, Green and Red sliders and watch one enlarged pixel |
+| 2 Compare | The same color in **BGR** and in **HSV** (Hue: color family, Saturation: vivid or muted, Value: brightness) | Move the BGR sliders or press Pure red and Pink; see which HSV number changes |
+| 3 HSV | Build a color with Hue (0–179), Saturation and Value | Change one slider at a time from H 60, S 255, V 192; see gray at zero Saturation and black at zero Value |
+| 4 Mask | Decide whether one green pixel counts as green: the mask is **white (255)** for a match and **black (0)** for no match | Move the minimum hue from 45 to 65 and back; optional Saturation and Value limits |
+| 5 Picture | Apply the same rule to every pixel of a picture | Fruit table loads automatically. See the original, the mask and the isolated colors side by side, and the share of processed pixels that match (not a confidence score). Upload a JPG or PNG, save, restore, delete or reset experiments |
 
-Two extra pages explain the technology: **How It Works** (OpenCV.js, WebAssembly, Web Workers, IndexedDB) and **Resources** (official documentation, this repository and the course guide).
+Two extra pages: **How It Works** (Story A: how color selection works; Story B: how Netlify, the page, the Web Worker, OpenCV.js with WebAssembly and IndexedDB work together, with no photo uploaded) and **Resources** (unchanged content).
 
 ## Run it locally
 
