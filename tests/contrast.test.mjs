@@ -10,6 +10,7 @@ import path from 'node:path';
 import { REPO_ROOT } from './lib.mjs';
 
 const CSS = fs.readFileSync(path.join(REPO_ROOT, 'docs/design/tokens.css'), 'utf8');
+const SITE_CSS = fs.readFileSync(path.join(REPO_ROOT, 'site/css/tokens.css'), 'utf8');   // V3: the shipped copy must stay identical to the spec (checked in test C-site)
 
 function parseTokens(block) {
   const toks = {};
@@ -92,6 +93,23 @@ add('success icon/border vs surface-content', 3, flat('success', 'surface-conten
 add('fail icon/border vs surface-content', 3, flat('fail', 'surface-content'), 6.54, 7.45);
 add('warning icon/border vs surface-content', 3, flat('warning', 'surface-content'), 5.93, 12.05);
 add('locked step border/icon (text-secondary) vs glass (worst backdrop)', 3, glass('text-secondary'), 5.34, 4.83);
+// ---- V3 additions: visual-system.md V3.16 (hand values from Sable's table; "Need" 4.5 for text, 3 for graphics)
+add('V3 on-brand on brand (Next, Save, current stage)', 4.5, flat('on-brand', 'brand'), 6.48, 9.33);
+add('V3 on-brand on brand-hover', 4.5, flat('on-brand', 'brand-hover'), 8.81, 11.9);
+add('V3 brand on surface-content (check icon, done border)', 3, flat('brand', 'surface-content'), 6.48, 7.57);
+add('V3 brand on surface-page (nav underline)', 3, flat('brand', 'surface-page'), 5.8, 9.33);
+add('V3 brand on brand-tint (TRY IT label, as text)', 4.5, flat('brand', 'brand-tint'), 5.76, 7.1);
+add('V3 text-primary on brand-tint', 4.5, flat('text-primary', 'brand-tint'), 14.99, 14.7);
+add('V3 text-secondary on brand-tint (disclosure summary)', 4.5, flat('text-secondary', 'brand-tint'), 6.70, 7.2);
+add('V3 accent on brand-tint (focus ring on a summary)', 3, flat('accent', 'brand-tint'), 4.95, 6.1);
+add('V3 chan-b on surface-content (slider fill and thumb)', 3, flat('chan-b', 'surface-content'), 4.16, 6.2);
+add('V3 chan-g on surface-content', 3, flat('chan-g', 'surface-content'), 3.44, 7.7);
+add('V3 chan-r on surface-content', 3, flat('chan-r', 'surface-content'), 4.30, 6.0);
+add('V3 chan-g on surface-page (tightest)', 3, flat('chan-g', 'surface-page'), 3.08, 9.46);   // dark: V3.16 says n/a; 9.46 is Quinn's measurement
+add('V3 swatch-border vs white mask rectangle', 3, flat('swatch-border', 'mask-white'), 3.26, 3.26);
+add('V3 swatch-border vs black mask rectangle', 3, flat('swatch-border', 'mask-black'), 6.44, 6.44);
+add('V3 success on surface-content (stage 4 result text)', 4.5, flat('success', 'surface-content'), 6.55, 9.05);
+add('V3 fail on surface-content (stage 4 result text)', 4.5, flat('fail', 'surface-content'), 6.54, 7.45);
 // section 11.3 increased contrast override
 add('prefers-contrast:more swatch-border override vs surface-content', 3,
   (t) => ratio((t === T.light ? moreLight : moreDark)['swatch-border'], t['surface-content']), 5.23, 7.69);
@@ -105,7 +123,7 @@ describe('design tokens contrast (visual-system.md section 11)', () => {
     assert.ok(Math.abs(ratio([0, 0, 0], [255, 255, 255]) - 21) < 1e-9);
     assert.ok(Math.abs(ratio([0x76, 0x76, 0x76], [255, 255, 255]) - 4.54) < 0.01);
     assert.notDeepEqual(T.dark['text-primary'], T.light['text-primary']);
-    for (const n of ['text-primary', 'surface-content', 'glass-tint', 'track', 'disabled-bg', 'fail-hover', 'warning', 'mask-white', 'meter-fill']) {
+    for (const n of ['text-primary', 'surface-content', 'glass-tint', 'track', 'disabled-bg', 'fail-hover', 'warning', 'mask-white', 'meter-fill', 'brand', 'brand-hover', 'on-brand', 'brand-tint', 'chan-b', 'chan-g', 'chan-r']) {
       assert.ok(T.light[n] && T.dark[n], `token --${n} missing`);
     }
     assert.deepEqual(T.light['meter-fill'], T.light['text-secondary'], 'meter-fill must resolve to text-secondary (light)');
@@ -113,6 +131,7 @@ describe('design tokens contrast (visual-system.md section 11)', () => {
     assert.equal(ALIASES['meter-fill'], 'text-secondary');
     assert.ok(moreLight['swatch-border'] && moreDark['swatch-border'], 'prefers-contrast overrides not parsed');
   });
+  test('C-site site/css/tokens.css is byte-identical to docs/design/tokens.css (the contrast results above apply to what ships)', () => { assert.equal(SITE_CSS, CSS); });
   for (const theme of ['light', 'dark']) {
     for (const p of P) {
       const hand = theme === 'light' ? p.hl : p.hd;

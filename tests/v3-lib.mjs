@@ -99,8 +99,9 @@ export async function wide(page, label, out) { const o = await overflow(page); i
 export const culprits = (page) => page.evaluate(() => [...document.querySelectorAll('body *')].filter((e) => e.getBoundingClientRect().right > innerWidth + 1 && e.getClientRects().length && !e.closest('.sr-only')).slice(0, 4).map((e) => `${e.tagName.toLowerCase()}.${String(e.className).split(' ')[0]}`));
 
 /** New isolated context (own IndexedDB) with error and external-request collectors. */
-export function makeOpen(env, opened) {
+export function makeOpen(getEnv, opened) {   // getEnv: () => env, because the env only exists after the suite's before() hook
   return async function open(opts = {}, { path: p = '/', wait = true, init = null } = {}) {
+    const env = getEnv();
     const context = await env.browser.newContext({ viewport: { width: 1280, height: 800 }, ...opts });
     context.setDefaultTimeout(ACTION_TIMEOUT);
     if (init) await context.addInitScript(init);

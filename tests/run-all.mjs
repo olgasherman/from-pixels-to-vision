@@ -6,11 +6,28 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const files = fs.readdirSync(HERE).filter((f) => f.endsWith('.test.mjs')).sort();
 const only = process.argv.slice(2);
+// Why this runner streams and has watchdogs (2026-12-10): the V1 suite against a changed DOM waited 30 s (Playwright's default) on every missing
+// selector, and results were only printed when a whole file ended, so the run looked frozen for 10+ minutes. Now every test result is
+// printed the moment it finishes, each test has its own timeout (v3-lib.mjs `test`, 90 s; never on describe(), which would cap the whole file), and a file that stops producing output is killed.
+const FILE_TIMEOUT_MS = Number(process.env.QA_FILE_TIMEOUT_MS ?? 20 * 60_000);   // hard cap per file
+const IDLE_TIMEOUT_MS = Number(process.env.QA_IDLE_TIMEOUT_MS ?? 4 * 60_000);    // no result line for this long: kill the file
 const run = (file) => new Promise((resolve) => {
   const child = spawn(process.execPath, ['--test', `--test-reporter=${path.join(HERE, 'reporter.mjs')}`, path.join(HERE, file)], { env: process.env });
-  let out = ''; let err = '';
-  child.stdout.on('data', (d) => (out += d)); child.stderr.on('data', (d) => (err += d));
-  child.on('close', (code) => resolve({ file, code, out, err }));
+  let out = ''; let err = ''; let buf = ''; let killed = '';
+  const t0 = Date.now(); let idle;
+  const kill = (why) => { killed = why; child.kill('SIGKILL'); };
+  const arm = () => { clearTimeout(idle); idle = setTimeout(() => kill(`no test finished for ${IDLE_TIMEOUT_MS / 1000} s`), IDLE_TIMEOUT_MS); };
+  const hard = setTimeout(() => kill(`file exceeded ${FILE_TIMEOUT_MS / 1000} s`), FILE_TIMEOUT_MS);
+  arm();
+  child.stdout.on('data', (d) => {
+    out += d; buf += d; let i;
+    while ((i = buf.indexOf('\n')) >= 0) {
+      const line = buf.slice(0, i); buf = buf.slice(i + 1);
+      if (line.startsWith('RESULT\t')) { arm(); const [, status, name, ms] = line.split('\t'); console.log(`  [${((Date.now() - t0) / 1000).toFixed(0).padStart(4)} s] ${status} ${file}: ${name} (${ms} ms)`); }
+    }
+  });
+  child.stderr.on('data', (d) => (err += d));
+  child.on('close', (code) => { clearTimeout(idle); clearTimeout(hard); resolve({ file, code: killed ? 1 : code, out, err: killed ? `KILLED by run-all: ${killed}\n${err}` : err, killed }); });
 });
 const results = [];
 for (const f of files) {
