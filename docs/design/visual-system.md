@@ -359,6 +359,19 @@ Existing pairs reused without change: text on page and content, accent on page (
 8. At 320 px: no horizontal scroll, stage buttons are number-only, result strip visible, 44 px targets.
 9. Dark and forced-colors screenshots for the header and logo.
 
+## V3.18 Amendments after the build review
+
+Source: `docs/reviews/sable-on-v3-build.md` (🔎 screenshots of build `52a8a08`). These override V3.8, V3.9 and V3.4 where they differ.
+
+| Topic | Amendment |
+|---|---|
+| Compact hue rows | At 64rem+ wide and 56rem tall or less (stages 4 and 5), a hue row is one line: label (4.75rem), slider, number field. The degree unit and the 0/179 ends are hidden in this mode only. A real row is 44 px (field height), not 66 px. Rows keep a 4 px gap so field borders never touch |
+| Stage 5 image budget | `--img-h: clamp(9rem, 100dvh - 34rem, 24rem)` in compact mode. The real rule panel is about 200 px, not the 142 px in V3.9. At 1366 x 768 the images, both hue sliders, the percentage and Save are in the first view. Reset rule and the S/V disclosure may sit just below the fold. That is accepted |
+| Lead | `max-width: 56rem` (was 48rem), so one-sentence leads of about 100 characters stay on one line |
+| Sentences vs numbers | Monospace is for numbers that change (slider fields, `BGR = (...)`, HSV rows, 255 or 0, coverage count). Sentences, rule text, the fixed-pixel line and range captions use `--font-text` with `font-variant-numeric: tabular-nums`. The `%` sign next to the coverage number is set in `--font-text` at 0.75em with no space character |
+| Range indicator | Sits in its own read-out zone: 12 px margin, 12 px padding and a 1 px `--separator` rule above it. The frame is 1.5 px. It is not aligned to the slider tracks (lined-up edges would look like a third control) |
+| Result save name | The default name is the picture name only, so it fits the 157 px field |
+
 ---
 
 # Part B: V1 visual system (foundation)
