@@ -8,6 +8,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { setup, skipIfMissing, skipIfNoOpenCV, REPO_ROOT } from './lib.mjs';
 import { encodePngRGB, BANDS } from './png.mjs';
+import { t } from '../site/js/steps/copy.js';
 import {
   test, SHOTS, VIS, slider, num, fmt, nextFrame, engineReady, L, go, setLimits, setSaved, meter, expectSelected, quiesce, totalOf, FRUIT, AUTUMN, expectSample,
   pickSample, upload, setRule, dbInfo, workerOf, heapBytes, wide, culprits, makeOpen,
@@ -122,7 +123,8 @@ describe('app (browser)', { skip }, () => {
       if (!got.every((v, i) => Math.abs(v - c.hsv[i]) <= tol)) failures.push(`${c.name}: want ${c.hsv} got ${got}`);
     }
     assert.deepEqual(failures, [], failures.join('; '));
-    assert.deepEqual(await page.$$eval('#step-2 .hsv-name', (e) => e.map((x) => x.textContent.replace(/\s+/g, ' ').trim())), ['Hue: color family', 'Saturation: vivid or muted', 'Value: brightness']);
+    const names = await page.$$eval('#step-2 .hsv-name', (e) => e.map((x) => x.textContent.replace(/\s+/g, ' ').trim()));
+    for (const [i, k] of ['h', 's', 'v'].entries()) for (const part of [t(`step2.${k}`), t(`step2.${k}.range`), t(`step2.${k}.desc`)]) assert.ok(names[i].includes(part), `row ${i + 1} "${names[i]}" lacks "${part}" (full name, range, meaning)`);
     assert.equal(await page.locator('#step-2 .hsv-value').first().evaluate((e) => e.tagName), 'SPAN', 'HSV values are text, not form fields');
     assert.equal(await page.locator('#step-2 input[type=number]').count(), 3, 'the only number fields on stage 2 are the three BGR ones');
     await close();
@@ -150,25 +152,25 @@ describe('app (browser)', { skip }, () => {
     // V3 intent: starts at H 60 S 255 V 192 (BGR 0,192,0), not orange; V1's one-at-a-time reveal is replaced by all three visible (D10); "not done before V moved / no Next" becomes "done mark appears, Next is always there".
     const { page, close } = await open();
     await go(page, 3);
-    const rows = () => page.$$eval('#step-3 .reveal-row', (xs) => xs.map((x) => !x.hidden));
+    const rows = () => page.$$eval('#step-3 input[type=range]', (xs) => xs.map((x) => x.getClientRects().length > 0));
     const bgr = () => page.locator('#step-3 .readout-l').innerText();
     const swatch = (rgb) => page.waitForFunction((w) => getComputedStyle(document.querySelector('#step-3 .swatch')).backgroundColor === w, `rgb(${rgb.join(', ')})`, { timeout: 5_000 });
     assert.deepEqual(await rows(), [true, true, true], 'D10: all three sliders are visible on arrival (no reveal, no Show all button)');
     assert.equal(await page.getByRole('button', { name: 'Show all three sliders' }).count(), 0, 'no Show all button any more');
     await swatch([0, 192, 0]);
     assert.equal((await bgr()).trim(), 'BGR = (0, 192, 0)', 'start H60 S255 V192');
+    assert.equal(await page.locator('#stepper [data-step="3"]').evaluate((b) => b.classList.contains('is-done')), false, 'no done mark before any change');
     await slider(page, L.h).fill('90');
     await swatch([0, 192, 192]);
     assert.match(await bgr(), /\(192, 192, 0\)/, 'H90 S255 V192: BGR (192, 192, 0), the cyan of Iris V3 hue sweep');
     await slider(page, L.s).fill('0');
     await swatch([192, 192, 192]);
     assert.match(await bgr(), /\(192, 192, 192\)/, 'S 0 at V 192 is a light gray, not white');
-    assert.equal(await page.locator('#stepper [data-step="3"]').evaluate((b) => b.classList.contains('is-done')), false, 'not done before V moved');
+    assert.equal(await page.locator('#stepper [data-step="3"]').evaluate((b) => b.classList.contains('is-done')), true, 'done mark after the first change (ux-flow V3.2: any control, once)');
     assert.equal(await page.locator('#next-btn').count(), 1, 'Next is there from the start, done or not');
     await slider(page, L.v).fill('255');
     await swatch([255, 255, 255]);
     assert.match(await bgr(), /\(255, 255, 255\)/, 'S 0 at V 255 is white');
-    assert.equal(await page.locator('#stepper [data-step="3"]').evaluate((b) => b.classList.contains('is-done')), true, 'done mark after all three moved');
     await slider(page, L.v).fill('128');
     await swatch([128, 128, 128]);
     // every hsvToColor reference case, through the sliders
@@ -220,7 +222,7 @@ describe('app (browser)', { skip }, () => {
     const pix = await page.locator('#step-4 .panel--data').innerText();
     assert.match(pix, /Hue = 60, Saturation = 255, Value = 192/); assert.match(pix, /This color does not change/);
     assert.equal(await page.locator('#step-4 .panel--data .swatch').evaluate((e) => getComputedStyle(e).backgroundColor), 'rgb(0, 192, 0)');
-    const result = page.locator('#step-4 .mask-result'); const reason = page.locator('#step-4 .mask-reason');
+    const result = page.locator('#step-4 .panel--result'); const reason = page.locator('#step-4 .mask-reason');
     assert.match(await result.innerText(), /255[\s\S]*Matches your rule/);
     assert.equal(await page.locator('#step-4 .mask-rect--255').count(), 1);
     assert.equal(await page.locator('#step-4 .check:visible').count(), 0, 'per-channel lines stay hidden while S and V limits are closed');
@@ -228,18 +230,19 @@ describe('app (browser)', { skip }, () => {
     assert.doesNotMatch(await page.locator('#step-4 .panel--rule').innerText(), /\b(Pass|Fail)\b/);
     // inclusive bound: min 60 still selects, 61 does not
     await slider(page, 'Min hue').fill('60');
-    await page.waitForFunction(() => /255/.test(document.querySelector('#step-4 .mask-result').textContent));
+    await page.waitForFunction(() => document.querySelector('#step-4 .mask-rect').className.includes('--255'));
     await slider(page, 'Min hue').fill('61');
-    await page.waitForFunction(() => /^0\b/.test(document.querySelector('#step-4 .mask-result').textContent.trim()));
+    await page.waitForFunction(() => document.querySelector('#step-4 .mask-rect').className.includes('--0'));
     assert.equal(await page.locator('#step-4 .mask-rect--0').count(), 1);
     assert.match(await reason.innerText(), /Hue 60 is outside 61–75\./);
     await slider(page, 'Min hue').fill('45'); await slider(page, 'Max hue').fill('59');
-    await page.waitForFunction(() => /^0\b/.test(document.querySelector('#step-4 .mask-result').textContent.trim()));
+    await page.waitForFunction(() => document.querySelector('#step-4 .mask-rect').className.includes('--0'));
     await slider(page, 'Max hue').fill('60');
-    await page.waitForFunction(() => /^255\b/.test(document.querySelector('#step-4 .mask-result').textContent.trim()));
+    await page.waitForFunction(() => document.querySelector('#step-4 .mask-rect').className.includes('--255'));
     await slider(page, 'Max hue').fill('75');
     // Pass/Fail words appear in the Mask card (limits open) and never in the Rule card
     await page.locator('#step-4 summary', { hasText: 'Optional Saturation and Value limits' }).click();
+    await page.waitForFunction(() => [...document.querySelectorAll('#step-4 .check')].filter((c) => c.getClientRects().length).length === 3);
     assert.equal(await page.locator('#step-4 .check:visible').count(), 3, 'three check lines once the limits are open');
     assert.match(await page.locator('#step-4 .panel--result').innerText(), /\bPass\b/);
     assert.doesNotMatch(await page.locator('#step-4 .panel--rule').innerText(), /\b(Pass|Fail)\b/);
@@ -331,10 +334,10 @@ describe('app (browser)', { skip }, () => {
     const one = S.cases.find((c) => c.name === 'red one range'); const wrap = S.cases.find((c) => c.name === 'red wrap');
     assert.ok(wrap.coverage > one.coverage);
     await setRule(page, wrap.lower, wrap.upper);
-    assert.match(await page.locator('#step-5 .range-group .rule-note:not([hidden])').first().innerText(), /Wrap is on: this selects hues from 170 to 179 and from 0 to 10/);
+    assert.match(await page.locator('#step-5 .rule-note:not([hidden])').first().innerText(), /Wrap is on: this selects hues from 170 to 179 and from 0 to 10/);
     await setRule(page, [0, 200, 0], [179, 100, 255]);
     await expectSelected(page, 0, total);
-    assert.match(await page.locator('#step-5 .panel--rule .rule-note:not([hidden])').allInnerTexts().then((x) => x.join(' ')), /Min is above max/);
+    assert.match(await page.locator('#step-5 .rule-note:not([hidden])').allInnerTexts().then((x) => x.join(' ')), /Min is above max/);
     assert.match(await page.locator('#step-5 .panel--meter').innerText(), /No pixels are selected/);
     await setRule(page, [0, 0, 200], [179, 255, 100]); await expectSelected(page, 0, total);     // V min > max
     await close();
@@ -362,7 +365,7 @@ describe('app (browser)', { skip }, () => {
     await page.waitForFunction(() => /Stage 2 of 5: Same color, two encodings\./.test(document.querySelector('#live').textContent), null, { timeout: 3_000 });
     assert.equal(await page.locator('#step-2 input[type=range]').count(), 3, 'stage 2 adds no new slider: the same three');
     await page.locator('#next-btn').click();
-    assert.equal(await page.locator('#step-3 .reveal-row:not([hidden])').count(), 3, 'D10: all three stage 3 sliders on arrival');
+    assert.equal(await page.locator('#step-3 input[type=range]:visible').count(), 3, 'D10: all three stage 3 sliders on arrival');
     await page.locator('#stepper [data-step="1"]').click();                       // earlier stages stay revisitable
     assert.equal(await page.locator('#step-1').isVisible(), true);
     await go(page, 4);
@@ -737,6 +740,7 @@ describe('app (browser)', { skip }, () => {
       await go(page, 4);
       await page.waitForFunction(() => document.querySelector('#step-4 .mask-reason')?.textContent.length > 0);
       await checkPage('stage 4'); await shot(page, `t1-${p.name}-2-stage4.png`);
+      await page.waitForTimeout(150);                                               // reduced-motion profile: a 10 microsecond transition must end first
       const tile = await page.locator('#step-4 .mask-rect').evaluate((e) => getComputedStyle(e).backgroundColor);
       if (tile !== 'rgb(255, 255, 255)') bad.push(`${p.name}: matching mask rectangle painted ${tile}, expected white`);
       await go(page, 5); await expectSample(page, FRUIT);
@@ -1072,7 +1076,8 @@ describe('app (browser)', { skip }, () => {
     assert.equal(await page.evaluate(() => matchMedia('(prefers-reduced-transparency: reduce)').matches), true, 'reduced-transparency emulation active (CDP)');
     await engineReady(page);
     await go(page, 3);
-    await page.evaluate(() => scrollTo(0, 300));
+    await page.evaluate(() => scrollTo(0, 99999));                                  // as far as the page goes, so the sticky strip is really stuck
+    await page.waitForTimeout(150);
     const probe = (sel, text) => page.evaluate(({ sel, text }) => {
       const bar = document.querySelector(sel); const cs = getComputedStyle(bar); const note = bar.querySelector(text) || bar; const b = bar.getBoundingClientRect();
       const lin = (c) => { c /= 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };

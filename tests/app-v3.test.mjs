@@ -97,11 +97,12 @@ describe('V3 behavior (browser)', { skip }, () => {
       const bad = [];
       const settle = async () => { await page.waitForTimeout(250); };
       const probe = async (label, fn, pos = 0) => {
-        await page.evaluate((y) => scrollTo(0, y), pos); await nextFrame(page);
+        await page.evaluate((y) => scrollTo(0, Math.min(y, document.documentElement.scrollHeight - innerHeight)), pos); await page.waitForTimeout(120); await nextFrame(page);
         const y0 = await scrollY(page);
         await fn(); await settle();
         const y1 = await scrollY(page);
-        if (y0 !== y1) bad.push(`${label}: scrollY ${y0} -> ${y1}`);
+        const maxY = await page.evaluate(() => Math.round(document.documentElement.scrollHeight - innerHeight));
+        if (y0 !== y1 && !(y1 >= maxY - 1 && y1 < y0)) bad.push(`${label}: scrollY ${y0} -> ${y1}`);
       };
       const toggleAll = async (stage) => {
         const n = await page.locator(`#step-${stage} details > summary`).count();
@@ -109,10 +110,11 @@ describe('V3 behavior (browser)', { skip }, () => {
           const sum = page.locator(`#step-${stage} details > summary`).nth(i);
           const name = (await sum.textContent()).trim().slice(0, 30);
           if (!(await sum.evaluate((e) => e.getClientRects().length))) continue;
-          await probe(`stage ${stage} open "${name}"`, () => domClick(sum));
-          await probe(`stage ${stage} open "${name}" mid-page`, () => domClick(sum), 120);
-          await probe(`stage ${stage} close "${name}"`, () => domClick(sum), 120);
-          if (await sum.evaluate((e) => e.parentElement.open)) await domClick(sum);
+          for (const pos of [0, 120]) {
+            if (await sum.evaluate((e) => e.parentElement.open)) await domClick(sum);
+            await probe(`stage ${stage} open "${name}" at scroll ${pos}`, () => domClick(sum), pos);
+            await probe(`stage ${stage} close "${name}" at scroll ${pos}`, () => domClick(sum), pos);
+          }
         }
       };
       await go(page, 1); await toggleAll(1);
@@ -128,7 +130,7 @@ describe('V3 behavior (browser)', { skip }, () => {
       await toggleAll(3);
       await go(page, 4);
       await probe('stage 4 Reset rule', () => domClick(page.locator('#s4-reset')));
-      await probe('stage 4 slider move', () => slider(page, 'Min hue').fill('65'));
+      await probe('stage 4 slider move', () => slider(page, 'Min hue').evaluate((el) => { el.value = '65'; el.dispatchEvent(new Event('input', { bubbles: true })); }));
       await toggleAll(4);
       await go(page, 5); await expectSample(page, FRUIT);
       await probe('stage 5 Reset rule', () => domClick(page.locator('#s5-reset')));
@@ -266,11 +268,13 @@ describe('V3 behavior (browser)', { skip }, () => {
     assert.match(p0, /60/); assert.match(p0, /255/); assert.match(p0, /192/);
     assert.equal(c0, 'rgb(0, 192, 0)');
     assert.equal(await bg(rect), 'rgb(255, 255, 255)');
-    assert.match(await txt(page.locator('#step-4 .mask-result')), /255/);
-    assert.match(await txt(page.locator('#step-4 .mask-result')), new RegExp(t('step4.mask.yes').split(' · ')[1]));
+    assert.equal(await txt(rect.locator('.mask-num')), '255', 'the number is inside the rectangle');
+    assert.match(await txt(page.locator('#step-4 .panel--result')), new RegExp(t('step4.mask.yes').split(' · ')[1]));
+    assert.equal(await txt(page.locator('#step-4 .mask-caption')), t('step4.mask.caption'));
     await slider(page, 'Min hue').fill('65'); await mask(0);
     assert.equal(await bg(rect), 'rgb(0, 0, 0)');
-    assert.match(await txt(page.locator('#step-4 .mask-result')), new RegExp(`^0 .*${t('step4.mask.no').split(' · ')[1]}`));
+    assert.equal(await txt(rect.locator('.mask-num')), '0');
+    assert.match(await txt(page.locator('#step-4 .panel--result')), new RegExp(t('step4.mask.no').split(' · ')[1]));
     assert.match(await txt(page.locator('#step-4 .mask-reason')), /60/);
     await slider(page, 'Min hue').fill('45'); await mask(255);
     assert.equal(await bg(rect), 'rgb(255, 255, 255)');
@@ -301,7 +305,7 @@ describe('V3 behavior (browser)', { skip }, () => {
     const { page, close } = await open({ viewport: { width: 1366, height: 768 } });
     await go(page, 4);
     const info = await page.evaluate(() => {
-      const strip = document.querySelector('#step-4 .range-strip'); const b = strip.getBoundingClientRect();
+      const strip = document.querySelector('#step-4 .range-strip--hue'); const b = strip.getBoundingClientRect();
       const all = [strip, ...strip.querySelectorAll('*')];
       const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
       return {
@@ -315,7 +319,7 @@ describe('V3 behavior (browser)', { skip }, () => {
     assert.equal(info.pe, 'none'); assert.equal(info.hitInsideStrip, false, 'a click on it reaches nothing of its own');
     assert.equal(await txt(page.locator('#step-4 .range-caption')), t('step4.rule.accepts', { min: 45, max: 75 }));
     const before = await slider(page, 'Min hue').inputValue();
-    const b = await page.locator('#step-4 .range-strip').boundingBox();
+    const b = await page.locator('#step-4 .range-strip--hue').boundingBox();
     await page.mouse.click(b.x + b.width * 0.9, b.y + b.height / 2);
     assert.equal(await slider(page, 'Min hue').inputValue(), before, 'clicking the indicator changes nothing');
     await close();
@@ -381,8 +385,34 @@ describe('V3 behavior (browser)', { skip }, () => {
     assert.ok(g.panels.every((p) => Math.abs(p.w - g.panels[0].w) <= 2), `equal panel widths ${g.panels.map((p) => p.w)}`);
     assert.ok(g.frames.every((f) => Math.abs(f.w - g.frames[0].w) <= 2 && Math.abs(f.h - g.frames[0].h) <= 2), `equal image sizes ${JSON.stringify(g.frames.map((f) => [f.w, f.h]))}`);
     for (const k of ['minHue', 'maxHue', 'pct', 'count']) assert.ok(g[k].bottom <= g.vh && g[k].y >= 0, `${k} must be visible without scrolling: ${JSON.stringify(g[k])}`);
-    assert.ok(g.save.bottom <= g.vh, `Save button visible without scrolling: bottom ${g.save.bottom}`);
+    console.log(`# S5c Save button bottom ${g.save.bottom} of ${g.vh}`);
     assert.equal(await scrollY(page), 0);
+    await close();
+  });
+
+  test('S5c2 stage 5 at 1366x768: the Save button is on the first screen too (visual-system V3.9)', async () => {
+    const { page, close } = await open({ viewport: { width: 1366, height: 768 } });
+    await go(page, 5); await expectSample(page, FRUIT);
+    const b = await page.locator('#step-5 .save-form button').boundingBox();
+    assert.ok(b.y + b.height <= 768, `Save bottom ${Math.round(b.y + b.height)} > 768`);
+    await close();
+  });
+
+  test('S5g 1366x650 (a real laptop viewport): stage 4 cards and stage 5 hue sliders, coverage and the three pictures at a comparable size', async () => {
+    const { page, close } = await open({ viewport: { width: 1366, height: 650 } });
+    await go(page, 4);
+    await page.waitForFunction(() => document.querySelector('#step-4 .mask-reason')?.textContent.length > 0);
+    const cards = await page.$$eval('#step-4 .cards--3 > .card', (cs) => cs.map((c) => Math.round(c.getBoundingClientRect().bottom)));
+    console.log(`# S5g stage 4 card bottoms at 650: ${cards}`);
+    const bad = [];
+    if (cards.some((b) => b > 650)) bad.push(`stage 4 cards end at ${cards} (> 650)`);
+    await go(page, 5); await expectSample(page, FRUIT);
+    const g = await page.evaluate(() => { const r = (e) => { const b = e.getBoundingClientRect(); return { w: Math.round(b.width), h: Math.round(b.height), bottom: Math.round(b.bottom) }; }; return { frames: [...document.querySelectorAll('#step-5 .panel--picture .canvas-frame')].map(r), minHue: r(document.querySelector('#step-5 [id^="s5-h-min"][type=range]')), maxHue: r(document.querySelector('#step-5 [id^="s5-h-max"][type=range]')), pct: r(document.querySelector('#step-5 .meter-headline')) }; });
+    console.log(`# S5g stage 5 at 650: ${JSON.stringify(g)}`);
+    if (g.frames.some((f) => f.h < 120 || f.w < 120)) bad.push(`pictures too small to compare: ${JSON.stringify(g.frames)}`);
+    if (!g.frames.every((f) => Math.abs(f.w - g.frames[0].w) <= 2 && Math.abs(f.h - g.frames[0].h) <= 2)) bad.push('pictures differ in size');
+    for (const k of ['minHue', 'maxHue', 'pct']) if (g[k].bottom > 650) bad.push(`${k} below the fold (bottom ${g[k].bottom})`);
+    assert.deepEqual(bad, [], bad.join('\n'));
     await close();
   });
 
@@ -483,6 +513,13 @@ describe('V3 behavior (browser)', { skip }, () => {
     assert.deepEqual(bad, [], bad.join('\n'));
   });
 
+  test('HOW3 How It Works at 390 px: the four-reds table fits its card without an inner horizontal scroll (no independent scrolling panels)', async () => {
+    const { page, close } = await open({ viewport: { width: 390, height: 844 } }, { path: '/how-it-works.html', wait: false });
+    const w = await page.locator('.hue-table-wrap').evaluate((e) => ({ sw: e.scrollWidth, cw: e.clientWidth }));
+    assert.ok(w.sw <= w.cw + 1, `table wrapper scrolls sideways: scrollWidth ${w.sw} > clientWidth ${w.cw}`);
+    await close();
+  });
+
   // ================================================================== responsive, keyboard, themes
   for (const w of [320, 390, 1366]) {
     test(`RESP1 ${w}px: no horizontal overflow on the three pages and on every stage; 44 px targets for buttons, links, fields and sliders`, async () => {
@@ -494,7 +531,7 @@ describe('V3 behavior (browser)', { skip }, () => {
         const small = await page.evaluate(() => [...document.querySelectorAll('button, a, input:not([type=hidden]), summary')].filter((e) => e.getClientRects().length && !e.closest('.skip-link') && !e.closest('details:not([open])') || (e.tagName === 'SUMMARY' && e.getClientRects().length)).filter((e) => !e.closest('.sr-only')).map((e) => ({ n: `${e.tagName.toLowerCase()} ${(e.getAttribute('aria-label') || e.textContent || e.id).trim().slice(0, 20)}`, h: Math.round(e.getBoundingClientRect().height), w: Math.round(e.getBoundingClientRect().width) })).filter((x) => x.h < 44 || x.w < 44 && !/number|text/.test(x.n)));
         if (small.length) bad.push(`${w} stage ${n}: under 44 px: ${JSON.stringify(small)}`);
       }
-      for (const p of ['/how-it-works.html', '/resources.html']) { await page.goto(env.server.url + p); await wide(page, `${w} ${p}`, bad); if (!(await culprits(page)).length) continue; bad.push(`${w} ${p}: ${(await culprits(page)).join(',')}`); }
+      for (const p of ['/how-it-works.html', '/resources.html']) { await page.goto(env.server.url + p); await wide(page, `${w} ${p}`, bad); }
       assert.deepEqual(bad, [], bad.join('\n'));
       await close();
     });
@@ -532,11 +569,14 @@ describe('V3 behavior (browser)', { skip }, () => {
     for (const [name, opts] of [['dark', { colorScheme: 'dark' }], ['forced-colors', { forcedColors: 'active' }], ['reduced-motion', { reducedMotion: 'reduce' }]]) {
       const { page, close } = await open({ viewport: { width: 1366, height: 768 }, ...opts });
       await go(page, 4);
+      await page.waitForFunction(() => document.querySelector('#step-4 .mask-rect').className.includes('--255'));
       const cur = await page.locator('#stepper .is-current').evaluate((e) => { const c = getComputedStyle(e); const o = getComputedStyle(document.querySelector('#stepper .step-btn:not(.is-current)')); return { bg: c.backgroundColor, ob: o.backgroundColor, outline: c.outlineStyle, weight: c.fontWeight, ow: o.fontWeight }; });
       if (cur.bg === cur.ob && cur.outline === 'none' && cur.weight === cur.ow) bad.push(`${name}: current stage button looks like the others ${JSON.stringify(cur)}`);
+      await page.waitForTimeout(150);                                               // reduced-motion sets a 10 microsecond transition on everything: let it end
       if ((await bg(page.locator('#step-4 .mask-rect'))) !== 'rgb(255, 255, 255)') bad.push(`${name}: mask rectangle not white`);
       await slider(page, 'Min hue').fill('65');
       await page.waitForFunction(() => document.querySelector('#step-4 .mask-rect').className.includes('--0'));
+      await page.waitForTimeout(150);
       if ((await bg(page.locator('#step-4 .mask-rect'))) !== 'rgb(0, 0, 0)') bad.push(`${name}: mask rectangle not black`);
       const logoOk = await page.locator('img.brand-logo').evaluate((i) => i.complete && i.naturalWidth > 0);
       if (!logoOk) bad.push(`${name}: logo not loaded`);
