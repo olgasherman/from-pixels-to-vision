@@ -131,6 +131,41 @@
   --weight-semibold: 600;
   --weight-bold: 700;
 
+  /* ============ V3 additions (additive, nothing above was changed) ============
+     Brand green = "you are here" and "go forward" only: the current stage button, Next, Save, the nav underline,
+     TRY IT. It is UI chrome and is never a data color. It is a dark, muted green, so it cannot be mistaken for the
+     bright pixel green (0, 192, 0) that students judge. Blue --accent stays for links and the focus ring. */
+  --brand: #1f6b43;
+  --brand-hover: #165535;
+  --on-brand: #ffffff;
+  --brand-tint: #eaf4ee;             /* TRY IT box background */
+  --brand-tint-border: #b7d6c4;      /* decorative edge of the TRY IT box */
+  --card-border: #d1d1d6;            /* decorative 1 px edge of cards on the page. Controls use --swatch-border */
+  /* Slider fill and thumb hints for the three BGR sliders in stages 1 and 2. UI hints only, never the swatch color */
+  --chan-b: #3b7bdc;
+  --chan-g: #2f9e44;
+  --chan-r: #d9453f;
+
+  --radius-btn: var(--radius-field);   /* V3 buttons and stage buttons are 10 px rounded rectangles, not pills */
+  --radius-card: var(--radius-panel);  /* 16 px */
+  --radius-tryit: var(--radius-swatch);/* 12 px */
+  --site-header-h: 4.5rem;             /* persistent header, normal flow (not sticky). 3.5rem on short viewports */
+  --logo-h: 3rem;                      /* 2.5rem short viewports, 1.75rem under 30rem wide */
+  --text-brand-name: 1.5rem;
+  --text-brand-sub: 0.875rem;
+  --text-stage-h: clamp(1.625rem, 1.2rem + 1vw, 2rem);   /* stage heading. 1.5rem on short viewports in stage 5 */
+  --text-lead: 1.125rem;
+  --content-max-v3: 80rem;             /* 1280 px. Wider than V1 so stage 5 images can be three across */
+  --lead-max: 48rem;
+  --stage-btn-min: 8.5rem;
+  --nav-actions-w: 15.5rem;            /* reserved Back plus Next slot, so Next never moves */
+  /* Heights that keep result and controls on one screen. See visual-system.md V3.9 for the arithmetic. */
+  --pixel-h: clamp(8rem, calc(100vh - 24rem), 14rem);    /* large pixel and mask rectangle, stages 1 to 4 */
+  --pixel-h-s2: clamp(6rem, calc(100vh - 40rem), 9rem);  /* stage 2 swatch, to leave room for the HSV readout */
+  --img-h: clamp(9rem, calc(100vh - 32rem), 24rem);      /* stage 5 image height cap */
+  --readout-xl-w: 3.5ch;               /* fixed number slot in the HSV readout and the coverage figure */
+  --range-bar-h: 0.875rem;             /* range indicator bar. Not a slider track (a track is 0.5rem and a pill) */
+
   /* ---- motion ---- */
   --duration-fast: 150ms;
   --duration-standard: 240ms;
@@ -176,6 +211,17 @@
     --scrim: rgb(0 0 0 / 0.6);
     --range-dim: rgb(28 28 30 / 0.7);
     --shadow-sheet: 0 16px 48px rgb(0 0 0 / 0.6);
+
+    /* V3 additions */
+    --brand: #4cc27f;
+    --brand-hover: #7ad6a0;
+    --on-brand: #000000;
+    --brand-tint: #16251c;
+    --brand-tint-border: #2f5a40;
+    --card-border: #3a3a3c;
+    --chan-b: #5b9bff;
+    --chan-g: #34c759;
+    --chan-r: #ff6961;
   }
 }
 
@@ -270,6 +316,57 @@ body { font-family: var(--font-text); font-size: var(--text-body); line-height: 
   background-image:
     conic-gradient(var(--checker-b) 25%, transparent 25% 50%, var(--checker-b) 50% 75%, transparent 75%);
   background-size: calc(var(--checker-size) * 2) calc(var(--checker-size) * 2);
+}
+
+/* ============================ V3 additions ============================ */
+/* V3 has no sticky header and no sticky step bar. Put class="v3" on html. This zeroes the V1 sticky offsets,
+   so scroll-padding-top is just --space-4. On narrow screens the opaque live result strip is the only sticky
+   element: with class="has-result-strip" the V1 rule above gives --sticky-h = --resultstrip-h. */
+html.v3 { --header-h: 0rem; --stepbar-h: 0rem; }
+
+/* Where dynamic viewport units exist, use them for the height budgets (mobile address bars). */
+@supports (height: 100dvh) {
+  :root {
+    --pixel-h: clamp(8rem, calc(100dvh - 24rem), 14rem);
+    --pixel-h-s2: clamp(6rem, calc(100dvh - 40rem), 9rem);
+    --img-h: clamp(9rem, calc(100dvh - 32rem), 24rem);
+  }
+}
+
+/* Short desktop viewports (a 1366 x 768 laptop shows about 650 px of page): compact header, nav and stage 5 chrome. */
+@media (max-height: 46rem) and (min-width: 64rem) {
+  :root {
+    --site-header-h: 3.5rem;
+    --logo-h: 2.5rem;
+    --text-stage-h: 1.625rem;
+    --text-lead: 1rem;
+    --img-h: clamp(9rem, calc(100vh - 29rem), 24rem);
+  }
+}
+@supports (height: 100dvh) {
+  @media (max-height: 46rem) and (min-width: 64rem) {
+    :root { --img-h: clamp(9rem, calc(100dvh - 29rem), 24rem); }
+  }
+}
+
+/* Narrow (600 px and below): stacked cards, fixed-height pixel, images full width. */
+@media (max-width: 37.5rem) {
+  :root {
+    --logo-h: 1.75rem;
+    --text-brand-name: 1.0625rem;
+    --text-lead: 1rem;
+    --pixel-h: 8rem;
+    --pixel-h-s2: 6rem;
+    --img-h: none;
+  }
+}
+
+/* V3 component helpers that are pure token use. Everything else is specified in visual-system.md and built by Leo. */
+.card { background: var(--surface-content); border: var(--border-hair) solid var(--card-border); border-radius: var(--radius-card); }
+.try-it { background: var(--brand-tint); border: var(--border-hair) solid var(--brand-tint-border); border-radius: var(--radius-tryit); }
+
+@media (forced-colors: active) {
+  .card, .try-it { border-color: CanvasText; }
 }
 
 /* Visually hidden text for screen readers (icon-only labels, live regions). */

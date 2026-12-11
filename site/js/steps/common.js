@@ -1,24 +1,33 @@
-// Pieces shared by several steps: step shell, swatch, panel, BGR slider rows, engine-value helpers.
+// Pieces shared by several stages: stage shell, cards, swatch, BGR slider rows, TRY IT box, engine-value helpers.
 import { t } from './copy.js';
 import { h, sliderPair } from './ui.js';
 
-/** <section> with the step heading (focus target), lead and a body container. */
+/** <section> with the stage heading (the page's only h1 while visible; the focus target), one lead sentence and a body. */
 export function stepShell(n) {
-  const heading = h('h2', { id: `step${n}-heading`, class: 'step-heading', tabindex: '-1' }, t(`step${n}.heading`));
+  const heading = h('h1', { id: `step${n}-heading`, class: 'step-heading', tabindex: '-1' }, t(`step${n}.heading`));
   const lead = h('p', { class: 'lead' }, t(`step${n}.lead`));
   const body = h('div', { class: 'step-body' });
   const section = h('section', { id: `step-${n}`, class: 'step', 'aria-labelledby': heading.id, hidden: true }, heading, lead, body);
   return { section, heading, lead, body };
 }
 
-/** Opaque content panel. Nothing overlays a swatch or image. */
-export function panel(title, ...children) {
-  return h('div', { class: 'content-panel panel' }, title ? h('h3', { class: 'panel-title' }, title) : null, ...children);
+/** Opaque white card (V3). Nothing overlays a swatch or image. */
+export function card(title, ...children) {
+  return h('div', { class: 'card panel' }, title ? h('h2', { class: 'panel-title' }, title) : null, ...children);
+}
+
+/** The TRY IT box: label, one numeric instruction, optional second line, then optional questions (visual-system V3.4, V3.5). */
+export function tryIt({ instruction, lines = [], questions = [] }) {
+  return h('div', { class: 'try-it' },
+    h('p', { class: 'try-it-label' }, t('try.label')),
+    h('p', { class: 'try-it-text' }, instruction),
+    ...lines.map((line) => h('p', { class: 'try-it-line' }, line)),
+    questions.length ? h('div', { class: 'q-row' }, ...questions.map((q) => q.el)) : null);
 }
 
 /** The color swatch: exact color, nothing over it. `pending` shows a neutral surface until the engine answers. */
-export function createSwatch({ big = true } = {}) {
-  const el = h('div', { class: big ? 'swatch swatch--big' : 'mini-swatch', role: 'img' });
+export function createSwatch({ big = true, size = '' } = {}) {
+  const el = h('div', { class: big ? `swatch swatch--big${size ? ` swatch--${size}` : ''}` : 'mini-swatch', role: 'img' });
   return {
     el,
     setPending(label = '…') { el.classList.add('is-pending'); el.style.background = ''; el.textContent = label; el.setAttribute('aria-label', label); },
@@ -44,7 +53,7 @@ export function bgrSliders(prefix, color, { onInput, onCommit }) {
       min: 0, max: 255,
       value: color.get()[index[ch]],
       valuetext: (v) => t(`a11y.valuetext.${ch}`, { v }),
-      unit: () => t('step1.range'),
+      track: `chan chan-${ch}`,
       onInput: (v) => {
         const next = [...color.get()];
         next[index[ch]] = v;
@@ -70,7 +79,7 @@ export function enginePlaceholder(ctx) {
 
 export const sameRgb = (a, b) => a[0] === b[0] && a[1] === b[1] && a[2] === b[2];
 
-/** Compact, sticky live result for narrow screens (steps 3-5). Hidden on wide screens by CSS. aria-hidden: the live region speaks. */
+/** Compact, sticky live result for narrow screens (all stages). Hidden on wide screens by CSS. aria-hidden: the live region speaks. */
 export function stickyStrip(...children) {
   return h('div', { class: 'sticky-strip', 'aria-hidden': 'true' }, ...children);
 }

@@ -1,19 +1,21 @@
-// Step 5: run the rule on every pixel of a picture. Upload or pick a sample, set the rule, see the original,
-// the mask and the isolated colors with the selected count and percent, then Save / Restore / Delete / Reset.
-// All cv.* work happens in the worker (vision client). IndexedDB is used only through storage/experiments.js.
+// Stage 5: run the rule on every pixel of a picture. The Fruit table loads on first entry. Pick a sample or upload one,
+// set the rule, see the original, the mask and the isolated colors side by side with the selected count and percent,
+// then Save / Restore / Delete / Reset. All cv.* work happens in the worker (vision client).
+// IndexedDB is used only through storage/experiments.js.
 import { t, formatInt, formatPct1 } from './copy.js';
-import { h, icon, strip, clear, createLive, rafThrottle, confirmDialog } from './ui.js';
+import { h, icon, strip, clear, createLive, rafThrottle, confirmDialog, disclosure } from './ui.js';
 import { stepShell, stickyStrip } from './common.js';
 import { createRule } from './rule.js';
 import { prepareImage, validateFile, paintCanvas, paintMask, paintIsolated, MAX_FILE_MB, PipelineError } from '../image/pipeline.js';
 import { saveExperiment, listExperiments, getExperiment, deleteExperiment, resetAppData, openExperimentsDb, MAX_NAME_LENGTH } from '../storage/experiments.js';
 
-// Starting ranges for the generated samples, measured on the images (tools/generate-samples.mjs --report).
-const FULL_RULE = { lower: [0, 0, 0], upper: [179, 255, 255] };
+// One rule for every picture: it continues stage 4 (H 45–75, S and V unrestricted). Switching pictures keeps it (decisions D7).
+const DEFAULT_RULE = { lower: [45, 0, 0], upper: [75, 255, 255] };
 const SAMPLES = [
-  { key: 'sample.1', file: 'fruit-table.png', rule: { lower: [45, 100, 40], upper: [75, 255, 255] } },
-  { key: 'sample.2', file: 'autumn-garden.png', rule: { lower: [10, 150, 150], upper: [20, 255, 255] } },
+  { key: 'sample.1', file: 'fruit-table.png' },
+  { key: 'sample.2', file: 'autumn-garden.png' },
 ];
+const EXPERIMENT_PICTURE = 'fruit-table.png';          // the optional experiments are written for this picture only
 const BUSY_DELAY_MS = 150;
 
 export function createStep5(ctx) {
@@ -21,11 +23,11 @@ export function createStep5(ctx) {
   const state = {
     file: null,            // the ORIGINAL File/Blob, kept for Save
     imageName: '',
+    source: null,          // which button made the picture: a sample file name, 'upload' or 'restore'
     image: null,           // { width, height, originalWidth, originalHeight }
     result: null,          // last painted result { coverage, selected, total, rule }
     loadToken: 0,          // the newest load STARTED
     sentToken: 0,          // the newest load whose setImage was SENT: the worker holds that picture (FIFO), so it is the one to commit
-    rulePrompt: 'upload',
     changedRule: false,
     items: [],
     listState: 'idle',     // idle | loading | ready | error | unavailable
@@ -33,50 +35,54 @@ export function createStep5(ctx) {
     saving: false,
     storageStarted: false,
     failures: 0,
+    autoLoaded: false,     // the Fruit table is loaded once, on first entry
+    done: false,
   };
 
-  // ---------------------------------------------------------------- source panel
+  // ---------------------------------------------------------------- source row: Fruit table | Autumn garden | Upload photo
   const fileInput = h('input', { type: 'file', accept: 'image/jpeg,image/png', hidden: true, id: 's5-file', 'aria-hidden': 'true', tabindex: '-1' });
-  const uploadBtn = h('button', { type: 'button', class: 'btn btn-secondary' }, icon('upload'), t('step5.upload'));
-  const sampleBtns = SAMPLES.map((s) => h('button', { type: 'button', class: 'btn btn-secondary', dataset: { sample: s.file } }, icon('image'), t(`step5.${s.key}`)));
-  const sourceTitle = h('h3', { class: 'panel-title' }, t('step5.source.title'));
+  const uploadBtn = h('button', { type: 'button', class: 'btn btn-secondary', 'aria-pressed': 'false', dataset: { source: 'upload' } }, icon('upload'), t('step5.upload'));
+  const sampleBtns = SAMPLES.map((s) => h('button', { type: 'button', class: 'btn btn-secondary', 'aria-pressed': 'false', dataset: { sample: s.file, source: s.file } }, icon('image'), t(`step5.${s.key}`)));
   const pictureName = h('p', { class: 'picture-name', hidden: true });
   const readingStatus = h('div', { class: 'status-line', role: 'status' });
   const sourceError = h('div', { class: 'error-slot' });
-  const emptyMsg = h('p', { class: 'empty-msg' }, t('step5.empty'));
-  const sourcePanel = h('div', { class: 'content-panel panel panel--source' },
-    sourceTitle, pictureName,
-    h('div', { class: 'btn-row' }, uploadBtn, ...sampleBtns, fileInput),
-    h('p', { class: 'note source-note' }, t('step5.samplesNote')),
-    h('p', { class: 'note source-note' }, t('step5.privacy')),
-    readingStatus, sourceError);
+  const emptyMsg = h('p', { class: 'empty-msg', hidden: true }, t('step5.empty'));
+  const sourceRow = h('div', { class: 'source-row' },
+    h('div', { class: 'btn-row' }, ...sampleBtns, uploadBtn, fileInput),
+    pictureName,
+    h('p', { class: 'note source-note' }, t('step5.privacy')));
+  const allSourceBtns = [...sampleBtns, uploadBtn];
+  function markSource() {
+    for (const b of allSourceBtns) b.setAttribute('aria-pressed', String(b.dataset.source === state.source));
+    experiments.el.hidden = state.source !== EXPERIMENT_PICTURE;
+  }
 
   // ---------------------------------------------------------------- rule
   const rule = createRule({
     id: 's5',
     titles: { h: t('step5.rule.hue'), s: t('step5.rule.sat'), v: t('step5.rule.val') },
-    initial: FULL_RULE,
-    onInput: () => { state.changedRule = true; requestThreshold(); },
+    initial: DEFAULT_RULE,
+    onInput: () => { state.changedRule = true; requestThreshold(); if (!state.done) { state.done = true; ctx.markDone(5); } },
   });
-  const wrapTip = h('p', { class: 'tip' }, t('tip.wrap'));
-  const rulePanel = h('div', { class: 'content-panel panel panel--rule' },
-    h('h3', { class: 'panel-title' }, t('step5.rule.title')),
-    h('div', { class: 'rule-groups' }, rule.groups.h.el, rule.groups.s.el, rule.groups.v.el),
-    wrapTip);
-  const promptEl = h('p', { class: 'prompt' });
-  rulePanel.append(promptEl);
+  const hp = rule.groups.h.parts;
+  const limits = disclosure(t('step4.rule.more'), rule.groups.s.el, rule.groups.v.el);
+  limits.el.classList.add('q--limits');
+  const resetBtn5 = h('button', { type: 'button', class: 'btn btn-secondary btn-sm', id: 's5-reset' }, t('rule.reset'));
+  resetBtn5.addEventListener('click', () => {
+    rule.set(DEFAULT_RULE.lower, DEFAULT_RULE.upper);
+    requestThreshold();
+    ctx.announce(t('rule.reset.done'));
+  });
   const resizedNote = h('p', { class: 'note', hidden: true });
-  const doneNote = strip('success', t('step5.done'));
-  doneNote.hidden = true;
 
   // ---------------------------------------------------------------- picture panels
   function picturePanel(titleKey, captionKey, { checker = false } = {}) {
     const canvas = h('canvas', { class: 'media-canvas', role: 'img', width: 4, height: 3 });
-    const title = h('h3', { class: 'panel-title', tabindex: '-1' }, t(titleKey));
+    const title = h('h2', { class: 'panel-title', tabindex: '-1' }, t(titleKey));
     const chip = h('span', { class: 'tag tag--updating chip-updating' }, icon('info'), t('status.processing'));
     const frame = h('div', { class: `canvas-frame${checker ? ' checkerboard' : ''}` }, canvas);
-    const el = h('div', { class: 'content-panel panel panel--picture', 'aria-busy': 'false' },
-      h('div', { class: 'panel-head' }, title, chip), frame, h('p', { class: 'caption' }, t(captionKey)));
+    const el = h('div', { class: 'card panel panel--picture', 'aria-busy': 'false' },
+      h('div', { class: 'panel-head' }, title, chip), h('div', { class: 'frame-slot' }, frame), h('p', { class: 'caption' }, t(captionKey)));
     return { el, canvas, title };
   }
   const original = picturePanel('step5.panel.original', 'step5.caption.original');
@@ -85,48 +91,71 @@ export function createStep5(ctx) {
   const pictureRow = h('div', { class: 'picture-row' }, original.el, maskPanel.el, isolated.el);
   const panelsBusy = [original.el, maskPanel.el, isolated.el];
 
-  // ---------------------------------------------------------------- meter
+  // ---------------------------------------------------------------- results cell: percent, count, Save
   const countEl = h('p', { class: 'readout-m num meter-count' });
-  const pctNum = h('span', { class: 'readout-xl num' });          // only the number is big (V-B1)
+  const pctNum = h('span', { class: 'readout-xl num' });          // only the number is big
   const pctLabel = h('span', { class: 'meter-label' });
   const pctEl = h('p', { class: 'meter-headline' }, pctNum, pctLabel);
-  const barFill = h('div', { class: 'meter-fill' });
   const meterMsg = h('p', { class: 'note', hidden: true });
   const liveEl = h('div', { class: 'sr-only' });
-  const live = createLive(liveEl);
-  const meter = h('div', { class: 'content-panel panel panel--meter', 'aria-busy': 'false' },
-    h('div', { class: 'meter-row' },
-      h('div', { class: 'meter-pct' }, pctEl, h('span', { class: 'tag tag--updating chip-updating' }, icon('info'), t('status.processing'))),
-      h('div', { class: 'meter-bar', 'aria-hidden': 'true' }, barFill), countEl),
-    meterMsg, liveEl);
-  const stripPct = h('span', { class: 'num strip-pct' });
-  const stripBar = h('span', { class: 'meter-bar meter-bar--mini' }, h('span', { class: 'meter-fill' }));
-  const processError = h('div', { class: 'error-slot' });
-
-  // ---------------------------------------------------------------- save group
+  const live = createLive(liveEl, 400);
   const nameInput = h('input', { type: 'text', id: 's5-name', class: 'text-field', maxlength: MAX_NAME_LENGTH, placeholder: t('save.name.placeholder'), autocomplete: 'off' });
   const saveBtn = h('button', { type: 'submit', class: 'btn btn-primary' }, t('save.button'));
   const saveStatus = h('div', { class: 'status-line', role: 'status' });
   const saveError = h('div', { class: 'error-slot' });
   const saveForm = h('form', { class: 'save-form', novalidate: true },
-    h('label', { for: nameInput.id, class: 'field-label' }, t('save.name.label')), nameInput, saveBtn);
+    h('label', { for: nameInput.id, class: 'sr-only' }, t('save.name.label')), nameInput, saveBtn);
   const unavailableNote = h('p', { class: 'note', hidden: true }, t('storage.unavailable'));
-  const saveGroup = h('div', { class: 'content-panel panel panel--save' },
-    h('h3', { class: 'panel-title' }, t('save.title')), saveForm,
-    h('p', { class: 'note' }, t('save.where')), saveStatus, saveError, unavailableNote);
+  const meter = h('div', { class: 'results panel--meter', 'aria-busy': 'false' },
+    h('span', { class: 'tag tag--updating chip-updating' }, icon('info'), t('status.processing')),
+    pctEl, countEl, meterMsg, saveForm, saveStatus, saveError, unavailableNote, h('p', { class: 'note' }, t('step5.stats.note')), liveEl);
+  const stripPct = h('span', { class: 'num strip-pct' });
+  const stripBar = h('span', { class: 'meter-bar meter-bar--mini' }, h('span', { class: 'meter-fill' }));
+  const processError = h('div', { class: 'error-slot' });
 
-  // ---------------------------------------------------------------- saved list
-  const listTitle = h('h3', { class: 'panel-title', tabindex: '-1' }, t('list.title'));
+  const rulePanel = h('div', { class: 'card panel panel--rule rule5' },
+    h('div', { class: 'rule5-min' }, hp.min),
+    h('div', { class: 'rule5-max' }, hp.max),
+    h('div', { class: 'rule5-strip' }, hp.strip, hp.note),
+    h('div', { class: 'rule5-extra' }, resetBtn5, limits.el),
+    meter);
+
+  // ---------------------------------------------------------------- optional experiments (Fruit table only) and the wrap question
+  function experiment(n, patch) {
+    const btn = h('button', { type: 'button', class: 'btn btn-secondary', dataset: { experiment: n } }, t(`exp.${n}.set`));
+    btn.addEventListener('click', () => {
+      const next = rule.get();
+      patch(next);
+      rule.set(next.lower, next.upper);
+      state.changedRule = true;
+      requestThreshold();
+      ctx.announce(t('exp.set.done', { rule: t('list.item.thresholds', { hmin: next.lower[0], hmax: next.upper[0], smin: next.lower[1], smax: next.upper[1], vmin: next.lower[2], vmax: next.upper[2] }) }));
+    });
+    return h('div', { class: 'exp' }, h('p', { class: 'exp-q' }, t(`exp.${n}.q`)), h('p', {}, t(`exp.${n}.a`)), h('div', { class: 'btn-row' }, btn));
+  }
+  const exp3 = h('div', { class: 'exp' }, h('p', { class: 'exp-q' }, t('exp.3.q')), h('p', {}, t('exp.3.a')));
+  const experiments = disclosure(t('exp.title'),
+    experiment(1, (r) => { r.lower = [45, 60, 0]; r.upper = [75, 255, 255]; }),      // "Set Min Saturation to 60": the whole rule, so there is no order to follow
+    experiment(2, (r) => { r.lower = [45, 0, 150]; r.upper = [75, 255, 255]; }),     // "Set Min Value to 150"
+    exp3);
+  experiments.el.hidden = true;
+  const wrapQ = disclosure(t('rule.q.wrap'), h('p', {}, t('rule.a.wrap')));
+  const optionalRow = h('div', { class: 'q-stack' }, experiments.el, wrapQ.el);
+
+  // ---------------------------------------------------------------- saved experiments (a disclosure, closed by default)
+  const listTitle = h('h2', { class: 'panel-title', tabindex: '-1' }, t('list.title'));
+  const listSummary = h('summary', {}, t('list.title'));
   const listBanner = h('div', { class: 'error-slot' });
   const listBody = h('div', { class: 'list-body' });
   const resetBtn = h('button', { type: 'button', class: 'btn btn-danger-quiet', hidden: true }, icon('trash'), t('list.reset'));
-  const listPanel = h('div', { class: 'content-panel panel panel--saved' }, listTitle, listBanner, listBody, h('div', { class: 'list-foot' }, resetBtn));
+  const listPanel = h('details', { class: 'card panel panel--saved saved-disclosure' },
+    listSummary,
+    h('div', { class: 'saved-inner' }, listTitle, h('p', { class: 'note' }, t('save.where')), listBanner, listBody, h('div', { class: 'list-foot' }, resetBtn)));
 
-  // Order (Wren, signed off): rule card, compact meter, three picture panels, Save, Saved experiments.
-  const work = h('div', { class: 'work-area', hidden: true }, rulePanel, meter, processError, pictureRow, resizedNote, doneNote, saveGroup);
+  const work = h('div', { class: 'work-area', hidden: true }, processError, pictureRow, resizedNote, rulePanel, optionalRow);
   const sticky = stickyStrip(stripPct, stripBar);
-  sticky.hidden = true;                                              // no empty strip or bar before a picture exists (V-B9)
-  body.append(sticky, sourcePanel, emptyMsg, work, listPanel);
+  sticky.hidden = true;                                              // no empty strip or bar before a picture exists
+  body.append(sticky, sourceRow, readingStatus, sourceError, emptyMsg, work, listPanel);
 
   // ================================================================ busy chip ("Updating…" after 150 ms, never dims)
   let pending = 0;
@@ -150,18 +179,16 @@ export function createStep5(ctx) {
     maskPanel.canvas.setAttribute('aria-label', t('step5.alt.mask', { pct }));
     isolated.canvas.setAttribute('aria-label', t('step5.alt.isolated', { pct }));
     countEl.textContent = t('step5.stats.count', { n, total: tot });
-    const full = t('step5.stats.pct', { pct });                     // "6.8 % of the picture"
+    const full = t('step5.stats.pct', { pct });                     // "11.2 % selected"
     const split = full.match(/^(.*?%)\s*(.*)$/);
     pctNum.textContent = split ? split[1] : full;
     pctLabel.textContent = split ? split[2] : '';
-    barFill.style.width = `${Math.max(0, Math.min(100, coverage))}%`;
-    stripPct.textContent = t('step5.stats.pct', { pct });
-    stripBar.firstChild.style.width = barFill.style.width;
+    stripPct.textContent = full;
+    stripBar.firstChild.style.width = `${Math.max(0, Math.min(100, coverage))}%`;
     live.set(t('step5.stats.aria', { n, total: tot, pct }));
     meterMsg.hidden = !(selected === 0 || selected === total);
     if (!meterMsg.hidden) meterMsg.textContent = t(selected === 0 ? 'step5.zero' : 'step5.all');
     state.result = { coverage, selected, total, rule: snapshot };
-    doneNote.hidden = !state.changedRule;
   }
 
   function showProcessError(retry) {
@@ -199,9 +226,7 @@ export function createStep5(ctx) {
     work.hidden = !on;
     sticky.hidden = !on;
     emptyMsg.hidden = on;
-    sourceTitle.textContent = t(on ? 'step5.source.another' : 'step5.source.title');
-    sourcePanel.classList.toggle('is-compact', on);
-    pictureName.hidden = !on || !state.imageName;
+    pictureName.hidden = !on || !state.imageName || state.source !== 'upload' && state.source !== 'restore';
     pictureName.textContent = state.imageName;
     pictureName.title = state.imageName;
   }
@@ -211,11 +236,13 @@ export function createStep5(ctx) {
     sourceError.append(strip('fail', text));
   }
 
-  /** Returns true (loaded), false (failed, error shown) or null (a newer choice replaced this one: say nothing). */
-  async function loadPicture(file, { name, imageName, rule: startRule, prompt, silent = false }) {
+  /** Returns true (loaded), false (failed, error shown) or null (a newer choice replaced this one: say nothing).
+   *  `rule` is passed only when restoring a saved experiment. Choosing another picture keeps the current rule. */
+  async function loadPicture(file, { name, imageName, rule: startRule = null, source, silent = false }) {
     const token = ++state.loadToken;
     clear(sourceError); clear(processError);
     readingStatus.textContent = t('step5.reading');
+    if (!state.image) emptyMsg.hidden = true;
     const fail = (code) => { if (!silent) uploadError(code); };
     try {
       validateFile(file);
@@ -229,23 +256,23 @@ export function createStep5(ctx) {
       original.canvas.setAttribute('aria-label', `${t('step5.alt.original', { w: prepared.width, h: prepared.height })}${imageName ? `, ${imageName}` : ''}`);
       state.file = file;
       state.imageName = imageName || '';
+      state.source = source;
       state.image = { width: prepared.width, height: prepared.height, originalWidth: prepared.originalWidth, originalHeight: prepared.originalHeight };
-      state.result = null; state.changedRule = false; state.failures = 0;
-      doneNote.hidden = true;
+      state.result = null; state.failures = 0;
       resizedNote.hidden = !prepared.resized;
       if (prepared.resized) resizedNote.textContent = t('step5.resized', { w: prepared.width, h: prepared.height });
-      rule.set(startRule.lower, startRule.upper);
-      promptEl.hidden = !prompt;
-      if (prompt) promptEl.textContent = t(prompt);
+      if (startRule) rule.set(startRule.lower, startRule.upper);
       nameInput.value = name || '';
       clear(saveError); clear(saveStatus);
-      showWork(true);
       readingStatus.textContent = '';
+      showWork(true);
+      markSource();
       await runThreshold();
       return true;
     } catch (err) {
       if (token !== state.loadToken && state.sentToken !== token) return null;
       readingStatus.textContent = '';
+      if (!state.image) emptyMsg.hidden = false;
       if (err instanceof PipelineError) { fail(err.code); return false; }
       console.error('[step5] could not load the picture', err);
       if (err && ['unavailable', 'init-error', 'terminated', 'bad-request', 'internal', 'opencv', 'crashed', 'fatal', 'restarted'].includes(err.code)) {
@@ -258,15 +285,17 @@ export function createStep5(ctx) {
   async function useSample(sample) {
     clear(sourceError);
     readingStatus.textContent = t('step5.reading');
+    if (!state.image) emptyMsg.hidden = true;
     try {
       const response = await fetch(new URL(`../../samples/${sample.file}`, import.meta.url));
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const blob = await response.blob();
       const file = new File([blob], sample.file, { type: 'image/png' });
-      return await loadPicture(file, { name: '', imageName: sample.file, rule: sample.rule, prompt: 'step5.prompt.sample' });
+      return await loadPicture(file, { name: '', imageName: sample.file, source: sample.file });
     } catch (err) {
       console.error('[step5] sample failed', err);
       readingStatus.textContent = '';
+      if (!state.image) emptyMsg.hidden = false;
       uploadError('read');
       return false;
     }
@@ -277,7 +306,7 @@ export function createStep5(ctx) {
     const file = fileInput.files && fileInput.files[0];
     fileInput.value = '';                                             // choosing the same file again still fires change
     if (!file) return;
-    await loadPicture(file, { name: '', imageName: file.name, rule: FULL_RULE, prompt: 'step5.prompt.upload' });
+    await loadPicture(file, { name: '', imageName: file.name, source: 'upload' });
   });
   sampleBtns.forEach((btn, i) => btn.addEventListener('click', () => useSample(SAMPLES[i])));
 
@@ -310,7 +339,7 @@ export function createStep5(ctx) {
   function renderList() {
     clear(listBody);
     resetBtn.hidden = !(state.listState === 'ready' && state.items.length > 0);
-    saveGroup.classList.toggle('is-unavailable', state.listState === 'unavailable');
+    listSummary.textContent = state.listState === 'ready' ? t('list.summary', { n: state.items.length }) : t('list.title');
     saveForm.hidden = state.listState === 'unavailable';
     unavailableNote.hidden = state.listState !== 'unavailable';
     if (state.listState === 'unavailable') { listBody.append(h('p', { class: 'note' }, t('storage.unavailable'))); return; }
@@ -395,7 +424,7 @@ export function createStep5(ctx) {
     try {
       const record = await getExperiment(item.id);
       if (!record) throw new Error('missing record');
-      const ok = await loadPicture(record.image, { name: record.name, imageName: record.imageName, rule: record.thresholds, prompt: null, silent: true });
+      const ok = await loadPicture(record.image, { name: record.name, imageName: record.imageName, rule: record.thresholds, source: 'restore', silent: true });
       if (ok === null) return;                                       // a newer choice replaced this restore: nothing failed
       if (!ok) throw new Error('could not load the saved picture');
       const message = t('restore.done', { name: record.name });
@@ -459,8 +488,14 @@ export function createStep5(ctx) {
 
   return {
     n: 5, section, heading,
-    onEnter() { startStorage(); },
+    onEnter() { startStorage(); this.autoLoad(); },
     refresh() { if (state.image) { clear(processError); requestThreshold(); } },   // also redraws after an automatic recovery
-    isDone: () => false,
+    isDone: () => state.done,
+    /** First entry: show a working example at once, unless a picture (or a restored experiment) is already on its way. */
+    autoLoad() {
+      if (state.autoLoaded || state.image || state.loadToken > 0) return;
+      state.autoLoaded = true;
+      useSample(SAMPLES[0]);
+    },
   };
 }

@@ -134,6 +134,7 @@ export function sliderPair({ id, label, min, max, value, valuetext, unit, track 
     // Leave what the student is typing alone while it already means the same number.
     if (number.value.trim() === '' || Number(number.value) !== v) number.value = String(v);
     slider.setAttribute('aria-valuetext', valuetext(v));
+    slider.style.setProperty('--fill', `${((v - min) / (max - min)) * 100}%`);   // channel sliders paint their fill up to the thumb
     unitEl.textContent = unit ? unit(v) : '';
   }
   function showMessage(show) {
@@ -177,6 +178,18 @@ export function sliderPair({ id, label, min, max, value, valuetext, unit, track 
     setTrack(from, to) { if (from) slider.style.setProperty('--track-from', from); if (to) slider.style.setProperty('--track-to', to); },
     setDisabled(on) { slider.disabled = on; number.disabled = on; },
   };
+}
+
+// ---------- optional question disclosure (native <details>, V3) ----------
+/**
+ * A question that opens in place. Native <details>: opening it never scrolls and never moves focus.
+ * The "+" is drawn by CSS and is decorative; the open state is the native `open` attribute.
+ */
+export function disclosure(question, ...body) {
+  const summary = h('summary', {}, question);
+  const content = h('div', { class: 'q-body' }, ...body);
+  const el = h('details', { class: 'q' }, summary, content);
+  return { el, summary, body: content };
 }
 
 // ---------- status strips ----------

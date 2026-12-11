@@ -37,12 +37,10 @@ const color = createStore([255, 128, 0]);                    // one shared color
 
 const ctx = { vision, engine, announce, toast, color, markDone };
 
-// ---------------------------------------------------------------- steps (built lazily, one visible at a time)
+// ---------------------------------------------------------------- stages (built lazily, one visible at a time)
 const factories = [createStep1, createStep2, createStep3, createStep4, createStep5];
 const steps = new Array(TOTAL + 1).fill(null);
-const unlocked = new Set([1]);
-const visited = new Set();
-const done = new Set();
+const done = new Set();                              // reinforcement only: a done mark never locks or unlocks anything
 let current = 0;
 
 function ensure(n) {
@@ -56,84 +54,65 @@ function ensure(n) {
 function markDone(n) {
   if (done.has(n)) return;
   done.add(n);
-  if (n < TOTAL) unlocked.add(n + 1);
   renderStepper();
-  if (n === current) { renderFooter(); announce(t('a11y.nextReady')); }
 }
 
-// ---------------------------------------------------------------- stepper (done, current, available, locked)
-function stepState(n) {
-  if (!unlocked.has(n)) return 'locked';
-  if (n === current) return done.has(n) ? 'currentDone' : 'current';
-  if (done.has(n)) return 'done';
-  return 'available';
-}
-
+// ---------------------------------------------------------------- stage buttons (all five always enabled), Back and Next
 function renderStepper() {
   const list = $('stepper');
   clear(list);
   for (let n = 1; n <= TOTAL; n++) {
-    const state = stepState(n);
-    const title = t(`stepper.${n}`);                 // the SHORT visible label, so the accessible name contains it (label in name)
-    const markerContent = state === 'locked' ? icon('lock') : state === 'done' ? icon('check') : String(n);
-    const label = h('span', { class: 'step-label' }, t(`stepper.${n}`), state === 'currentDone' ? icon('check') : null);
+    const isCurrent = n === current;
+    const isDone = done.has(n);
+    const title = t(`stage.${n}`);                   // the SHORT visible label, so the accessible name contains it
+    const ariaKey = isCurrent ? (isDone ? 'stage.currentDone.aria' : 'stage.current.aria') : isDone ? 'stage.done.aria' : 'stage.aria';
     const btn = h('button', {
       type: 'button',
-      class: `step-btn step-btn--${state}`,
-      'aria-label': t(state === 'locked' ? 'stepper.locked.aria' : `stepper.${state}.aria`, { n, title, prev: n - 1 }),
-      'aria-current': n === current ? 'step' : false,
-      'aria-disabled': state === 'locked' ? 'true' : false,
-      dataset: { step: n, state },
-    }, h('span', { class: 'step-marker', 'aria-hidden': 'true' }, markerContent), label);
-    btn.addEventListener('click', () => {
-      if (state === 'locked') { announce(t('stepper.locked.aria', { n, title, prev: n - 1 })); return; }
-      goTo(n);
-    });
+      class: `step-btn${isCurrent ? ' is-current' : ''}${isDone ? ' is-done' : ''}`,
+      'aria-label': t(ariaKey, { n, title }),
+      'aria-current': isCurrent ? 'step' : false,
+      dataset: { step: n, state: isCurrent ? (isDone ? 'currentDone' : 'current') : isDone ? 'done' : 'available' },
+    }, h('span', { class: 'step-num', 'aria-hidden': 'true' }, String(n)), h('span', { class: 'step-label', 'aria-hidden': 'true' }, title), isDone ? icon('check') : null);
+    btn.addEventListener('click', () => goTo(n));
     list.append(h('li', { class: 'step-item' }, btn));
   }
-  $('stepper-narrow').textContent = current ? t('stepper.narrow', { n: current, title: t(`step.title.${current}`) }) : '';
 }
 
-// ---------------------------------------------------------------- footer: step-done strip, Back, Next
-function renderFooter() {
-  const strip$ = $('step-done');
-  const footer = $('step-footer');
-  clear(strip$); clear(footer);
-  const isDone = done.has(current);
-  if (isDone && current < TOTAL) {
-    strip$.append(h('div', { class: 'step-done-strip' }, icon('check'),
-      h('div', {}, h('p', { class: 'step-done-label' }, t('step.done.label')), h('p', { class: 'step-done-text' }, t(`step${current}.done`)))));
-  }
+function renderActions() {
+  const slot = $('step-footer');
+  clear(slot);
   if (current > 1) {
-    const back = h('button', { type: 'button', class: 'btn btn-secondary', id: 'back-btn' }, t('step.back'));
+    const back = h('button', { type: 'button', class: 'btn btn-secondary', id: 'back-btn', 'aria-label': t('stage.back.aria', { n: current - 1, title: t(`stage.${current - 1}`) }) }, t('stage.back'));
     back.addEventListener('click', () => goTo(current - 1));
-    footer.append(back);
+    slot.append(back);
   }
-  if (isDone && current < TOTAL) {
-    const next = h('button', { type: 'button', class: 'btn btn-primary', id: 'next-btn' }, t('step.next', { title: t(`step.title.${current + 1}`) }));
+  if (current < TOTAL) {
+    const next = h('button', { type: 'button', class: 'btn btn-primary', id: 'next-btn', 'aria-label': t('stage.next.aria', { n: current + 1, title: t(`stage.${current + 1}`) }) }, t('stage.next'));
     next.addEventListener('click', () => goTo(current + 1));
-    footer.append(next);
+    slot.append(next);
   }
 }
 
 // ---------------------------------------------------------------- navigation
 function goTo(n, { focus = true } = {}) {
-  if (!unlocked.has(n)) return;
+  if (n < 1 || n > TOTAL) return;
   const previous = steps[current];
   if (previous && previous.onLeave) previous.onLeave();
+  const changed = n !== current;
   current = n;
-  visited.add(n);
   const step = ensure(n);
   for (let i = 1; i <= TOTAL; i++) if (steps[i]) steps[i].section.hidden = i !== n;
-  root.classList.toggle('has-result-strip', n >= 3);
-  root.classList.toggle('has-wide-strip', n === 5);          // step 5 also shows the live result strip on wide screens (decisions.md: meter fold)
+  root.classList.add('has-result-strip');            // narrow screens only (CSS): the live result stays in view on every stage
   renderStepper();
-  renderFooter();
+  renderActions();
   renderEngine();
   if (step.onEnter) step.onEnter();
   if (focus) {
-    step.heading.focus();
-    announce(t('a11y.stepOpened', { n, title: t(`step.title.${n}`) }));
+    step.heading.focus({ preventScroll: true });
+    // Scroll to the top of the stage heading only if it is off screen. Nothing else on the page moves.
+    const top = step.heading.getBoundingClientRect().top;
+    if (changed && (top < 0 || top > window.innerHeight - 80)) step.heading.scrollIntoView({ block: 'start' });
+    announce(t('a11y.stageOpened', { n, title: t(`step${n}.heading`) }));
   }
 }
 

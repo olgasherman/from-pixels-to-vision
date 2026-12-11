@@ -1,61 +1,73 @@
-// Step 2: the same color in two encodings. HSV comes from the worker (RGBA -> RGB -> HSV), never from JS.
-import { t, degrees, percent255 } from './copy.js';
-import { h, icon, createLive, rafThrottle } from './ui.js';
-import { stepShell, panel, createSwatch, bgrSliders, enginePlaceholder, sameRgb } from './common.js';
+// Stage 2: the same color in two encodings. HSV comes from the worker (RGBA -> RGB -> HSV), never from JS.
+// The BGR sliders stay interactive; HSV is read-only, with full names. Two presets: pure red and pink.
+import { t } from './copy.js';
+import { h, createLive, rafThrottle, disclosure } from './ui.js';
+import { stepShell, card, tryIt, createSwatch, bgrSliders, enginePlaceholder, sameRgb, stickyStrip } from './common.js';
 
-const PINK_RGB = [255, 128, 128];     // B 128, G 128, R 255
-const RED_RGB = [255, 0, 0];          // B 0, G 0, R 255
+const PRESETS = [
+  { key: 'red', name: 'preset.red', rgb: [255, 0, 0] },       // BGR (0, 0, 255)
+  { key: 'pink', name: 'preset.pink', rgb: [255, 128, 128] },  // BGR (128, 128, 255)
+];
 
 export function createStep2(ctx) {
   const { section, heading, body } = stepShell(2);
   const color = ctx.color;
   let hsv = null;                      // last HSV from the engine, for the current color
-  let baseline = null;                 // { rgb, hsv|null }: what "changed" is measured against
-  let commits = 0;                     // committed color changes while step 2 is open
   let done = false;
   let active = false;
 
-  const swatch = createSwatch();
+  const swatch = createSwatch({ size: 's2' });
+  const miniSwatch = createSwatch({ big: false });
+  const stripText = h('span', { class: 'num' });
   const liveEl = h('div', { class: 'sr-only' });
   const live = createLive(liveEl);
-  const answer = h('p', { class: 'insight', hidden: true }, t('step2.answer'));
+
+  function touched() { if (active && !done) { done = true; ctx.markDone(2); } }
 
   const sliders = bgrSliders('s2', color, {
-    onInput() { requestHsv(); },
-    onCommit() {
-      if (!active) return;
-      commits += 1;
-      if (!done && commits >= 2) { done = true; ctx.markDone(2); }
-    },
+    onInput() { requestHsv(); touched(); },
   });
 
+  const presetBtns = PRESETS.map((p) => {
+    const btn = h('button', { type: 'button', class: 'btn btn-secondary', 'aria-label': t(`step2.${p.name}.aria`), dataset: { preset: p.key } }, t(`step2.${p.name}`));
+    btn.addEventListener('click', () => {
+      color.set([...p.rgb], 'preset');                       // the subscriber below syncs the sliders and asks for the HSV
+      ctx.announce(t('a11y.preset', { name: t(`step2.${p.name}`) }));
+      touched();
+    });
+    return btn;
+  });
+
+  // Three read-only rows: letter, big number, full name and meaning. Plain text, never field-styled.
   const rows = {};
   for (const key of ['h', 's', 'v']) {
     const value = h('span', { class: 'hsv-value num' });
-    const tag = h('span', { class: 'tag tag--changed', hidden: true }, icon('delta'), t('step2.changed'));
-    rows[key] = { value, tag, el: h('div', { class: 'hsv-row' }, h('span', { class: 'letter-chip', 'aria-hidden': 'true' }, key.toUpperCase()), h('span', { class: 'hsv-value-wrap' }, h('span', { class: 'sr-only' }, t(`step2.${key}`) + ': '), value), h('span', { class: 'tag-slot' }, tag)) };
+    rows[key] = {
+      value,
+      el: h('div', { class: 'hsv-row' },
+        h('span', { class: 'hsv-letter', 'aria-hidden': 'true' }, key.toUpperCase()),
+        value,
+        h('span', { class: 'hsv-name' }, h('strong', {}, t(`step2.${key}`)), `: ${t(`step2.${key}.desc`)}`)),
+    };
   }
-  const hsvPanelBody = h('div', { class: 'hsv-rows', 'aria-busy': 'true' }, rows.h.el, rows.s.el, rows.v.el);
+  const hsvRows = h('div', { class: 'hsv-rows', 'aria-busy': 'true' }, rows.h.el, rows.s.el, rows.v.el);
 
   function renderHsv() {
-    hsvPanelBody.setAttribute('aria-busy', hsv ? 'false' : 'true');
+    hsvRows.setAttribute('aria-busy', hsv ? 'false' : 'true');
     if (!hsv) {
       const text = enginePlaceholder(ctx);
-      for (const k of ['h', 's', 'v']) { rows[k].value.textContent = text; rows[k].tag.hidden = true; }
+      for (const k of ['h', 's', 'v']) rows[k].value.textContent = text;
+      stripText.textContent = text;
       return;
     }
     const [hh, s, v] = hsv;
-    rows.h.value.textContent = t('step2.h.value', { h: hh, deg: degrees(hh) });
-    rows.s.value.textContent = t('step2.s.value', { s, pct: percent255(s) });
-    rows.v.value.textContent = t('step2.v.value', { v, pct: percent255(v) });
-    ['h', 's', 'v'].forEach((k, i) => { rows[k].tag.hidden = !(baseline && baseline.hsv && baseline.hsv[i] !== hsv[i]); });
-    live.set(`${rows.h.value.textContent}. ${rows.s.value.textContent}. ${rows.v.value.textContent}.`);
+    rows.h.value.textContent = String(hh); rows.s.value.textContent = String(s); rows.v.value.textContent = String(v);
+    stripText.textContent = `H ${hh} · S ${s} · V ${v}`;
+    live.set(t('a11y.hsv', { h: hh, s, v }));
   }
 
   function renderColor() {
-    const rgb = color.get();
-    swatch.set(rgb);
-    answer.hidden = !sameRgb(rgb, PINK_RGB);
+    swatch.set(color.get()); miniSwatch.set(color.get());
   }
 
   const requestHsv = rafThrottle(async () => {
@@ -65,9 +77,6 @@ export function createStep2(ctx) {
       if (!r) return;                                       // superseded: draw nothing
       if (!sameRgb(rgb, color.get())) return;
       hsv = r.hsv;
-      // Baseline: the arrival color, until the color is exactly red; then red.
-      if (baseline && !baseline.hsv && sameRgb(rgb, baseline.rgb)) baseline.hsv = r.hsv;
-      if (sameRgb(rgb, RED_RGB)) baseline = { rgb: [...RED_RGB], hsv: r.hsv };
       renderHsv();
     } catch (err) {
       if (err && err.code === 'restarted') return;
@@ -77,20 +86,15 @@ export function createStep2(ctx) {
 
   color.subscribe((_, source) => { if (source !== 's2') sliders.sync(); renderColor(); if (active) requestHsv(); });
 
+  const qDiscovery = disclosure(t('step2.q.discovery'), h('p', {}, t('step2.a.discovery')));
+  const qHue = disclosure(t('step2.q.hue'), h('p', {}, t('step2.a.hue')));
+
   body.append(
-    h('div', { class: 'step-grid step-grid--2' },
-      h('div', { class: 'col-swatch' }, panel(t('step1.swatch.label'), swatch.el)),
-      h('div', { class: 'col-panels' },
-        h('div', { class: 'two-panels' },
-          panel(t('step2.bgr.title'), sliders.el),
-          panel(t('step2.hsv.title'), hsvPanelBody, liveEl),
-        ),
-        h('p', { class: 'note' }, t('step2.why')),
-        h('p', { class: 'note' }, t('step2.hueUnits')),
-        h('p', { class: 'prompt' }, t('step2.prompt')),
-        answer,
-      ),
-    ),
+    stickyStrip(miniSwatch.el, stripText),
+    h('div', { class: 'cards cards--2' },
+      card(null, sliders.el, h('div', { class: 'btn-row preset-row' }, ...presetBtns)),
+      card(null, swatch.el, hsvRows, liveEl)),
+    tryIt({ instruction: t('step2.try'), questions: [qDiscovery, qHue] }),
   );
   renderColor();
   renderHsv();
@@ -100,7 +104,6 @@ export function createStep2(ctx) {
     onEnter() {
       active = true;
       sliders.sync(); renderColor();
-      if (!baseline) baseline = { rgb: [...color.get()], hsv: null };   // the arrival color
       requestHsv();
     },
     onLeave() { active = false; },

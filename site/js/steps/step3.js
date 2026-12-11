@@ -1,22 +1,27 @@
-// Step 3: H, S and V one at a time. The swatch AND the BGR readout both come from the same hsv-to-color result
+// Stage 3: build a color with H, S and V. The swatch AND the BGR readout both come from the same hsv-to-color result
 // (no JS HSV->RGB, no CSS hsl(): HSL is not HSV). Sliders are never disabled while the engine loads.
+// V1's progressive reveal stays (Hue first, then Saturation, then Value), plus a "Show all three sliders" button.
 import { t, degrees, percent255 } from './copy.js';
-import { h, createLive, rafThrottle, sliderPair } from './ui.js';
-import { stepShell, panel, createSwatch, enginePlaceholder, stickyStrip } from './common.js';
+import { h, createLive, rafThrottle, sliderPair, disclosure } from './ui.js';
+import { stepShell, card, tryIt, createSwatch, enginePlaceholder, stickyStrip } from './common.js';
+
+const START = { h: 60, s: 255, v: 192 };            // BGR (0, 192, 0), the same green as stage 4 (Iris, hsv-to-color)
+const START_RESULT = { rgb: [0, 192, 0], bgr: [0, 192, 0] };   // 🔎 Iris V3 numbers: shown at once, then recomputed by the engine
 
 export function createStep3(ctx) {
   const { section, heading, body } = stepShell(3);
-  const hsv = { h: 15, s: 255, v: 255 };           // always starts orange, so the aha is predictable
+  const hsv = { ...START };
   const moved = { h: false, s: false, v: false };
+  const shown = { h: true, s: false, v: false };
   let active = false;
   let done = false;
-  let result = null;                                // { rgb, bgr } from the engine
+  let result = START_RESULT;                         // { rgb, bgr }
 
   const swatch = createSwatch();
-  swatch.setPending();
+  swatch.set(START_RESULT.rgb);
   const miniSwatch = createSwatch({ big: false });
-  miniSwatch.setPending('');
-  const bgrLine = h('p', { class: 'readout num', 'aria-busy': 'true' });
+  miniSwatch.set(START_RESULT.rgb);
+  const bgrLine = h('p', { class: 'readout-l num', 'aria-busy': 'false' });
   const stripText = h('span', { class: 'num' });
   const liveEl = h('div', { class: 'sr-only' });
   const live = createLive(liveEl);
@@ -37,41 +42,60 @@ export function createStep3(ctx) {
       onInput: (v) => { hsv[ch] = v; onMoved(ch); },
     });
     if (ch !== 'h') {
-      newTags[ch] = h('span', { class: 'tag-new' }, t('step3.new'));
+      newTags[ch] = h('span', { class: 'tag-new', hidden: true }, t('step3.new'));
       pairs[ch].labelEl.after(newTags[ch]);
     }
     rows[ch] = h('div', { class: 'reveal-row', hidden: ch !== 'h' }, pairs[ch].el);
   }
-  const hints = {
-    h: h('p', { class: 'hint' }, t('step3.hint.s')),
-    s: h('p', { class: 'hint', hidden: true }, t('step3.hint.v')),
-  };
-  const tips = {
-    h: h('p', { class: 'tip' }, t('step3.hue.tip')),
-    s: h('p', { class: 'tip', hidden: true }, t('step3.sat.tip')),
-    v: h('p', { class: 'tip', hidden: true }, t('step3.val.tip')),
-  };
-  const gray = h('p', { class: 'insight', hidden: true }, t('step3.gray'));
 
-  function onMoved(ch) {
-    request();
-    renderValues();
+  // The hint and the button sit next to the first slider, so nobody has to complete a task to see the other two.
+  const showAllBtn = h('button', { type: 'button', class: 'btn btn-secondary' }, t('step3.showAll'));
+  const hint = h('p', { class: 'hint' }, t('step3.hint.s'));
+  const revealBox = h('div', { class: 'reveal-help' }, hint, showAllBtn);
+  const resetBtn = h('button', { type: 'button', class: 'btn btn-secondary' }, t('step3.reset'));
+
+  function reveal(ch, { announce = true } = {}) {
+    if (shown[ch]) return;
+    shown[ch] = true;
+    rows[ch].hidden = false;
+    newTags[ch].hidden = moved[ch];
+    if (announce) ctx.announce(t(`step3.reveal.${ch}`));
+  }
+  function updateReveal() {
+    hint.textContent = t(shown.s ? 'step3.hint.v' : 'step3.hint.s');
+    revealBox.hidden = shown.s && shown.v;
+  }
+
+  function markMoved(ch) {
     if (moved[ch]) return;
     moved[ch] = true;
     if (newTags[ch]) newTags[ch].hidden = true;
-    if (ch === 'h') {
-      hints.h.hidden = true;
-      rows.s.hidden = false; hints.s.hidden = false; tips.s.hidden = false;
-      ctx.announce(t('step3.reveal.s'));
-    } else if (ch === 's') {
-      hints.s.hidden = true;
-      rows.v.hidden = false; tips.v.hidden = false;
-      ctx.announce(t('step3.reveal.v'));
-    } else {
-      gray.hidden = false;
-    }
     if (!done && moved.h && moved.s && moved.v) { done = true; ctx.markDone(3); }
   }
+  function onMoved(ch) {
+    request();
+    renderValues();
+    markMoved(ch);
+    if (ch === 'h') reveal('s');
+    else if (ch === 's') reveal('v');
+    updateReveal();
+  }
+
+  showAllBtn.addEventListener('click', () => {
+    const had = { s: shown.s, v: shown.v };
+    reveal('s', { announce: false }); reveal('v', { announce: false });
+    newTags.s.hidden = true; newTags.v.hidden = true;
+    ctx.announce([had.s ? '' : t('step3.reveal.s'), had.v ? '' : t('step3.reveal.v')].filter(Boolean).join(' '));
+    updateReveal();
+    pairs.s.slider.focus({ preventScroll: true });      // the button is gone: keep keyboard focus in the card
+  });
+
+  function setHsv(next) {
+    for (const ch of ['h', 's', 'v']) if (next[ch] !== undefined) { hsv[ch] = next[ch]; pairs[ch].set(next[ch]); }
+    renderValues();
+    request();
+  }
+  resetBtn.addEventListener('click', () => { setHsv(START); ctx.announce(t('step3.reset.done')); });
 
   // Legend gradients for the S and V tracks (a legend, not a judged color): HSV to HSL, plain arithmetic.
   // The swatch and BGR readout never use this. They come from the engine's hsv-to-color result.
@@ -112,21 +136,27 @@ export function createStep3(ctx) {
     }
   });
 
-  body.append(stickyStrip(miniSwatch.el, stripText), h('div', { class: 'step-grid' },
-    h('div', { class: 'col-controls' },
-      panel(null,
-        rows.h, hints.h, tips.h,
-        rows.s, hints.s, tips.s,
-        rows.v, tips.v,
-      ),
-      gray,
-    ),
-    h('div', { class: 'col-result' },
-      panel(t('step1.swatch.label'), swatch.el, bgrLine, liveEl),
-    ),
-  ));
+  const setBtn = h('button', { type: 'button', class: 'btn btn-secondary' }, t('step3.sat50.set'));
+  setBtn.addEventListener('click', () => {
+    reveal('s', { announce: false }); reveal('v', { announce: false });
+    newTags.s.hidden = true; newTags.v.hidden = true;
+    updateReveal();
+    setHsv({ h: 60, v: 128 });
+    ctx.announce(t('step3.sat50.done'));
+  });
+  const qGray = disclosure(t('step3.q.gray'), h('p', {}, t('step3.a.gray')));
+  const qSat = disclosure(t('step3.q.sat50'), h('p', {}, t('step3.a.sat50')), h('div', { class: 'btn-row' }, setBtn));
+
+  body.append(
+    stickyStrip(miniSwatch.el, stripText),
+    h('div', { class: 'cards cards--2' },
+      card(null, rows.h, revealBox, rows.s, rows.v, h('div', { class: 'btn-row card-foot' }, resetBtn)),
+      card(null, swatch.el, bgrLine, liveEl)),
+    tryIt({ instruction: t('step3.try'), questions: [qGray, qSat] }),
+  );
   renderValues();
   renderResult();
+  updateReveal();
 
   return {
     n: 3, section, heading,

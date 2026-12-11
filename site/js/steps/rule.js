@@ -1,5 +1,6 @@
-// The rule control shared by steps 4 and 5: min and max for H, S and V (visual-system 7.4).
-// Returns three range groups. The caller decides where each group goes (step 4 folds S and V into a disclosure).
+// The rule control shared by stages 4 and 5: min and max for H, S and V (visual-system 7.4, V3.8).
+// Returns three range groups plus their parts. The caller decides where each part goes (S and V sit in a disclosure).
+// The range indicator is a flat display bar: no thumb, aria-hidden, no pointer events (visual-system V3.8).
 import { t, degrees, percent255 } from './copy.js';
 import { h, icon, sliderPair } from './ui.js';
 
@@ -37,9 +38,10 @@ export function createRule({ id, titles, initial, onInput, onCommit }) {
     const titleEl = h('span', { id: titleId, class: 'range-title' }, titles[ch], ' ', rangeText);
     const dimA = h('span', { class: 'range-dim' });
     const dimB = h('span', { class: 'range-dim' });
-    const tickA = h('span', { class: 'range-tick' });
-    const tickB = h('span', { class: 'range-tick' });
-    const stripEl = h('div', { class: `range-strip range-strip--${def.strip}`, 'aria-hidden': 'true' }, dimA, dimB, tickA, tickB);
+    const frameA = h('span', { class: 'range-frame' });
+    const frameB = h('span', { class: 'range-frame' });
+    const stripEl = h('div', { class: `range-strip range-strip--${def.strip}`, 'aria-hidden': 'true' }, dimA, dimB, frameA, frameB);
+    const caption = h('p', { class: 'range-caption num' });
     const note = h('p', { class: 'rule-note', hidden: true });
 
     const make = (bound) => sliderPair({
@@ -64,18 +66,22 @@ export function createRule({ id, titles, initial, onInput, onCommit }) {
       const lo = state.lower[i]; const hi = state.upper[i];
       const pos = (v) => `${(v / def.max) * 100}%`;
       rangeText.textContent = `${lo}–${hi}`;
-      tickA.style.left = pos(lo); tickB.style.left = pos(hi);
       const wrap = ch === 'h' && lo > hi;
       const empty = ch !== 'h' && lo > hi;
-      dimB.hidden = false;
-      if (wrap) {                                    // two bright segments: 0..max and min..179
+      const span = (el, from, to) => { el.hidden = false; el.style.left = pos(from); el.style.width = `${((to - from) / def.max) * 100}%`; };
+      dimB.hidden = false; frameA.hidden = false; frameB.hidden = true;
+      if (wrap) {                                    // two accepted segments: 0..max and min..179, one dimmed gap between them
         dimA.style.left = pos(hi); dimA.style.width = `${((lo - hi) / def.max) * 100}%`; dimB.hidden = true;
+        span(frameA, 0, hi); span(frameB, lo, def.max);
       } else if (empty) {                            // nothing is selected
-        dimA.style.left = '0'; dimA.style.width = '100%'; dimB.hidden = true;
+        dimA.style.left = '0'; dimA.style.width = '100%'; dimB.hidden = true; frameA.hidden = true;
       } else {
         dimA.style.left = '0'; dimA.style.width = pos(lo);
         dimB.style.left = pos(hi); dimB.style.width = `${((def.max - hi) / def.max) * 100}%`;
+        span(frameA, lo, hi);
       }
+      caption.hidden = ch !== 'h' || wrap;           // the wrap note says it better: no "170–10" caption
+      caption.textContent = t('step4.rule.accepts', { min: lo, max: hi });
       note.hidden = !(wrap || empty);
       note.textContent = '';
       if (wrap) note.append(icon('info'), ' ', t('rule.wrapOn', { min: lo, max: hi }));
@@ -85,7 +91,7 @@ export function createRule({ id, titles, initial, onInput, onCommit }) {
     // .range-group is the size container; its inner grid puts Min and Max side by side from 36rem (visual-system 7.4).
     const el = h('div', { class: 'range-group', role: 'group', 'aria-labelledby': titleId },
       h('div', { class: 'range-inner' }, h('div', { class: 'range-head' }, titleEl), stripEl, min.el, max.el, note));
-    groups[ch] = { el, min, max, update };
+    groups[ch] = { el, min, max, update, parts: { head: titleEl, strip: stripEl, caption, note, min: min.el, max: max.el } };
     update();
   }
 

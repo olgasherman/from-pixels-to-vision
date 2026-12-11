@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  architecture.svg (vertical, works at every width). How It Works, Story B.
+  Netlify sends static files down to the browser. Nothing goes back up: the crossed dashed arrow is the "no photo is uploaded" marker.
+  Inside the browser: the JavaScript UI sends image data and rules to the Web Worker and gets results back.
+  The Worker runs OpenCV.js, and WebAssembly executes the compiled operations.
+  IndexedDB stores the original image and the settings only when the student clicks Save, in this browser only.
+  Neutral colors only: no experimental color appears here. WebAssembly is nested inside OpenCV.js because it is embedded in that file.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" class="fx" viewBox="0 0 320 600" width="320" height="600" role="img" aria-labelledby="ar-t ar-d">
+  <title id="ar-t">How the technologies work together</title>
+  <desc id="ar-d">Netlify sends static files to the browser. No photo is uploaded back. In the browser, the JavaScript UI sends image data and rules to a Web Worker and receives results. The worker runs OpenCV.js, and WebAssembly executes the compiled operations. IndexedDB, also in the browser, stores the photo and settings only when you save.</desc>
+  <style>
+    .fx{--fx-ink:#1d1d1f;--fx-mute:#545458;--fx-line:#8e8e93;--fx-surf:#fff}
+    @media (prefers-color-scheme:dark){.fx{--fx-ink:#f5f5f7;--fx-mute:#aeaeb2;--fx-surf:#1c1c1e}}
+    @media (forced-colors:active){.fx{--fx-ink:CanvasText;--fx-mute:CanvasText;--fx-line:CanvasText;--fx-surf:Canvas}.fx *{forced-color-adjust:none}}
+    .k{fill:var(--text-primary,var(--fx-ink));font:700 15px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+    .c{text-anchor:middle}
+    .b{fill:var(--text-primary,var(--fx-ink));font:700 13px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+    .m{fill:var(--text-secondary,var(--fx-mute));font:400 13px -apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif}
+    .p{fill:var(--surface-content,var(--fx-surf));stroke:var(--swatch-border,var(--fx-line));stroke-width:1.5}
+    .o{fill:none;stroke:var(--swatch-border,var(--fx-line));stroke-width:2}
+    .a{fill:none;stroke:var(--text-primary,var(--fx-ink));stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+    .d{stroke-dasharray:5 4}
+  </style>
+  <defs>
+    <marker id="ar-ah" viewBox="0 0 12 12" refX="9" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path class="a" style="stroke-width:2.2" d="M2 2L10 6 2 10"/></marker>
+  </defs>
+
+  <!-- Netlify -->
+  <rect class="p" x="60" y="12" width="200" height="52" rx="10"/>
+  <text class="k c" x="160" y="35">Netlify</text><text class="m c" x="160" y="53">static files only</text>
+
+  <path class="a" marker-end="url(#ar-ah)" d="M72 68V124"/>
+  <text class="m" x="82" y="92">static files,</text><text class="m" x="82" y="108">delivered once</text>
+  <path class="a d" marker-end="url(#ar-ah)" d="M212 124V68"/>
+  <circle class="p" cx="212" cy="96" r="9"/><path class="a" style="stroke-width:2" d="M207 91l10 10M217 91l-10 10"/>
+  <text class="b" x="226" y="92">No photo</text><text class="b" x="226" y="108">is uploaded</text>
+
+  <!-- Browser -->
+  <rect class="o" x="8" y="132" width="304" height="452" rx="16"/>
+  <text class="k" x="24" y="156">Browser</text><text class="m" x="24" y="174">Stays on your device</text>
+
+  <rect class="p" x="32" y="188" width="256" height="52" rx="10"/>
+  <text class="k" x="48" y="210">Page and JavaScript</text><text class="m" x="48" y="228">sliders, images, results</text>
+
+  <path class="a" marker-end="url(#ar-ah)" d="M96 244V292"/>
+  <text class="m" x="106" y="272">image data + rule</text>
+  <path class="a" marker-end="url(#ar-ah)" d="M236 292V244"/>
+  <text class="m" x="246" y="272">results</text>
+
+  <rect class="p" x="32" y="296" width="256" height="168" rx="10"/>
+  <text class="k" x="48" y="320">Web Worker</text><text class="m" x="48" y="338">off the main thread</text>
+  <rect class="o" x="48" y="350" width="224" height="108" rx="8" style="stroke-width:1.5"/>
+  <text class="b" x="60" y="372" style="font-size:14px">OpenCV.js</text><text class="m" x="60" y="390">convert, threshold, mask</text>
+  <rect class="o" x="60" y="400" width="200" height="50" rx="8" style="stroke-width:1.5"/>
+  <text class="b" x="72" y="422" style="font-size:14px">WebAssembly</text><text class="m" x="72" y="440">compiled OpenCV code</text>
+
+  <!-- IndexedDB -->
+  <path class="a" marker-end="url(#ar-ah)" d="M288 214H300V540H292"/>
+  <text class="m" x="292" y="496" style="text-anchor:end">only on Save</text>
+  <rect class="p" x="32" y="512" width="256" height="56" rx="10"/>
+  <text class="k" x="48" y="534">IndexedDB</text><text class="m" x="48" y="552">photo + settings, local only</text>
+</svg>
