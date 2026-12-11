@@ -123,13 +123,21 @@ Orchestrator decision D10 (stage 3 shows all three sliders) followed W-01. Wren 
 | Agent | Task | Result |
 |---|---|---|
 | Leo | Review fix round | `0126a8f`: all sliders on stage 3, 255/0 inside the mask with a legend, "Stage 1 BGR" names, top-level unwanted-pixels question, body font for sentences, `%` glyph, range read-out zone, wrap-aware reason lines, stage 2 ranges |
-| Leo | Quinn's D-1 to D-5 | V3_FIX_PLACEHOLDER |
-| Quinn / main session | Final full run | V3_RUN_PLACEHOLDER |
+| Leo | Quinn's D-1 to D-5 | `5827f34`: a pick counter stops late sample loads overwriting a restore; stage 3 shows "…" while the engine is not ready; narrow coverage bar paints; the four-reds table fits 390 px; Save on the first screen at 1366×768 (images about 5 % smaller, footer padding +2rem) |
+| Quinn / main session | Final full run | Quinn, independent full run on `5827f34`: **245 pass, 0 fail, 0 skip** (app-v3 33, app 48, compat 15, contrast 123, headers 3, serve 4, storage 7, worker 12). Release recommendation: GO for Chromium. Quinn noted that the footer padding partly accommodates R1's scroll step, while R1's real checks are unchanged. All 21 screenshots were re-captured in `docs/v3/screenshots/` |
 
 ### Work done directly by the main session (not a specialist)
 - Branch setup (`refinement-v3`, `baseline-v1`), restating the spec in `docs/v3/spec.md`, the brief, and dispatching and forwarding.
 - Decisions D1–D10 in `docs/decisions.md`, including restoring V2's reviewed diagrams (D9).
 - Commits and pushes to `refinement-v3`, including WIP commits labelled "not yet reviewed" while specialists were writing.
 - This log and `README.md`. No application code, spec or test was written by the main session.
+
+### Phase gates (V3)
+| Gate | Status |
+|---|---|
+| Design | Passed (Iris numbers, Wren flow and copy, Sable visuals) |
+| Build | Passed, after one review fix round and one defect round |
+| Test | Passed in Chromium: 245 pass, 0 fail. Firefox, Safari, screen-reader and live checks are manual and still open |
+| Deploy | Not done, by instruction. `main` and production unchanged; merging awaits the product owner's approval |
 
 <!-- Next entries: one per real Agent invocation (agent, task, outcome), one per handoff forwarded, one per peer review (reviewer, artifact, findings, verdict), and a clear note for anything the main session did directly. -->
