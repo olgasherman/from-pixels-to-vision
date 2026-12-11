@@ -104,7 +104,7 @@ Note for Leo: `{title}` in the `stage.*.aria` strings is the short label (`stage
 | `step2.preset.pink` | Pink |
 | `step2.preset.red.aria` | Set the color to pure red, BGR 0, 0, 255 |
 | `step2.preset.pink.aria` | Set the color to pink, BGR 128, 128, 255 |
-| `step2.try` | Compare pure red (0, 0, 255) with pink (128, 128, 255). Which HSV number stays the same? |
+| `step2.try` | Compare pure red, BGR (0, 0, 255), with pink, BGR (128, 128, 255). Which HSV number changes? |
 | `step2.q.discovery` | Show the discovery |
 | `step2.a.discovery` | Two BGR numbers change (blue and green), but only Saturation changes in HSV. Hue and Value stay the same. Both colors belong to the same color family. |
 | `step2.q.hue` | Why does Hue go from 0 to 179? |
@@ -153,7 +153,7 @@ Decision D10: all three sliders show on arrival (wireframe p. 3). `step3.lead` a
 | `step4.rule.val` | Value |
 | `step4.rule.min` | Min {channel} |
 | `step4.rule.max` | Max {channel} |
-| `step4.rule.accepts` | Accepted hues: {min}–{max} |
+| `step4.rule.accepts` | Accepted hues: {min}–{max}, both ends included |
 | `step4.rule.unrestricted` | Saturation and Value: unrestricted |
 | `step4.rule.summary` | Saturation {smin}–{smax}, value {vmin}–{vmax} |
 | `step4.rule.more` | Optional Saturation and Value limits |
@@ -161,6 +161,7 @@ Decision D10: all three sliders show on arrival (wireframe p. 3). `step3.lead` a
 | `step4.check.fail` | {channel}: {value} is not in {min}–{max}. Fail. |
 | `step4.check.passWrap` | Hue: {value} is {min} or more, or {max} or less. Pass. |
 | `step4.check.failWrap` | Hue: {value} is not {min} or more, and not {max} or less. Fail. |
+| `step4.check.empty` | {channel}: min {min} is above max {max}, so no value passes. Fail. |
 | `step4.mask.yes` | 255 · Matches your rule |
 | `step4.mask.no` | 0 · Does not match your rule |
 | `step4.mask.in` | Hue {h} is inside {min}–{max}. |
@@ -168,8 +169,10 @@ Decision D10: all three sliders show on arrival (wireframe p. 3). `step3.lead` a
 | `step4.mask.inWrap` | Hue {h} is {min} or more, or {max} or less. |
 | `step4.mask.outWrap` | Hue {h} is not {min} or more, and not {max} or less. |
 | `step4.mask.otherFail` | Hue {h} is inside {min}–{max}, but {channel} {value} is outside {lo}–{hi}. |
-| `step4.mask.aria.yes` | Hue {h} matches your rule. Mask is white, 255. |
-| `step4.mask.aria.no` | Hue {h} does not match your rule. Mask is black, 0. |
+| `step4.mask.otherFailWrap` | Hue {h} is {min} or more, or {max} or less, but {channel} {value} is outside {lo}–{hi}. |
+| `step4.mask.emptyFail` | Hue {h} is inside {min}–{max}, but the {channel} range is empty: min {lo} is above max {hi}. |
+| `step4.mask.aria.yes` | This pixel matches your rule. Mask is white, 255. |
+| `step4.mask.aria.no` | This pixel does not match your rule. Mask is black, 0. |
 | `step4.try` | Move Min hue to 65. Does the mask turn black? Then restore 45. |
 | `step4.mask.caption` | White = match. Black = no match. |
 | `step4.mask.explain` | White (255) means the pixel matches your rule. Black (0) means it does not. We call this black-and-white record a mask: one yes-or-no answer per pixel. Later we use it to pick out matching pixels in a picture. |
@@ -183,7 +186,7 @@ Shared rule strings (stages 4 and 5):
 | `rule.wrapOn` | Wrap is on: this selects hues from {min} to 179 and from 0 to {max}. |
 | `rule.minAboveMax` | Min is above max, so no value can pass. |
 | `rule.q.wrap` | Can the minimum hue be above the maximum? |
-| `rule.a.wrap` | Yes. Red sits at both ends of the hue scale, near 0 and near 179. When the minimum is above the maximum, the rule accepts hues from the minimum up to 179, and from 0 up to the maximum. Raise Min Saturation too, or white and gray are selected as well. |
+| `rule.a.wrap` | Yes. Red sits at both ends of the hue scale, near 0 and near 179. When the minimum is above the maximum, the rule accepts hues from the minimum up to 179, and from 0 up to the maximum. Raise Min Saturation too, or white, gray and black are selected as well. |
 
 Note: `{channel}` in `step4.rule.min` and `.max` is lowercase ("Min hue"). In `step4.mask.otherFail` and the check lines it is the capitalized name.
 
@@ -224,10 +227,10 @@ Note: `{channel}` in `step4.rule.min` and `.max` is lowercase ("Min hue"). In `s
 | `step5.all` | Every pixel is selected. Narrow the ranges to pick out one color. |
 | `exp.1.q` | Why are unwanted pixels sometimes selected? |
 | `exp.1.a` | Nearly gray pixels have almost no color, so their hue is unreliable. Some land inside your hue range. Press the button and watch the speckle leave the mask. |
-| `exp.1.set` | Set Min Saturation to 60 |
+| `exp.1.set` | Default rule with Min Saturation 60 |
 | `exp.2.q` | Does brightness matter? |
-| `exp.2.a` | Press the button. The shaded half of each green fruit leaves the mask, but the wall speckle stays. Compare the masks, not only the percentages. |
-| `exp.2.set` | Set Min Value to 150 |
+| `exp.2.a` | Press the button. The shaded part of each green fruit, about two thirds of it, leaves the mask, but the wall speckle stays. Compare the masks, not only the percentages. |
+| `exp.2.set` | Default rule with Min Value 150 |
 | `exp.3.q` | Does the same rule work on another picture? |
 | `exp.3.a` | Choose Autumn garden above. Your rule stays the same, and the picture changes. |
 | `exp.set.done` | Rule set: {rule}. |
@@ -351,7 +354,10 @@ Static page (no script). Page title: **How it works**. `<title>`: How it works �
 | `how.a.red.pink` | Pink |
 | `how.a.red.dark` | Dark red |
 | `how.a.red.muted` | Muted dark red |
-| `how.a.table.col.bgr` | BGR |
+| `how.a.table.col.bgr` | BGR (0–255 each) |
+| `how.a.table.col.h` | Hue (0–179) |
+| `how.a.table.col.s` | Saturation (0–255) |
+| `how.a.table.col.v` | Value (0–255) |
 | `how.a.same` | Notice that all four colors have the same Hue. This makes Hue a useful starting point for finding shades of red. Saturation and Value help narrow the selection further. |
 | `how.a.other` | A mask can also be created using BGR, RGB, grayscale intensity, or other criteria. Our lab uses HSV because it is useful for exploring color families. |
 | `how.a.pipeline` | Original image → Convert to HSV → Apply your rule → Binary mask → Isolate and count |
