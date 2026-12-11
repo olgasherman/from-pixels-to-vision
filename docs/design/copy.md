@@ -32,10 +32,10 @@ Owner: Wren (`ux-designer-apple-hig`). Accuracy reviewer: Iris (`opencv-js-exper
 | `stage.3` | HSV |
 | `stage.4` | Mask |
 | `stage.5` | Picture |
-| `stage.aria` | Stage {n}: {title} |
-| `stage.current.aria` | Stage {n}: {title}, current |
-| `stage.done.aria` | Stage {n}: {title}, done |
-| `stage.currentDone.aria` | Stage {n}: {title}, current, done |
+| `stage.aria` | Stage {n} {title} |
+| `stage.current.aria` | Stage {n} {title}, current |
+| `stage.done.aria` | Stage {n} {title}, done |
+| `stage.currentDone.aria` | Stage {n} {title}, current, done |
 | `stage.back` | Back |
 | `stage.next` | Next |
 | `stage.back.aria` | Back to stage {n}: {title} |
@@ -44,7 +44,7 @@ Owner: Wren (`ux-designer-apple-hig`). Accuracy reviewer: Iris (`opencv-js-exper
 | `toast.close` | Close |
 | `footer.note` | Everything runs in your browser. Your pictures are never uploaded. |
 
-Note for Leo: `{title}` in the `stage.*.aria` strings is the short label (`stage.1` to `stage.5`), so the accessible name contains the visible text. The stage number is drawn by the layout.
+Note for Leo: `{title}` in the `stage.*.aria` strings is the short label (`stage.1` to `stage.5`). The visible text of a stage button is "1 BGR" (number, one space, label). WCAG 2.5.3 Label in Name wants the accessible name to contain that exact text, so the name is "Stage 1 BGR" (no colon: "Stage 1: BGR" does not contain "1 BGR"). Changed in the V3 review (`docs/reviews/wren-on-v3-build.md` W-03). Keep a real space between the number and the label in the visible text.
 
 ## 2. Engine, processing and global states
 
@@ -175,6 +175,7 @@ Slider ends: hue `0` and `179`; saturation and value `0` and `255`.
 | `step4.mask.aria.yes` | Hue {h} matches your rule. Mask is white, 255. |
 | `step4.mask.aria.no` | Hue {h} does not match your rule. Mask is black, 0. |
 | `step4.try` | Move Min hue to 65. Does the mask turn black? Then restore 45. |
+| `step4.mask.caption` | White = match. Black = no match. |
 | `step4.mask.explain` | White (255) means the pixel matches your rule. Black (0) means it does not. We call this black-and-white record a mask: one yes-or-no answer per pixel. Later we use it to pick out matching pixels in a picture. |
 
 Shared rule strings (stages 4 and 5):
@@ -254,12 +255,12 @@ Unchanged from V1 except `list.summary` (new).
 |---|---|
 | `save.title` | Save this experiment |
 | `save.name.label` | Name |
-| `save.name.placeholder` | Green fruit, default rule |
+| `save.name.placeholder` | Name (optional) |
 | `save.name.fallback` | Untitled experiment |
 | `save.button` | Save experiment |
 | `save.saving` | Saving… |
 | `save.where` | Experiments are stored only in this browser on this device. Clearing site data removes them. Your browser may also remove them if space runs low, when a private window closes, or (in Safari) after about a week of not using the app. |
-| `save.done` | Saved "{name}" to this browser. |
+| `save.done` | Saved "{name}" to this browser. Find it under Saved experiments. |
 | `save.justSaved` | Just saved |
 | `list.title` | Saved experiments |
 | `list.summary` | Saved experiments ({n}) |
@@ -351,6 +352,11 @@ Static page (no script). Page title: **How it works**. `<title>`: How it works �
 | `how.a.title` | A. How color selection works |
 | `how.a.table.caption` | Four shades of red |
 | `how.a.table.note` | Saturation 127 and 128 are about half. The small difference is rounding. |
+| `how.a.red.pure` | Pure red |
+| `how.a.red.pink` | Pink |
+| `how.a.red.dark` | Dark red |
+| `how.a.red.muted` | Muted dark red |
+| `how.a.table.col.bgr` | BGR |
 | `how.a.same` | Notice that all four colors have the same Hue. This makes Hue a useful starting point for finding shades of red. Saturation and Value help narrow the selection further. |
 | `how.a.other` | A mask can also be created using BGR, RGB, grayscale intensity, or other criteria. Our lab uses HSV because it is useful for exploring color families. |
 | `how.a.pipeline` | Original image → Convert to HSV → Apply your rule → Binary mask → Isolate and count |
