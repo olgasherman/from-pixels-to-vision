@@ -26,6 +26,7 @@ export function createStep5(ctx) {
     source: null,          // which button made the picture: a sample file name, 'upload' or 'restore'
     image: null,           // { width, height, originalWidth, originalHeight }
     result: null,          // last painted result { coverage, selected, total, rule }
+    pickId: 0,             // D-1: counts every choice (sample, upload, restore); an older one must not land after a newer one
     loadToken: 0,          // the newest load STARTED
     sentToken: 0,          // the newest load whose setImage was SENT: the worker holds that picture (FIFO), so it is the one to commit
     changedRule: false,
@@ -284,6 +285,7 @@ export function createStep5(ctx) {
   }
 
   async function useSample(sample) {
+    const pick = ++state.pickId;
     clear(sourceError);
     readingStatus.textContent = t('step5.reading');
     if (!state.image) emptyMsg.hidden = true;
@@ -291,6 +293,7 @@ export function createStep5(ctx) {
       const response = await fetch(new URL(`../../samples/${sample.file}`, import.meta.url));
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const blob = await response.blob();
+      if (pick !== state.pickId) return null;                          // D-1: a restore or newer choice began while fetching
       const file = new File([blob], sample.file, { type: 'image/png' });
       return await loadPicture(file, { name: '', imageName: sample.file, source: sample.file });
     } catch (err) {
@@ -307,6 +310,7 @@ export function createStep5(ctx) {
     const file = fileInput.files && fileInput.files[0];
     fileInput.value = '';                                             // choosing the same file again still fires change
     if (!file) return;
+    state.pickId += 1;
     await loadPicture(file, { name: '', imageName: file.name, source: 'upload' });
   });
   sampleBtns.forEach((btn, i) => btn.addEventListener('click', () => useSample(SAMPLES[i])));
@@ -421,10 +425,12 @@ export function createStep5(ctx) {
 
   // ---- Restore: recompute from the saved image + thresholds
   async function doRestore(item) {
+    const pick = ++state.pickId;
     clear(saveError); clear(listBanner);
     try {
       const record = await getExperiment(item.id);
       if (!record) throw new Error('missing record');
+      if (pick !== state.pickId) return;                              // a newer choice began while reading
       const ok = await loadPicture(record.image, { name: record.name, imageName: record.imageName, rule: record.thresholds, source: 'restore', silent: true });
       if (ok === null) return;                                       // a newer choice replaced this restore: nothing failed
       if (!ok) throw new Error('could not load the saved picture');

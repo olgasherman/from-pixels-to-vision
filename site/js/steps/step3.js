@@ -43,6 +43,7 @@ export function createStep3(ctx) {
   const resetBtn = h('button', { type: 'button', class: 'btn btn-secondary' }, t('step3.reset'));
 
   function onMoved() {
+    if (ctx.engine.status !== 'ready') { result = null; renderResult(); }   // D-2: no stale color while the engine loads
     request();
     renderValues();
     if (!done) { done = true; ctx.markDone(3); }      // W-09: the first slider input counts, like the other stages
@@ -73,6 +74,7 @@ export function createStep3(ctx) {
     bgrLine.setAttribute('aria-busy', result ? 'false' : 'true');
     if (!result) {
       bgrLine.textContent = enginePlaceholder(ctx);
+      swatch.setPending(); miniSwatch.setPending('');
       return;
     }
     const [b, g, r] = result.bgr;

@@ -289,7 +289,7 @@ html[data-toast="open"] .site-footer { padding-bottom: var(--toast-clearance); }
 .meter-count { color: var(--text-secondary); font-size: var(--text-callout); }
 .results .note { font-size: var(--text-caption); line-height: 1.35; }
 .meter-bar { flex: 1 1 auto; min-width: 4rem; height: 0.75rem; border-radius: var(--radius-pill); border: 1px solid var(--swatch-border); background: var(--track); overflow: hidden; }
-.meter-fill { height: 100%; width: 0; background: var(--meter-fill); transition: width var(--duration-standard) var(--ease-standard); }
+.meter-fill { display: block; height: 100%; width: 0; background: var(--meter-fill); transition: width var(--duration-standard) var(--ease-standard); }
 .meter-bar--mini { display: inline-block; height: 0.375rem; }
 .save-form { display: flex; gap: var(--space-2); align-items: center; margin-top: var(--space-1); }
 .save-form .text-field { flex: 1 1 0; min-width: 0; }
@@ -450,11 +450,20 @@ dialog.sheet::backdrop { background: var(--scrim); }
 .hue-table .hue-col { font-weight: var(--weight-bold); border-inline: 2px solid var(--text-primary); }   /* the bracket: one Hue for all four */
 .hue-table thead .hue-col { border-top: 2px solid var(--text-primary); }
 .hue-table tbody tr:last-child .hue-col { border-bottom: 2px solid var(--text-primary); }
+@media (max-width: 37.5rem) {   /* D-4: the table fits the screen, no sideways scroll: cells wrap, swatch sits above the name */
+  .how-fig--table { padding: var(--space-3); }
+  .hue-table th, .hue-table td { padding: var(--space-2) var(--space-1); overflow-wrap: anywhere; }
+  .hue-table th[scope="row"], .hue-table td.num { white-space: normal; }
+  .hue-table th[scope="row"] .sw { display: block; margin: 0 0 var(--space-1); width: 1.5rem; }
+  .hue-table thead th { font-size: var(--text-caption); overflow-wrap: normal; }
+  .hue-table th[scope="row"] { overflow-wrap: normal; min-width: 4.25rem; }
+  .hue-table .col-range { display: block; font-weight: var(--weight-regular); }
+}
 .how-note { font-size: var(--text-callout); color: var(--text-secondary); margin-top: var(--space-3); }
 
 /* ============================ forced colors (Windows high contrast) ============================ */
 @media (forced-colors: active) {
-  .meter-fill { background: CanvasText; }
+  .meter-fill { background: CanvasText; forced-color-adjust: none; }
   .slider--hue, .range-strip--hue, .canvas-frame, .checkerboard, .mask-rect, .mini-tile, .hue-table .sw { forced-color-adjust: none; }
   .step-btn, .btn, .field-number, .text-field { border-color: ButtonText; }
   .step-btn.is-current { outline: 2px solid CanvasText; font-weight: 700; }

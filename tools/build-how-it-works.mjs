@@ -13,6 +13,8 @@ for (const line of md.split('\n')) {
 const need = (k) => { if (!(k in C)) throw new Error(`missing copy key ${k}`); return C[k]; };
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const t = (k) => esc(need(k));
+// Table header: the range goes in its own span so narrow screens can put it on a second line.
+const colHead = (k) => esc(need(k)).replace(/ (\([^)]*\))$/, '<span class="col-range"> $1</span>');
 
 // Story A: the four reds. BGR and HSV are the numbers Iris verified on the real engine (docs/reviews/iris-v3-numbers.md,
 // "How It Works: four shades of red"). Names of the last two shades are not in copy.md (⚠️ Wren to add keys).
@@ -78,7 +80,7 @@ const html = `<!doctype html>
           <div class="hue-table-wrap">
             <table class="hue-table">
               <caption>${t('how.a.table.caption')}</caption>
-              <thead><tr><th scope="col"><span class="sr-only">${t('how.a.table.caption')}</span></th><th scope="col">${t('how.a.table.col.bgr')}</th><th scope="col" class="hue-col">${t('how.a.table.col.h')}</th><th scope="col">${t('how.a.table.col.s')}</th><th scope="col">${t('how.a.table.col.v')}</th></tr></thead>
+              <thead><tr><th scope="col"><span class="sr-only">${t('how.a.table.caption')}</span></th><th scope="col">${colHead('how.a.table.col.bgr')}</th><th scope="col" class="hue-col">${colHead('how.a.table.col.h')}</th><th scope="col">${colHead('how.a.table.col.s')}</th><th scope="col">${colHead('how.a.table.col.v')}</th></tr></thead>
               <tbody>
 ${rows}
               </tbody>
