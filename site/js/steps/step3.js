@@ -74,7 +74,6 @@ export function createStep3(ctx) {
     bgrLine.setAttribute('aria-busy', result ? 'false' : 'true');
     if (!result) {
       bgrLine.textContent = enginePlaceholder(ctx);
-      swatch.setPending(); miniSwatch.setPending('');
       return;
     }
     const [b, g, r] = result.bgr;

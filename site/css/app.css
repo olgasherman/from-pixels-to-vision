@@ -54,7 +54,7 @@ a:hover { color: var(--accent-hover); }
 /* ============================ stage frame ============================ */
 main { max-width: var(--content-max-v3); margin: 0 auto; padding: var(--space-2) var(--gutter) var(--space-12); }
 main:focus { outline: none; }
-.site-footer { max-width: var(--content-max-v3); margin: 0 auto; padding: 0 var(--gutter) var(--space-12); color: var(--text-secondary); font-size: var(--text-callout); }
+.site-footer { max-width: var(--content-max-v3); margin: 0 auto; padding: 0 var(--gutter) calc(var(--space-12) + var(--space-8)); color: var(--text-secondary); font-size: var(--text-callout); }
 /* F7: the rule sits on the inner paragraph, so it spans exactly the content column */
 .site-footer > p { margin: 0; padding-top: var(--space-6); border-top: var(--border-hair) solid var(--separator); }
 html[data-toast="open"] .site-footer { padding-bottom: var(--toast-clearance); }
@@ -352,7 +352,8 @@ dialog.sheet::backdrop { background: var(--scrim); }
 /* Compact rows for the hue sliders in stage 4 and 5 on laptop-height screens: label, slider and value on ONE row, so the
    pixel, the rule and the mask (stage 4), or the pictures and the rule (stage 5), fit one 1366 x 768 screen. */
 @media (min-width: 64rem) and (max-height: 56rem) and (hover: hover) and (pointer: fine) {
-  :root { --img-h: clamp(9rem, calc(100dvh - 34rem), 24rem); }
+  :root { --img-h: clamp(9rem, calc(100dvh - 35.5rem), 24rem); }
+  .rule5 { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 27rem; }   /* D-5: the not-confidence note fits one line, so Save reaches the first screen */
   #step-4 .rule-sliders .field-row, #step-5 .rule5-min .field-row, #step-5 .rule5-max .field-row { grid-template-columns: 4.75rem minmax(0, 1fr) auto; grid-template-areas: "title slider input" "msg msg msg"; column-gap: var(--space-2); }
   #step-4 .rule-sliders .field-unit, #step-5 .rule5-min .field-unit, #step-5 .rule5-max .field-unit, #step-4 .rule-sliders .field-ends { display: none; }
   #step-4 .rule-sliders { gap: var(--space-1); }
@@ -457,7 +458,8 @@ dialog.sheet::backdrop { background: var(--scrim); }
   .hue-table th[scope="row"] .sw { display: block; margin: 0 0 var(--space-1); width: 1.5rem; }
   .hue-table thead th { font-size: var(--text-caption); overflow-wrap: normal; }
   .hue-table th[scope="row"] { overflow-wrap: normal; min-width: 4.25rem; }
-  .hue-table .col-range { display: block; font-weight: var(--weight-regular); }
+  .hue-table thead th:nth-child(2) .col-range { white-space: normal !important; }   /* "(0–255 each)" may wrap between the words */
+  .hue-table .col-range { display: block; white-space: nowrap; font-weight: var(--weight-regular); }
 }
 .how-note { font-size: var(--text-callout); color: var(--text-secondary); margin-top: var(--space-3); }
 
